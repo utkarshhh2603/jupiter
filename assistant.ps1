@@ -171,6 +171,17 @@ function Start-Video($cmd) {
     Show-Result $r
     [bool]$r.Ok
 }
+# A plain sum, and "the last video I was watching": without the AI. $true when it is done.
+function Start-Quick($cmd) {
+    if (-not $cmd.sum -and -not $cmd.last) { return $false }
+    Write-Log "   without the AI: $(if ($cmd.sum) { $cmd.sum } else { 'the video watched last' })"
+    if ($cmd.last -and -not $script:AssistantDryRun) { try { [void](Invoke-Media -Do 'pause' -Program 'brave') } catch { } }
+    $o = Open-App -Id $(if ($cmd.sum) { 'calculator' } else { 'youtube' }) -Reuse
+    if (-not $o.Ok) { Show-Result $o; return $true }
+    $r = if ($cmd.sum) { Send-Sum $cmd.sum } else { Open-LastVideo }
+    Show-Result $r
+    [bool]$r.Ok
+}
 function Write-Unclear($cmd) {
     Write-Note "I heard `"$($cmd.heard)`", but I know no app with that name. Please say it again, for example: `"Jupiter, close Spotify`"." 'Yellow'
 }
@@ -204,6 +215,7 @@ function Request-Freefall($cmd) {
     if ($cmd.app -eq 'spotify' -and $cmd.query -and $cmd.task -notmatch '(?i)spotify|\b(songs?|music|gaana|gana|album|playlist)\b|\u0938\u094D\u092A\u0949' -and (Get-FrontApp) -eq 'youtube') {
         $cmd = [pscustomobject]@{ action = 'freefall'; task = [string]$cmd.task; app = 'youtube'; query = [string]$cmd.query; site = ''; at = $cmd.at }
     }
+    if (Start-Quick $cmd) { return }
     if (Start-Video $cmd) { return }
     $ready = Test-FreefallReady
     if (-not $ready.Ready) { Write-Note "Jupiter cannot run: $($ready.Why)" 'Yellow'; return }
@@ -221,7 +233,7 @@ function Request-Freefall($cmd) {
     $any = @((Get-AppData).apps | Where-Object { $_.ai })[0].id
     $refusal = Get-FreefallRefusal ([string]$cmd.task) $(if ($id) { $id } else { $any }) (Get-AppData)
     if ($refusal) { Write-Note $refusal 'Yellow'; return }
-    if (-not $id) { Write-Note 'Say which app, for example: "Jupiter, work out 12 times 7 in calculator".' 'Yellow'; return }
+    if (-not $id) { Write-Log "   no app for: $(if (Test-OwnWords ([string]$cmd.task) $null) { '(words not saved)' } else { $cmd.task })"; Write-Note 'Say which app, for example: "Jupiter, work out 12 times 7 in calculator".' 'Yellow'; return }
     # Nothing is ever opened only to close something in it.
     if ($cmd.task -match '(?i)^(please )?(close|quit|exit)\b|\bband (karo|kar do)\W*$' -and -not @(Get-AssistantWindows | Where-Object { $_.AppId -eq $id })) {
         Write-Note "$((Get-AppEntry $id).title) is not open, so there is nothing to close." 'Yellow'

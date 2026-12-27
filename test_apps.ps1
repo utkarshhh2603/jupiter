@@ -78,6 +78,11 @@ Check 'a strange app name is refused' (Get-VaLaunch $fake).Why 'X is not install
 Write-Host 'Dry run'
 $script:AssistantDryRun = $true
 foreach ($a in $data.apps) { Check "open $($a.id)" (Open-App -Id $a.id).Message "Would open $($a.title)." }
+foreach ($s in @(@('23*24', '23 x 24 = 552'), @('1200/4.5', '1200 / 4.5 = 266.66666667'), @('5+6-3', '5 + 6 - 3 = 8'), @('81@', 'The square root of 81 = 9'), @('15*200/100', '15 x 200 / 100 = 30'), @('73*24', '73 x 24 = 1,752'))) {
+    Check "the sum $($s[0])" (Send-Sum $s[0]).Message "Would type $($s[0]) in Calculator: $($s[1])"
+}
+Check 'dividing by zero' (Send-Sum '7/0').Message 'Nothing can be divided by zero.'
+Check 'only sums are typed there' (Send-Sum 'calc.exe').Ok False
 Check 'open a folder' (Open-Folder -Name 'downloads').Message 'Would open your downloads folder.'
 Check 'an unknown folder is refused' (Open-Folder -Name '..\..\Windows').Ok False
 Check 'open with a search does not repeat the words' (Open-App -Id 'youtube' -Query 'secret song').Message 'Would open YouTube and search there.'

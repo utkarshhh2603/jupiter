@@ -14,6 +14,7 @@ def write(t): return {"action": "write", "text": t}
 def note(t): return {"action": "openwrite", "app": "notepad", "text": t}
 def edit(n): return {"action": "edit", "edit": n}
 def task(t, a="", q=""): return {"action": "freefall", "task": t, "app": a} | ({"query": q} if q else {})
+def total(t, keys): return {**task(t, "calculator"), "sum": keys}
 def results(a, q): return {"action": "open", "app": a, "query": q}
 def media(*do, a="", t=None): return {"action": "media", "do": list(do), "app": a, "task": t}
 def on(d, site): return {**d, "app": "brave", "site": site}
@@ -100,7 +101,7 @@ COMMANDS = [
 NAMED = [
     (task("draw a circle in Paint", "paint"), "Jupiter, draw a circle in Paint.", "Jupyter, draw a circle in Paint", "jupiter draw a circle in Paint",
      "Hey Jupiter, draw a circle in Paint", "जुपिटर draw a circle in Paint"),
-    (task("find the square root of 144 in the calculator", "calculator"), "Jupyter. Find the square root of 144 in the calculator.".replace("Find", "find")),
+    (total("find the square root of 144 in the calculator", "144@"), "Jupyter. Find the square root of 144 in the calculator.".replace("Find", "find")),
     (task("paint mein ek circle banao", "paint"), "Jupiter, paint mein ek circle banao."),
     (task("पेंट में एक सर्कल बनाओ", "paint"), "जुपिटर, पेंट में एक सर्कल बनाओ।", "जूपिटर पेंट में एक सर्कल बनाओ", "ज्यूपिटर पेंट में एक सर्कल बनाओ", "जुपीटर पेंट में एक सर्कल बनाओ"),
     (task("open chrome and search the weather in Delhi", "chrome"), "Jupiter open chrome and search the weather in Delhi"),
@@ -108,7 +109,7 @@ NAMED = [
     (task("make the last word bold"), "Jupiter, make the last word bold"),
     (note("good morning"), "Jupiter, write good morning in Notepad", "Jupiter, type good morning into my notepad please", "Jupiter, notepad mein good morning likho"),
     (task("write a poem about rain in Word", "word"), "Jupiter, write a poem about rain in Word"),
-    (task("calculate 8 times 8 in calculator", "calculator"), "Jupiter, calculate 8 times 8 in calculator.", "Jupiter, can you please calculate 8 times 8 in calculator"),
+    (total("calculate 8 times 8 in calculator", "8*8"), "Jupiter, calculate 8 times 8 in calculator.", "Jupiter, can you please calculate 8 times 8 in calculator"),
     (task("open Brave and search", "brave"), "Jupiter, open Brave and search"),
 
     # Playing: Spotify, or YouTube when it is named or a video is meant. The AI starts with the results open.
@@ -230,6 +231,20 @@ NAMED = [
     (unclear("close the door"), "Jupiter, close the door"),
     ({"action": "close", "app": "spotify"}, "Jupiter, close spot if I", "Jupiter, close Spotifi"),
     (task("close the popup in Brave", "brave"), "Jupiter, close the popup in Brave"),
+
+    # Without the AI: plain sums, "make it 10%" and the video watched last
+    (total("run 73 into 24", "73*24"), "Jupiter, run 73 into 24"), (total("what is 23 times 24?", "23*24"), "Jupiter, what is 23 times 24?"),
+    (total("open calculator and calculate 8x8", "8*8"), "Jupiter, open calculator and calculate 8x8."), (total("What's 1,200 divided by 4.5?", "1200/4.5"), "Jupiter, What's 1,200 divided by 4.5?"),
+    (total("twenty three into twenty four", "23*24"), "Jupiter, twenty three into twenty four"), (total("calculate two hundred and five plus one thousand twenty", "205+1020"), "Jupiter, calculate two hundred and five plus one thousand twenty"),
+    (total("23 guna 24 karo", "23*24"), "Jupiter, 23 guna 24 karo"), (total("कैलकुलेटर में 23 गुणा 24 करो", "23*24"), "Jupiter, कैलकुलेटर में 23 गुणा 24 करो"), (total("add 5 and 6", "5+6"), "Jupiter, add 5 and 6"),
+    (total("calculate 5 plus 6 minus 3", "5+6-3"), "Jupiter, can you please calculate 5 plus 6 minus 3"), (total("do square root of 81", "81@"), "Jupiter, do square root of 81"),
+    (total("work out 15 percent of 200", "15*200/100"), "Jupiter, work out 15 percent of 200"), (total("square of 12", "12*12"), "Jupiter, square of 12"), (task("calculate 20 percent off 500", "calculator"), "Jupiter, calculate 20 percent off 500"), (total("calculate 24/7", "24/7"), "Jupiter, calculate 24/7"),
+    (task("calculate 5 plus 6 times 3", "calculator"), "Jupiter, calculate 5 plus 6 times 3"), (task("what is 9-11"), "Jupiter, what is 9-11"), (task("tell Rahul 5 plus 5 is 10", "whatsapp"), "Jupiter, tell Rahul 5 plus 5 is 10"),
+    (results("brave", "5 times 5"), "Jupiter, search for 5 times 5"), (sound("volume 10", "make it 10%"), "Jupiter, make it 10%"), (sound("volume 30", "set it to 30 percent"), "Jupiter, set it to 30 percent."),
+    (sound("volume 20", "ise 20% karo"), "Jupiter, ise 20% karo"), (task("make it 50"), "Jupiter, make it 50"),
+    *[({"action": "freefall", "task": x, "app": "youtube", "last": True}, f"Jupiter, {x}") for x in ("play the most recent video I was watching", "open the last video I watched", "play the video I was watching",
+      "continue watching my last video", "play my last watched video", "jo video main dekh raha tha wo chalao")],
+    (sound("previous", "play the previous video"), "Jupiter, play the previous video"),
 
     # Messages: WhatsApp, also when somebody or something else is named in them.
     (task("send hi to Rahul on WhatsApp", "whatsapp"), "Jupiter, send hi to Rahul on WhatsApp."),

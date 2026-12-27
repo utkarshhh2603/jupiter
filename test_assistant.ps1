@@ -14,6 +14,8 @@ function Open-App($Id, $Query, [switch]$Reuse, $Site) {
 function Get-FrontApp { $script:frontApp }
 function Close-App($Id, $Site) { [void]$script:did.Add("close $Id$(if ($Site) { "/$Site" })") }
 function Set-FullScreen($Id, [switch]$Off) { [void]$script:did.Add("full screen $(if ($Off) { 'off' } else { 'on' })$(if ($Id) { " $Id" })") }
+function Send-Sum($Keys) { [void]$script:did.Add("sum $Keys"); [pscustomobject]@{ Ok = $true; Message = 'sum' } }
+function Open-LastVideo { [void]$script:did.Add('last video'); [pscustomobject]@{ Ok = -not $script:noVideo; Message = 'video' } }
 function Open-Video($Number, [switch]$Channel) { [void]$script:did.Add("video $Number$(if ($Channel) { ' of the channel' })"); [pscustomobject]@{ Ok = -not $script:noVideo; Message = 'video' } }
 function Show-Lyrics { [void]$script:did.Add('lyrics in Spotify') }
 function Open-Folder($Name) { [void]$script:did.Add("folder $Name") }
@@ -187,6 +189,8 @@ $script:frontApp = ''; Say 'pick' @{ n = 2; task = 'play the second video' }; Ch
 $script:frontApp = 'youtube'; Say 'pick' @{ n = 2; task = 'play the second video' }; Check 'the second video of the page' 'video 2'
 $script:noVideo = $true; & $tv 'play Believer on YouTube' 'Believer'; Check 'if that fails, the AI does it' 'open youtube [Believer]|video 1|open youtube [Believer] again|freefall youtube play Believer on YouTube'
 $script:noVideo = $false; & $tv 'play Believer on YouTube and tell me who sings' 'Believer'; Check 'more than playing is for the AI' 'open youtube [Believer] again|freefall youtube play Believer on YouTube and tell me who sings'
+Say 'freefall' @{ task = 'run 73 into 24'; app = 'calculator'; sum = '73*24' }; Check 'a sum needs no AI' 'open calculator again|sum 73*24'
+Say 'freefall' @{ task = 'play the last video I watched'; app = 'youtube'; last = $true }; Check 'nor does the video watched last' 'open youtube again|last video'
 Say 'freefall' @{ task = 'close the ad on YouTube'; app = 'youtube' }; Check 'nothing is opened only to close something in it' ''
 function Start-Video { $false }
 # Full screen and lyrics

@@ -5,8 +5,9 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
 > "Jupiter, YouTube pe Believer chalao" · "Jupiter, close Spotify and open YouTube" · "Jupiter, awaaz badhao"
 
 - **Speech stays on your laptop.** Whisper turns your voice into words there. The sound is never saved or sent.
-- **Quick things work without an AI service:** open and close apps, play and search on YouTube and Spotify, volume, full screen, lyrics, dictation.
-- **Bigger tasks** ("work out 12 times 7 in calculator") are done by the open-source program
+- **Quick things work without an AI service:** open and close apps, play videos on YouTube, search on YouTube and Spotify, pause and
+  volume, full screen, lyrics, sums, dictation.
+- **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by the open-source program
   [Freefall](https://github.com/walidboulanouar/freefall) with Google Gemini. It sees the window and does the clicking.
 - **It can learn your names:** songs, singers and channels from your own last month of YouTube (in Brave) and Spotify. Only when you
   start that yourself, and the list stays on your laptop.

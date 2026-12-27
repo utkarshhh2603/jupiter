@@ -867,6 +867,23 @@ function Open-Video {
         New-VaResult $true $(if ($Channel) { 'I opened the newest video of the channel.' } else { "I opened video $Number of the page. For another one say, for example: `"Jupiter, play the second video`"." })
     } catch { New-VaResult $false "The video did not open: $($_.Exception.Message)" }
 }
+# Opens the video the person watched last: the first one of their own YouTube history. Without the AI.
+function Open-LastVideo {
+    try {
+        if ($script:AssistantDryRun) { return New-VaResult $true 'Would open the video you watched last.' }
+        $youtube = Get-VaApp 'youtube'
+        $h = @(Get-VaTopWindows | Where-Object { Test-VaAppWindow $youtube (Get-VaWindow $_) '' -New })[0]
+        if (-not $h -or -not (Wait-VaYouTube $h 8)) { return New-VaResult $false 'The YouTube page did not load.' }
+        if (-not (Wait-VaFront $h 3)) { return New-VaResult $false 'I could not bring YouTube to the front. Click on it first.' }
+        $old = Get-VaTitle $h
+        if (-not (Set-VaAddress $h 'https://www.youtube.com/feed/history')) { return New-VaResult $false 'I could not open your YouTube history.' }
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        do { Start-Sleep -Milliseconds 150 } while ((Get-VaTitle $h) -ceq $old -and $clock.Elapsed.TotalSeconds -lt 8)
+        if ((Get-VaTitle $h) -ceq $old) { return New-VaResult $false 'Your YouTube history did not open.' }
+        $r = Open-Video -Number 1
+        if ($r.Ok) { New-VaResult $true 'I opened the video you watched last.' } else { $r }
+    } catch { New-VaResult $false "The video did not open: $($_.Exception.Message)" }
+}
 # Goes to an address in the tab in front, as a person would. Only fixed addresses of ours come here, never spoken words.
 function Set-VaAddress([long]$Handle, [string]$Address) {
     if (-not (Wait-VaModifier) -or (Get-VaFrontHandle) -ne $Handle) { return $false }
@@ -976,6 +993,33 @@ function Send-Words {
         if ($problem) { return New-VaResult $false "$problem I typed $($done.Length) of $($plain.Length) characters." }
         New-VaResult $true "Typed $($done.Length) characters in $($record.App.title)."
     } catch { New-VaResult $false "I could not type: $($_.Exception.Message)" }
+}
+
+# Types a sum such as 23*24 into Calculator and gives the answer. 81@ is the square root of 81. The answer is worked out here
+# too, so there is one even when the window cannot be typed into. Nothing goes to the AI.
+function Send-Sum([string]$Keys) {
+    if ($Keys -notmatch '^\d+(\.\d+)?(@|([-+*/]\d+(\.\d+)?)+)$') { return New-VaResult $false 'That is not a sum I can type.' }
+    try {
+        $c = [Globalization.CultureInfo]::InvariantCulture
+        $n = @([regex]::Matches($Keys, '[\d.]+') | ForEach-Object { [decimal]::Parse($_.Value, $c) }); $signs = @([regex]::Matches($Keys, '[-+*/]') | ForEach-Object { $_.Value })
+        $answer = $n[0]
+        for ($i = 0; $i -lt $signs.Count; $i++) {
+            if ($signs[$i] -eq '/' -and $n[$i + 1] -eq 0) { return New-VaResult $true 'Nothing can be divided by zero.' }
+            $answer = switch ($signs[$i]) { '+' { $answer + $n[$i + 1] } '-' { $answer - $n[$i + 1] } '*' { $answer * $n[$i + 1] } '/' { $answer / $n[$i + 1] } }
+        }
+        $root = $Keys.EndsWith('@')
+        if ($root) { $answer = [decimal][math]::Sqrt([double]$answer) }
+        $sum = if ($root) { "The square root of $($Keys.TrimEnd('@'))" } else { $Keys -replace '\*', ' x ' -replace '([-+/])', ' $1 ' }
+        $text = "$sum = $([math]::Round($answer, 8).ToString('#,0.########', $c))"
+        if ($script:AssistantDryRun) { return New-VaResult $true "Would type $Keys in Calculator: $text" }
+        $record = @($script:vaOwned | Where-Object { $_.App.id -eq 'calculator' -and (Get-VaWindow $_.Handle) })[-1]
+        $problem = if (-not $record -or -not (Wait-VaFront $record.Handle 3)) { 'Calculator did not come to the front.' } else {
+            Start-Sleep -Milliseconds 150
+            Send-VaChecked $record '' 0x1B $false   # Escape: away with what was typed there before
+        }
+        if (-not $problem) { $r = Send-Words -Text "$Keys$(if (-not $root) { '=' })"; if (-not $r.Ok) { $problem = $r.Message } }
+        New-VaResult $true "$text$(if ($problem) { "   (I worked it out myself. $problem)" })"
+    } catch { New-VaResult $false "That sum did not work: $($_.Exception.Message)" }
 }
 
 # ---- Editing ----

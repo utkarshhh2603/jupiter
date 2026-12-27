@@ -148,17 +148,17 @@ check("the name and the command are compared together", x.person.lengths[-1] == 
 
 x = fresh()
 check("yes and no in ordinary talk do nothing", [hear(x, t)[0] for t in ("Yes.", "No.", "Stop.")] == [None] * 3)
-task = {"action": "freefall", "task": "work out 5 plus 5 in calculator", "app": "calculator"}
-check("a task for the AI", hear(x, "Jupiter, work out 5 plus 5 in calculator.")[0] == task)
+task = {"action": "freefall", "task": "calculate 5 plus 6 times 7", "app": "calculator"}
+check("a task for the AI", hear(x, "Jupiter, calculate 5 plus 6 times 7.")[0] == task)
 check("somebody else cannot agree to it", hear(x, "Yes, do it.", OTHER)[0] is None)
 got, shown = hear(x, "Yes, do it.", UNSURE)
 check("an unsure yes does not count", got is None and '"Jupiter, yes do it"' in shown)
 check("okay is not a yes, and it says what is", "To agree" in hear(x, "Okay.")[1])
 check("the person can, without the name", hear(x, "Yes, do it.")[0] == {"action": "yes", "named": False})
 check("a second yes is ordinary talk again", hear(x, "Yes.")[0] is None)
-hear(x, "Jupiter, work out 5 plus 5 in calculator.")
+hear(x, "Jupiter, calculate 5 plus 6 times 7.")
 check("a yes much later does not count", hear(x, "Yes, do it.", after=v.ANSWER + 1)[0] is None)
-hear(x, "Jupiter, work out 5 plus 5 in calculator.")
+hear(x, "Jupiter, calculate 5 plus 6 times 7.")
 check("an unclear yes does not count", hear(x, "Yes, do it.", score=-0.9)[0] is None)
 
 x = fresh()

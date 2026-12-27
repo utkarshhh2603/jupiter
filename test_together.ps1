@@ -50,7 +50,7 @@ $script:lines = @(
     @('jupiter, play the song believer on youtube', 'Would open video 1'),
     @('jupiter, send good morning to rahul on whatsapp', $null),
     @('no', 'Jupiter was not started'),
-    @('jupiter, work out twelve times seven in calculator', 'Dry run: would ask Jupiter'),
+    @('jupiter, work out twelve times seven in calculator', 'Would type 12*7 in Calculator: 12 x 7 = 84'),
     @('jupiter, increase the volume', 'Would do: volume +10'),
     @('jupiter, pause the song', 'Would do: pause'),
     @('jupiter, open hotstar', 'Would open Hotstar in Brave'),
@@ -102,6 +102,6 @@ try {
     }
     $runs = @($heard | Where-Object { $_ -like 'Dry run: would ask Jupiter*' }).Count
     if ($heard -match 'Excel|open Spotify\.') { 'FAIL  it did something without its name, or for somebody else'; $script:bad++ } else { 'ok    nothing without its name, and nothing for somebody else' }
-    if ($runs -eq 2) { 'ok    Jupiter would have run two times, and sent no message without a yes' } else { "FAIL  Jupiter would have run $runs times"; $script:bad++ }
+    if ($runs -eq 1) { 'ok    Jupiter would have run once, and sent no message without a yes' } else { "FAIL  Jupiter would have run $runs times"; $script:bad++ }
 } finally { Remove-Item -Recurse -Force $dir }
 if ($script:bad) { "$($script:bad) failed"; exit 1 } else { 'all passed' }

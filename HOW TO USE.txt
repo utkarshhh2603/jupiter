@@ -48,6 +48,7 @@ SEARCH    "search for lofi beats on YouTube"     "YouTube pe lofi beats search k
 
 YOUTUBE   "play Believer on YouTube"             "YouTube pe Believer chalao"   (plays the first result, without the AI)
           "play Tanmay Bhatt's recent video on YouTube"                          (the newest one of the channel)
+          "play the last video I was watching"   (the first one in your YouTube history)
           "play the second video"                "dusra video chalao"            (of the page you see)
                          On a video's own page this can fail. Then the AI tries it, which is slower.
           On a YouTube page, "play Believer" means YouTube. For a song say "play Believer on Spotify".
@@ -61,7 +62,7 @@ FULLSCREEN  "full screen"                        "full screen karo"
 
 PLAYER    "pause", "resume", "next song"         "gaana band karo", "agla gaana"
           "pause Spotify", "continue the match"
-VOLUME    "volume up", "volume 50", "mute"       "volume kam karo", "awaaz badhao"
+VOLUME    "volume up", "volume 50", "mute", "make it 10%"       "volume kam karo", "awaaz badhao"
           These work at once, without the AI, also while the AI works. Mute and volume are for the whole laptop.
           If no player answers to "pause" or "next", the AI looks for the button.
           Some songs have a name that is also a command, such as "Fullscreen" or "Next Episode". Search for those: "search
@@ -78,11 +79,15 @@ NAMES     If it often mishears a name (a singer, a channel), double-click "My na
           that again, for example once a month, double-click "Learn my music and videos.cmd" and start the assistant again.
           "Play Time" then plays the "Time" of the singer you listened to. Say the singer's name to get another one.
 
+SUMS      "23 times 24", "73 into 24"            "calculator mein 8 into 8 karo"
+          "square root of 81", "15 percent of 200"   (typed into Calculator at once, without the AI; the answer is also in the
+          black window). Plus and times mixed in one sum still go to the AI.
+
 AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and WhatsApp:
           "play Believer"                        "Believer chalao"               (without an app: Spotify)
           "open Brave and find out how tall the Taj Mahal is"
           "tell Neha on WhatsApp that I will be late"                            "Neha ko WhatsApp pe hi bhejo"
-          Also in Calculator and other apps:     "work out 12 times 7 in calculator"
+          Also in other apps:                    "calculate 5 plus 6 times 7"
 
           1. Ordinary tasks (play, search, find out, calculate) start at once. Tasks about sending, deleting or buying ask
              first. Say "yes do it" or "haan karo", or click "Yes, do it" in the small window at the bottom right. "No" refuses.

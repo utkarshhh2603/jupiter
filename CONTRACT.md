@@ -31,7 +31,7 @@ program underneath, so files, functions and the action `freefall` keep that name
 | `folder` | `folder`: downloads, documents, desktop, pictures, music, videos | "open my downloads folder" |
 | `write` | `text` | "write good morning", "hello likho" |
 | `edit` | `edit`: newline, delete_that, delete_word, select_all, copy, cut, paste, undo, redo, save, enter | "delete that", "sab select karo", "send it" |
-| `freefall` | `task`: the request in the person's words, `app`: app id or "" (the app in front), sometimes `query`: what to open the results for first | "work out 12 times 7 in calculator", "play Believer": anything that no other row covers |
+| `freefall` | `task`: the request in the person's words, `app`: app id or "" (the app in front), sometimes `query`: what to open the results for first. With `sum` (the keys for Calculator, "23*24") or `last` (the video watched last) it is done without the AI | "calculate 5 plus 6 times 7", "play Believer": anything that no other row covers |
 | `media` | `do`: a list of play, pause, next, previous, mute, unmute, "volume 50", "volume +10"; `app` or ""; `task`: the words, for the AI when no player answers | "pause", "volume up", "gaana band karo" |
 | `unclear` | `heard` | "close 45": a close without a known app. The person is asked to say it again |
 | `screen` | `on`: true or false; `app` or "" | "full screen", "remove full screen" |

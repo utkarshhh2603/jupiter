@@ -1023,9 +1023,95 @@ def write_in_app(p, names):
     return freefall_command(p, names, 0, len(p.words))
 
 
+# Sums, done without the AI: typed into Calculator. "23 into 24" means times in India.
+UNITS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+TENS = {w: n * 10 for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+FIGURE = r"\d[\d,]*(?:\.\d+)?"
+SPELLED = rf"(?:(?:{'|'.join([*TENS, *reversed(UNITS), 'hundred', 'thousand'])})\b(?:[\s-]+(?:and\s+(?=\w+))?(?=(?:{'|'.join([*TENS, *UNITS, 'hundred', 'thousand'])})\b))?)+"
+SUM_SIGNS = [("*", r"times|into|multiplied (?:by|with)|multiply(?: by)?|guna|gunaa|x|\u00d7|\*|गुणा|गुना|इंटू|इनटू"), ("+", r"plus|\+|प्लस|जोड़"), ("-", r"minus|-|\u2013|\u2212|माइनस|घटा"), ("/", r"divided by|divide by|/|\u00f7|डिवाइडेड बाय|भाग")]
+SIGN = "|".join(rf"(?:{words})" for _, words in SUM_SIGNS)
+IN_CALCULATOR = r"(?:in|on|with|using) (?:the |my )?calculator"
+PLAIN_SUM = re.compile(
+    rf"(?:(?:open|start) (?:the |my )?calculator (?:and |then )*|{IN_CALCULATOR},? |calculator (?:mein|me|par|pe) |कैलकुलेटर (?:में|पर|पे) )?"
+    rf"(?P<lead>(?:calculate|compute|solve|work out|find out|find|run|do|to|what is|what's|whats|how much is|tell me)\s+)?(?:the answer (?:of|to) )?"
+    rf"(?P<sum>(?:{FIGURE}|{SPELLED})(?:\s*(?:{SIGN})\s*(?:{FIGURE}|{SPELLED})){{1,5}})(?: equals?| is equal to)?"
+    rf"(?P<tail> {IN_CALCULATOR}| calculator (?:mein|me|par|pe)| कैलकुलेटर (?:में|पर|पे))?(?: (?:karo|kar do|karke batao|kitna (?:hota )?(?:hai|hoga)|करो|कर दो|कितना (?:होता )?है|please))*", re.I)
+SUM_PART = re.compile(rf"(?P<n>{FIGURE}|{SPELLED})|" + "|".join(rf"(?P<s{i}>{words})" for i, (_, words) in enumerate(SUM_SIGNS)), re.I)
+MULTIPLY = re.compile(rf"(?P<how>multiply|divide|add)\s+(?P<a>{FIGURE}|{SPELLED})\s*(?P<by>by|with|and|to|plus)\s+(?P<b>{FIGURE}|{SPELLED})(?: {IN_CALCULATOR})?", re.I)
+
+# "square root of 81" is 81@ in Calculator, "15 percent of 200" is 15*200/100.
+OTHER_SUM = re.compile(
+    rf"(?:(?:open|start) (?:the |my )?calculator (?:and |then )*|calculator (?:mein|me|par|pe) )?(?:(?:calculate|compute|solve|work out|find out|find|run|do|to|what is|what's|whats|how much is|tell me)\s+)?(?:the |a )?"
+    rf"(?:(?P<root>square root|squareroot|root)(?: of)?|(?P<square>square) of|(?P<p>{FIGURE}|{SPELLED})\s*(?:%|percent|per cent) of) (?P<n>{FIGURE}|{SPELLED})"
+    rf"(?: {IN_CALCULATOR}| calculator (?:mein|me|par|pe))?(?: (?:karo|kar do|kitna (?:hota )?(?:hai|hoga)|please))*", re.I)
+
+
+def figure(said):
+    """ "1,200" is 1200, "twenty three" is 23, "two hundred and five" is 205."""
+    if said[0].isdigit():
+        return said.replace(",", "").strip()
+    total = part = 0
+    for w in re.findall(r"[a-z]+", said.lower()):
+        if w == "thousand":
+            total, part = total + (part or 1) * 1000, 0
+        elif w == "hundred":
+            part = (part or 1) * 100
+        else:
+            part += UNITS.get(w, TENS.get(w, 0))
+    return str(total + part)
+
+
+def a_sum(said):
+    """The keys for Calculator, such as "23*24", or None when this is not one plain sum."""
+    said = re.sub(r"\s+", " ", said).strip(" .?!=\u0964")
+    if (m := MULTIPLY.fullmatch(said)) and m["by"].lower() in {"multiply": ("by", "with"), "divide": ("by",), "add": ("and", "to", "with", "plus")}[m["how"].lower()]:
+        return figure(m["a"]) + {"multiply": "*", "divide": "/", "add": "+"}[m["how"].lower()] + figure(m["b"])
+    if m := OTHER_SUM.fullmatch(said):
+        n = figure(m["n"])
+        return f"{n}@" if m["root"] else f"{n}*{n}" if m["square"] else f"{figure(m['p'])}*{n}/100"
+    m = PLAIN_SUM.fullmatch(said)
+    if not m:
+        return None
+    if not (re.match(r"calc|comp|solve|work|how", m["lead"] or "", re.I) or "calculator" in said.lower()) and re.search(r"\d[-/\u2013]\d", m["sum"]):
+        return None  # "24/7" and "9-11" alone are names or dates
+    keys = "".join(figure(x["n"]) if x["n"] else next(sign for i, (sign, _) in enumerate(SUM_SIGNS) if x[f"s{i}"]) for x in SUM_PART.finditer(m["sum"]))
+    # Plus together with times: Calculator would do them in the order they are typed. That is for the AI.
+    return None if set(keys) & set("+-") and set(keys) & set("*/") or len(keys) > 60 else keys
+
+
+# "play the most recent video I was watching": the first one of the YouTube history.
+VERB_LAST = r"(?:play|open|continue|resume|start|put on|show(?: mein)?|watch|go back to)"
+WATCHED = re.compile(
+    rf"{VERB_LAST} (?:the |my )?(?:(?:most )?(?:recent|last|latest)(?:ly)? |previous )?video (?:that |which )?i (?:was |had |have )?(?:just |last |recently |been )?(?:watching|watched|seeing|saw)(?: (?:last|before|earlier|recently|again|last time))*"
+    rf"(?: (?:on|in|par) youtube)?{END}"
+    rf"|(?:continue|resume) (?:watching )?(?:the |my )(?:last|previous|most recent) video(?: (?:on|par) youtube)?{END}"
+    rf"|{VERB_LAST} (?:the |my )?(?:last|most recently|recently) watched video(?: (?:on|par) youtube)?{END}"
+    rf"|(?:jo )?video (?:jo )?(?:mein|main) dekh (?:raha|rahi) (?:tha|thi)(?: (?:wo|wahi|use))?(?: (?:phir se|wapas))? (?:chalao|chala do|lagao|laga do|{KHOLO}){END}")
+
+
+# "make it 10%", said after "volume 100". Only with "percent": "make it 20" can be about the size of letters.
+PERCENT = re.compile(rf"(?:(?:make|set|put|turn|keep|bring|change) {THAT} (?:(?:up |down )?to |at |on )?|(?:ise|isko|ye|isse) )(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}) ?(?:%|percent|per cent|pratishat)(?: (?:par|pe|tak))?(?: {KARO}| kar do)?", re.I)
+
+
+def at_once(text, names):
+    """What a rule of its own does without the AI: a plain sum, and the video watched last."""
+    said = polite(Phrase(without_name(tidy(text, names))))
+    whole = said.original(0, len(said.words))
+    if m := PERCENT.fullmatch(whole.strip(" .!")):
+        n = m["n"].lower()
+        return {"action": "media", "do": [f"volume {min(100, int(n) if n.isdigit() else NUMBERS[n])}"], "app": "", "task": whole[:LONGEST]}
+    if "calculator" in names.by_id and (keys := a_sum(whole)):
+        return {"action": "freefall", "task": whole[:LONGEST], "app": "calculator", "sum": keys}
+    if "youtube" in names.by_id and WATCHED.fullmatch(" ".join(said.canon)):
+        return {"action": "freefall", "task": whole[:LONGEST], "app": "youtube", "last": True}
+    return None
+
+
 def command(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
+    if (called or name_end(Phrase(text))) and (quick := at_once(text, names)):
+        return quick
     done = find_command(text, names, called)
     if (called or name_end(Phrase(text))) and (steps := several(text, names, done)):
         done, more = steps[0], [on_site(x, names) for x in steps[1:]]
