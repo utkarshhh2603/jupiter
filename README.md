@@ -55,3 +55,7 @@ The tests use typed sentences and computer voices. Real voices and rooms are har
 
 Jupiter uses other people's work, and setup.ps1 downloads it from its makers. See [THIRD-PARTY.md](THIRD-PARTY.md).
 Jupiter is not an official part of Freefall.
+
+## Licence
+
+Jupiter is under the [MIT licence](LICENSE). The programs and models it downloads have their own licences.
