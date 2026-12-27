@@ -1,14 +1,14 @@
 # Installs what Jupiter needs, into this folder only. Safe to run again: finished parts are skipped.
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 #   -NoGpu   leave out the large speech model (2.2 GB, needs an NVIDIA card); the smaller one is used
-#   -NoAI    leave out Freefall: everything works except the bigger tasks for the AI
+#   -NoAI    leave out the engine: everything works except the bigger tasks for the AI
 param([switch]$NoGpu, [switch]$NoAI)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # a progress bar makes downloads very slow in PowerShell 5.1
 Set-Location -LiteralPath $PSScriptRoot
 
-# The version of https://github.com/walidboulanouar/freefall that Jupiter was tested with.
-$freefall = 'a85dec96ac00fbbd59b36a1f308a3b57c9a1c16a'
+# The engine: the version of https://github.com/walidboulanouar/freefall that Jupiter was tested with.
+$engine = 'a85dec96ac00fbbd59b36a1f308a3b57c9a1c16a'
 $voiceModel = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx'
 $voiceModelSum = '53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b'
 $speechModel = @('mobiuslabsgmbh/faster-whisper-large-v3-turbo', '0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf')
@@ -44,19 +44,27 @@ if ($NoGpu -or -not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
     }
 }
 
-if ($NoAI) { Say '4. Freefall is left out.' } else {
-    Say '4. Freefall, which does the clicking in bigger tasks (building it takes a few minutes)'
-    if (-not (Test-Path 'freefall\.git')) { Run 'git' @('clone', '--quiet', '--no-checkout', 'https://github.com/walidboulanouar/freefall.git', 'freefall') }
-    Run 'git' @('-C', 'freefall', 'checkout', '--quiet', $freefall)
-    if (-not (Test-Path 'freefall\.venv\Scripts\python.exe')) { Run 'py' @('-3.12', '-m', 'venv', 'freefall\.venv') }
-    Run 'freefall\.venv\Scripts\python.exe' @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '.\freefall')
-    if (-not (Test-Path 'freefall-runtime\freefall-windows.exe')) {
-        Push-Location 'freefall\clients'
-        try { Run 'cargo' @('build', '--release', '--locked', '-p', 'freefall-windows') } finally { Pop-Location }
-        Copy-Item 'freefall\clients\target\release\freefall-windows.exe' 'freefall-runtime\'
+if ($NoAI) { Say '4. The engine for bigger tasks is left out.' } else {
+    Say '4. The engine, which does the clicking in bigger tasks (building it takes a few minutes)'
+    $source = 'engine\src\freefall\cli.py'; $program = 'engine\runtime\engine.exe'
+    if (-not (Test-Path 'engine\env\Scripts\python.exe')) { Run 'py' @('-3.12', '-m', 'venv', 'engine\env') }
+    Run 'engine\env\Scripts\python.exe' @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '-r', 'engine\requirements.txt')
+    if (-not (Test-Path $source) -or -not (Test-Path $program)) {
+        if (-not (Test-Path 'engine\download\.git')) { Run 'git' @('clone', '--quiet', '--no-checkout', 'https://github.com/walidboulanouar/freefall.git', 'engine\download') }
+        Run 'git' @('-C', 'engine\download', 'checkout', '--quiet', $engine)
+        if (-not (Test-Path $source)) {
+            [void](New-Item -ItemType Directory -Force 'engine\src')
+            Copy-Item 'engine\download\src\freefall' 'engine\src' -Recurse -Force
+        }
+        if (-not (Test-Path $program)) {
+            Push-Location 'engine\download\clients'
+            try { Run 'cargo' @('build', '--release', '--locked', '--target-dir', 'target', '-p', 'freefall-windows') } finally { Pop-Location }
+            Copy-Item 'engine\download\clients\target\release\freefall-windows.exe' $program
+        }
+        Write-Host 'The folder engine\download is not needed any more. You can delete it.'
     }
 }
 
 Say 'Done.'
 if (-not $NoAI) { Write-Host 'Bigger tasks need a Gemini key: powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1' }
-Write-Host 'Start Jupiter with a double-click on "Start voice assistant.cmd".'
+Write-Host 'Start Jupiter with a double-click on "Start Jupiter.cmd".'

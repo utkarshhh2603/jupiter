@@ -13,7 +13,7 @@ def folder(n): return {"action": "folder", "folder": n}
 def write(t): return {"action": "write", "text": t}
 def note(t): return {"action": "openwrite", "app": "notepad", "text": t}
 def edit(n): return {"action": "edit", "edit": n}
-def task(t, a="", q=""): return {"action": "freefall", "task": t, "app": a} | ({"query": q} if q else {})
+def task(t, a="", q=""): return {"action": "task", "task": t, "app": a} | ({"query": q} if q else {})
 def total(t, keys): return {**task(t, "calculator"), "sum": keys}
 def results(a, q): return {"action": "open", "app": a, "query": q}
 def media(*do, a="", t=None): return {"action": "media", "do": list(do), "app": a, "task": t}
@@ -242,9 +242,17 @@ NAMED = [
     (task("calculate 5 plus 6 times 3", "calculator"), "Jupiter, calculate 5 plus 6 times 3"), (task("what is 9-11"), "Jupiter, what is 9-11"), (task("tell Rahul 5 plus 5 is 10", "whatsapp"), "Jupiter, tell Rahul 5 plus 5 is 10"),
     (results("brave", "5 times 5"), "Jupiter, search for 5 times 5"), (sound("volume 10", "make it 10%"), "Jupiter, make it 10%"), (sound("volume 30", "set it to 30 percent"), "Jupiter, set it to 30 percent."),
     (sound("volume 20", "ise 20% karo"), "Jupiter, ise 20% karo"), (task("make it 50"), "Jupiter, make it 50"),
-    *[({"action": "freefall", "task": x, "app": "youtube", "last": True}, f"Jupiter, {x}") for x in ("play the most recent video I was watching", "open the last video I watched", "play the video I was watching",
+    *[({"action": "task", "task": x, "app": "youtube", "last": True}, f"Jupiter, {x}") for x in ("play the most recent video I was watching", "open the last video I watched", "play the video I was watching",
       "continue watching my last video", "play my last watched video", "jo video main dekh raha tha wo chalao")],
     (sound("previous", "play the previous video"), "Jupiter, play the previous video"),
+
+    # A second tab only when it is asked for
+    ({**task("play Believer on YouTube", "youtube", "Believer"), "new": "tab"}, "Jupiter, play Believer on YouTube in a new tab", "Jupiter, play Believer in a new tab", "Jupiter, open a new tab and play Believer on YouTube"),
+    ({**task("Believer chalao YouTube pe", "youtube", "Believer"), "new": "tab"}, "Jupiter, naye tab mein Believer chalao YouTube pe"), ({**app("youtube"), "new": "tab"}, "Jupiter, open YouTube in a new tab.", "जुपिटर, नए टैब में यूट्यूब खोलो"),
+    ({**app("brave"), "new": "tab"}, "Jupiter, open a new tab", "Jupiter, new tab", "Jupiter, naya tab kholo"), ({**app("brave"), "new": "window"}, "Jupiter, open Brave in a new window", "Jupiter, open a new Brave window", "Jupiter, open a new browser window"),
+    ({**results("youtube", "cats"), "new": "tab"}, "Jupiter, search for cats on YouTube in a new tab"), ({**results("brave", "cheap phones"), "new": "tab"}, "Jupiter, search for cheap phones in a new tab"),
+    (on({**app("brave"), "new": "tab"}, "hotstar"), "Jupiter, open Hotstar in a new tab"), (task("play Believer on Spotify", "spotify", "Believer"), "Jupiter, play Believer on Spotify in a new tab"),
+    (task("tell Rahul to open it in a new tab", "whatsapp"), "Jupiter, tell Rahul to open it in a new tab"), ({"action": "write", "text": "open in a new tab"}, "Jupiter, write open in a new tab"),
 
     # Messages: WhatsApp, also when somebody or something else is named in them.
     (task("send hi to Rahul on WhatsApp", "whatsapp"), "Jupiter, send hi to Rahul on WhatsApp."),
@@ -375,7 +383,7 @@ TIPS = [
     ("write good morning", "Jupiter, write good morning"), ("Stop listening.", "Jupiter, stop listening"), ("Jupiter, close the app", "Which app?"), ("play Believer on Spotify", "Jupiter, play Believer on Spotify"), ("play cricket with us", ""), ("Jupiter blah", "no command I know"),
     ("Find my keys.", ""), ("Open your mouth and say ah", ""), ("Close the door.", ""), ("I was thinking about dinner", ""), ("stop", ""), ("no", ""), ("yes", ""), ("okay", ""),
 ]
-# The person's own names. The first ones are from a real evening.
+# Names from the list of names.
 OWN = [
     ("Jupiter, play read by see them out", "Jupiter, play read by Seedhe Maut"), ("Jupiter, open, see the mods profile", "Jupiter, open, Seedhe Maut profile"),
     ("Jupiter, play sideman's recent video.", "Jupiter, play Sidemen's recent video."), ("Jupiter, play Tanmay Buds video on Brave", "Jupiter, play Tanmay Bhatt video on Brave"),

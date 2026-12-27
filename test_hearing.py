@@ -45,6 +45,22 @@ click = np.concatenate([far, tone(0.01, -14), far])
 check("a click does not open the way for the hum", not v.nearby(click, floor).any())
 check("without a floor nothing changes", v.nearby(far, None) is far)
 check("short and empty sound is fine", len(v.nearby(far[:100], floor)) == 100 and len(v.nearby(far[:0], floor)) == 0)
+check("the floor follows the room: down when it is quiet, up over a song, never above the person", [v.moving_floor(-28, x) for x in (-60, -45, -40, -32, -20)] == [-44, -37, -32, -32, -32])
+seg = v.Segmenter(-38, -28)
+seg._find = lambda audio, options: []
+for _ in range(100):
+    seg.feed(np.full(1600, 10 ** (-34 / 20), np.float32), 0.0)
+check("a song that plays raises the floor of the listener", abs(seg.floor + 32) < 0.1, seg.floor)
+for _ in range(100):
+    seg.feed(np.full(1600, 10 ** (-60 / 20), np.float32), 0.0)
+check("and silence lowers it again", abs(seg.floor + 44) < 0.1, seg.floor)
+check("a quiet room: the usual status line", v.why_silent(False, -44, -28) is None and v.why_silent(False, -34, -28) is None)
+check("something too soft is said", "quieter than you" in (v.why_silent(True, -44, -28) or ""))
+check("a loud room is said", "Turn the music down" in (v.why_silent(False, -32, -28) or "") and v.why_silent(False, -38, None) is None)
+own_name = grammar.without_own_name_as_singer
+check("the name is no singer", own_name("Jupiter, play Believer by Jupiter.") == "Jupiter, play Believer" and own_name("Jupiter, play Jupiter by Holst") == "Jupiter, play Jupiter by Holst")
+check("but dictated words stay whole", all(own_name(x) == x for x in ("Jupiter, write this song is by Jupiter", "Jupiter, open notepad and write play it by Jupiter", "this is by Jupiter")))
+check("without the person's level the floor stays", v.Segmenter(-38).floor == -38)
 check("a loud room raises the floor, but never above the person", [v.floor_for(-20, x) for x in (-60, -31, -28, -21)] == [-30, -28, -26, -26])
 
 # ---- The limits of the voice check ----
@@ -148,7 +164,7 @@ check("the name and the command are compared together", x.person.lengths[-1] == 
 
 x = fresh()
 check("yes and no in ordinary talk do nothing", [hear(x, t)[0] for t in ("Yes.", "No.", "Stop.")] == [None] * 3)
-task = {"action": "freefall", "task": "calculate 5 plus 6 times 7", "app": "calculator"}
+task = {"action": "task", "task": "calculate 5 plus 6 times 7", "app": "calculator"}
 check("a task for the AI", hear(x, "Jupiter, calculate 5 plus 6 times 7.")[0] == task)
 check("somebody else cannot agree to it", hear(x, "Yes, do it.", OTHER)[0] is None)
 got, shown = hear(x, "Yes, do it.", UNSURE)
@@ -168,6 +184,28 @@ check("or no", hear(x, "No.")[0] == {"action": "no", "named": False})
 check("somebody else can say stop", hear(x, "Stop, stop!", OTHER)[0] == {"action": "no"})
 check("and nothing else", [hear(x, t, OTHER)[0] for t in ("Jupiter, open Brave.", "Yes, do it.", "No.", "Jupiter, stop listening.")] == [None] * 4)
 x = fresh()
+x.brain = True  # brain.ps1 is there to ask
+got = hear(x, "Jupiter, play something else by them.")[0]
+check("a guess of the rules goes to the brain, with the guess", got["action"] == "think" and got["said"] == "play something else by them" and got["rules"][0]["app"] == "spotify")
+check("what no rule knows too", hear(x, "Jupiter, will it rain today?")[0] == {"action": "think", "said": "will it rain today?", "rules": []})
+check("a clear command does not, but its words are kept for later", hear(x, "Jupiter, open Brave.")[0] == {**BRAVE, "said": "open Brave"})
+for text in ("Jupiter, tell Rahul I am late.", "Jupiter, write my dear friend.", "Jupiter, reply to the other one.", "Jupiter, message somebody else on WhatsApp.", "Jupiter, delete the other one."):
+    got = hear(x, text)[0]
+    check(f"never for the brain: {text}", not got or got["action"] != "think" and "said" not in got)
+for text in ("Jupiter, let Rahul know I'm late.", "Jupiter, inform mom I'll be late.", "Jupiter, wish Priya happy birthday.", "Jupiter, call mom.", "Jupiter, remind me to take my medicine.", "Jupiter, make a note that the key is under the mat.",
+             "Jupiter, Rahul se kaho main late hoon.", "Jupiter, invite Neha to dinner.", "Jupiter, let my boss know I am sick."):
+    got = hear(x, text)[0]
+    check(f"nor a message in other words: {text}", not got or got["action"] != "think" and "said" not in got)
+check("but a wish for music is", hear(x, "Jupiter, let me know who sings this.")[0]["action"] == "think")
+check("one word is passed on: it can answer a question", hear(x, "Jupiter, Kesariya.")[0] == {"action": "think", "said": "Kesariya", "rules": []})
+check("talk about the planet is not sent", hear(x, "Jupiter is the biggest planet.")[0] is None)
+check("nor what has no name in front", hear(x, "Play something else by them.")[0] is None and hear(x, "Will it rain today?")[0] is None)
+check("nor another voice, nor an unsure one", hear(x, "Jupiter, play something else by them.", OTHER)[0] is None and hear(x, "Jupiter, play something else by them.", UNSURE)[0] is None)
+check("nor unclear sound", hear(x, "Jupiter, will it rain today?", score=-0.6, again="Hmm hmm.")[0] is None)
+working[0] = True
+check("while the AI works there is no thinking", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task")
+x = fresh()
+check("without a brain nothing changes", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task" and hear(x, "Jupiter, will it rain today?")[0] is None)
 x.person = None
 x.person = type("Anybody", (), {"next": 0})()
 x.whose = lambda phrase, called: 1.0

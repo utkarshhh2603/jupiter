@@ -26,7 +26,7 @@ def short(r):
         return "full" if r["on"] else "nofull"
     if a == "open":
         return f"search:{where}={r['query']}" if r.get("query") else f"open:{where}"
-    if a == "freefall":
+    if a == "task":
         return f"ai:{where}" + (f"={r['query']}" if r.get("query") else "")
     if a == "lyrics":
         return "lyrics" + (f"={r['song']}" if r["song"] else "")

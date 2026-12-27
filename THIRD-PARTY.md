@@ -4,7 +4,7 @@ None of this is in this repository; `setup.ps1` downloads it.
 
 | What | Used for | Licence |
 |---|---|---|
-| [Freefall](https://github.com/walidboulanouar/freefall) | bigger tasks: it sees a window, clicks and types | MIT, text below |
+| [Freefall](https://github.com/walidboulanouar/freefall) | the engine for bigger tasks (folder `engine`): it sees a window, clicks and types | MIT, text below |
 | [Whisper large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | speech to words | MIT |
 | [3D-Speaker CAM++](https://github.com/modelscope/3D-Speaker), published by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | telling voices apart | Apache 2.0 |
 | NVIDIA cuBLAS | speed on the graphics card | NVIDIA's own licence |

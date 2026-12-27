@@ -5,10 +5,12 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
 > "Jupiter, YouTube pe Believer chalao" · "Jupiter, close Spotify and open YouTube" · "Jupiter, awaaz badhao"
 
 - **Speech stays on your laptop.** Whisper turns your voice into words there. The sound is never saved or sent.
-- **Quick things work without an AI service:** open and close apps, play videos on YouTube, search on YouTube and Spotify, pause and
-  volume, full screen, lyrics, sums, dictation.
-- **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by the open-source program
-  [Freefall](https://github.com/walidboulanouar/freefall) with Google Gemini. It sees the window and does the clicking.
+- **Clear requests work without an AI service:** open and close apps, play videos on YouTube, search on YouTube and Spotify, pause and
+  volume (of the laptop or of one app), full screen, lyrics, sums, dictation.
+- **Unclear ones are understood too:** "play something else by them", "close both", "who sings this". Then Google Gemini is asked what you
+  meant. It can only choose from what Jupiter can already do.
+- **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by Google Gemini and an engine
+  that sees the window and does the clicking. The engine is a part of the open-source program [Freefall](https://github.com/walidboulanouar/freefall).
 - **It can learn your names:** songs, singers and channels from your own last month of YouTube (in Brave) and Spotify. Only when you
   start that yourself, and the list stays on your laptop.
 
@@ -18,6 +20,9 @@ Everything you can say is in [HOW TO USE.txt](HOW%20TO%20USE.txt). How it works 
 
 This is a personal project, made for one laptop. Read this first:
 
+- With a Gemini key, **the words of an unclear request and of up to 8 requests before it go to Google Gemini**, as text: never your voice or
+  the screen. Messages, words to write, passwords, and requests to send, delete or pay are held back, by rules that can miss something. To
+  turn this off, add `-NoBrain` at the end of the powershell line in `Start Jupiter.cmd`.
 - For bigger tasks, **pictures and text of the window it works in go to Google Gemini**. For Brave, YouTube and WhatsApp Web that is
   every Brave window you can see, signed in as you. With a free Gemini key, Google says people may read what is sent.
 - The AI can make mistakes, and a web page can try to mislead it. It asks before it sends, deletes or pays. Read that question.
@@ -38,10 +43,10 @@ powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1
 ```
 
 `setup.ps1` puts everything into this folder (about 3 GB with the large speech model). Add `-NoGpu` to leave out the large model, or
-`-NoAI` to leave out Freefall; then you need no Gemini key either.
+`-NoAI` to leave out the engine; then you need no Gemini key either.
 
-Then double-click `Start voice assistant.cmd`. The first time you read six short lines aloud, so that it knows your voice. At the first
-bigger task, Freefall asks once whether pictures may go to Google.
+Then double-click `Start Jupiter.cmd`. The first time you read six short lines aloud, so that it knows your voice. At the first
+bigger task, Jupiter asks once whether pictures may go to Google.
 
 To try it without anything being done: `powershell -ExecutionPolicy Bypass -File assistant.ps1 -DryRun`
 

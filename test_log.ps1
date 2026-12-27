@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $script:logged = New-Object System.Collections.ArrayList
 function Write-Log([string]$text) { [void]$script:logged.Add($text) }
 function Write-Host { }
-function Test-FreefallReady { [pscustomobject]@{ Ready = $true; Why = '' } }
-function Test-FreefallOtherWindows($App) { $false }
+function Test-EngineReady { [pscustomobject]@{ Ready = $true; Why = '' } }
+function Test-EngineOtherWindows($App) { $false }
 function Get-FrontApp { $script:inFront }
 function Get-MediaSong { }
 function Start-CallSound { }

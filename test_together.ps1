@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 $script:heard = New-Object System.Collections.ArrayList
 function Write-Note([string]$text, [string]$color, [string]$logAs) { [void]$script:heard.Add($text); Write-Host "    -> $text" }
 function Close-App($Id) { $script:AssistantDryRun = $true; New-VaResult $true "Would close $((Get-VaApp $Id).title)." }   # the same reason
-function Test-FreefallReady { [pscustomobject]@{ Ready = $true; Why = '' } }   # as if a key were set
-function Test-FreefallOtherWindows($App) { $false }   # whatever is open on this desktop now does not matter here
+function Test-EngineReady { [pscustomobject]@{ Ready = $true; Why = '' } }   # as if a key were set
+function Test-EngineOtherWindows($App) { $false }   # whatever is open on this desktop now does not matter here
 
 function Get-FrontApp { '' }
 

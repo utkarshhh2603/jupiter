@@ -1,6 +1,6 @@
-"""Tests for freefall_relay.py. Run with Freefall's own Python (it has the websockets package):
+"""Tests for engine_relay.py. Run with the engine's own Python (it has the websockets package):
 
-    freefall\\.venv\\Scripts\\python.exe test_relay.py
+    engine\\env\\Scripts\\python.exe test_relay.py
 
 A made-up brain and a made-up Windows program talk through the real relay. Nothing leaves this computer."""
 
@@ -16,7 +16,7 @@ from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
-from freefall_relay import Screen, question
+from engine_relay import Screen, question
 
 failed = 0
 
@@ -103,7 +103,7 @@ class Run:
         self.server = await serve(brain, "127.0.0.1", 0, compression=None, max_size=None)
         port = self.server.sockets[0].getsockname()[1]
         here = os.path.dirname(os.path.abspath(__file__))
-        code = f"import sys; sys.path.insert(0, {here!r}); sys.argv = ['r']; import asyncio, freefall_relay as r; r.WAIT, r.PAGE = {self.wait or 58}, {self.page or 4}; asyncio.run(r.main({port}))"
+        code = f"import sys; sys.path.insert(0, {here!r}); sys.argv = ['r']; import asyncio, engine_relay as r; r.WAIT, r.PAGE = {self.wait or 58}, {self.page or 4}; asyncio.run(r.main({port}))"
         self.process = await asyncio.create_subprocess_exec(
             sys.executable, "-B", "-c", code, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, limit=1 << 22)
         self.port = json.loads(await self.process.stdout.readline())["port"]

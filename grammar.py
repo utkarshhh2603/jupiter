@@ -524,7 +524,7 @@ _N = r"(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelv
 SUM = re.compile(rf"\b(?:(?:square|cube) root of {_N}|{_N} (?:percent of|times|x|into|plus|minus|multiplied by|divided by|multiply by|divide by) {_N})\b")
 
 
-def freefall_command(p, names, i, j):
+def task_command(p, names, i, j):
     """The task in the person's words, and the one app it names."""
     named, blocked = [], []  # named: (entry, is it clearly the place to work in?)
     for k, end, entry, exact in mentions(p, names, i, j):
@@ -556,7 +556,7 @@ def freefall_command(p, names, i, j):
         if not exact and (not whole or entry.get("always") and not needs_a_place(places[app])):
             tail = p.original(b, j) if b < j else ""
             task = " ".join(filter(None, [p.original(i, a) if a > i else "", entry["title"], tail]))
-    return {"action": "freefall", "task": task[:LONGEST], "app": app}
+    return {"action": "task", "task": task[:LONGEST], "app": app}
 
 
 BAJAO = rf"(?:chalao|(?:chala|laga|baja) na|chala do|bajao|baja do|lagao|laga do|sunao|sunna do|play {KARO})"
@@ -676,7 +676,7 @@ def media_command(p, names, i, j):
         rest = " ".join(filter(None, [p.original(i, a) if a > i else "", p.original(b, j) if b < j else ""]))
         q = Phrase(rest)
         done = parse(rest, names)
-        return done if done and "app" in done else media_command(q, names, 0, len(q.words)) or freefall_command(q, names, 0, len(q.words))
+        return done if done and "app" in done else media_command(q, names, 0, len(q.words)) or task_command(q, names, 0, len(q.words))
     if len({e["id"] for e, _, _ in found}) > 1:
         return None
     entry, a, b = found[0] if found else (None, j, j)
@@ -696,7 +696,7 @@ def media_command(p, names, i, j):
         kind = "search"
     if not found and (site := SITE_FIND.fullmatch(said)):
         words = [rest.original(*rest.span(site, g)) for g in ("site", "a")]
-        return {"action": "freefall", "task": p.original(i, j)[:LONGEST], "app": "brave", "query": " ".join(words)[:200]}
+        return {"action": "task", "task": p.original(i, j)[:LONGEST], "app": "brave", "query": " ".join(words)[:200]}
     if not m:
         return None
     x, y = rest.span(m, "a" if m["a"] else "b")
@@ -737,7 +737,7 @@ def media_command(p, names, i, j):
         return {"action": "open", "app": entry["id"], "query": query}
     if kind == "play" and not query and not found and not (MUSIC | VIDEO) & set(rest.canon):
         entry = {"id": ""}  # "play it again": in the app that is open
-    return {"action": "freefall", "task": p.original(i, j)[:LONGEST], "app": entry["id"]} | ({"query": query} if query else {})
+    return {"action": "task", "task": p.original(i, j)[:LONGEST], "app": entry["id"]} | ({"query": query} if query else {})
 
 
 NUMBERS = {w: n for n, words in {
@@ -813,7 +813,7 @@ def player_command(p, names, i, j):
 ORDER = {w: n for n, words in {1: "first pehla pehli pehle 1st", 2: "second dusra dusri dusre doosra doosri 2nd", 3: "third teesra teesri tisra 3rd",
                                4: "fourth chautha chauthi 4th", 5: "fifth panchva paanchva 5th"}.items() for w in words.split()}
 COUNT = {"one": 1, "1": 1, "two": 2, "2": 2, "three": 3, "3": 3, "four": 4, "4": 4, "five": 5, "5": 5}
-ORDER = {**ORDER, "top": 1}
+ORDER = {**ORDER, "top": 1, "topmost": 1, "top most": 1, "uppermost": 1}
 NTH = rf"(?P<n>{'|'.join(ORDER)}) (?:(?:wala|wali) )?(?:video|result|one|link|shorts?|shot)(?: from the top)?"
 PICK = [re.compile(x) for x in (rf"sabse (?P<n>pehla|pehli|pehle|upar) (?:wala |wali )?(?:video )?(?:{BAJAO}|{KHOLO}){END}", rf"(?:the )?(?P<n>{'|'.join(ORDER)}) (?:video|one|result){ON_PAGE}{END}", rf"(?P<n>{'|'.join(ORDER)}) (?:(?:wala|wali)(?: video)?|video) (?:{BAJAO}|{KHOLO}){END}", rf"number (?P<n>{'|'.join(COUNT)})(?: (?:video|wala|wali))? (?:{BAJAO}|{KHOLO}){END}",
                                 rf"(?:play|open|click|click on|select|start) (?:(?:the )?(?:video|result) (?:(?:number|no) )?|(?:number|no) )(?P<n>{'|'.join(COUNT)}){ON_PAGE}{END}",
@@ -1008,7 +1008,7 @@ def write_in_app(p, names):
     """ "write hello in Notepad" is typed there. In an app the AI may use, the AI does it: it can also think of the text."""
     chat = [(a, b) for a, b, entry, _ in mentions(p, names, 0, len(p.words)) if entry.get("chat")]
     if chat and chat[0][0] == 2 and p.canon[1] in BEFORE_APP:  # "write on WhatsApp to Priya that ..."
-        return freefall_command(p, names, 0, len(p.words))
+        return task_command(p, names, 0, len(p.words))
     m = PLACE.fullmatch(" ".join(p.canon))
     if not m:
         return None
@@ -1020,7 +1020,7 @@ def write_in_app(p, names):
     first = parse(p.original(0, i - 1), names)
     if entry.get("typing") and not entry.get("ai") and first and first["action"] == "write":
         return {"action": "openwrite", "app": entry["id"], "text": first["text"]}
-    return freefall_command(p, names, 0, len(p.words))
+    return task_command(p, names, 0, len(p.words))
 
 
 # Sums, done without the AI: typed into Calculator. "23 into 24" means times in India.
@@ -1101,10 +1101,40 @@ def at_once(text, names):
         n = m["n"].lower()
         return {"action": "media", "do": [f"volume {min(100, int(n) if n.isdigit() else NUMBERS[n])}"], "app": "", "task": whole[:LONGEST]}
     if "calculator" in names.by_id and (keys := a_sum(whole)):
-        return {"action": "freefall", "task": whole[:LONGEST], "app": "calculator", "sum": keys}
+        return {"action": "task", "task": whole[:LONGEST], "app": "calculator", "sum": keys}
     if "youtube" in names.by_id and WATCHED.fullmatch(" ".join(said.canon)):
-        return {"action": "freefall", "task": whole[:LONGEST], "app": "youtube", "last": True}
+        return {"action": "task", "task": whole[:LONGEST], "app": "youtube", "last": True}
     return None
+
+
+# "in a new tab": only then a second tab or window opens. Otherwise the one that is open is used again.
+NEW_TAB = re.compile(r",?\s*\b(?:(?:in|on|into|as) (?:an? |the )?(?:brand )?(?:new|another|separate|different) (?P<a>tab|window)|(?:ek |kisi )?(?:naye|nayi|naya|nai|new|dusre|dusri|alag) (?P<b>tab|window) (?:mein|me|main|par|pe))\b|(?:एक )?(?:नए|नये|नई|नयी|दूसरे|दूसरी|अलग) (?P<c>टैब|विंडो) (?:में|पर)", re.I)
+ONLY_NEW_TAB = re.compile(rf"(?:(?:{OPEN}|make|create|give mein) )?(?:a |an |ek )?(?:new|another|naya|nayi|naye) (?:brave |browser )?(?P<what>tab|window)(?: (?:in|on|par|mein) (?:the |my )?(?:brave|browser))?(?: (?:{KHOLO}|{KARO}))?{END}|(?:brave|browser) (?:mein|par) (?:ek )?(?:naya|nayi|new) (?P<what2>tab|window) {KHOLO}{END}")
+
+
+FIRST_NEW_TAB = re.compile(r"\b(?:open|make|create) (?:a |an |another |the )?(?:new |another )?(?:brave |browser )?(?P<what>tab|window)(?: in (?:the )?(?:brave|browser))?,? (?:and|then|and then|aur) (?=(?:play|search|open|find|show|look)\b)", re.I)
+
+
+def in_new_tab(text, names, called):
+    """The command of "play X on YouTube in a new tab", or None when no new tab was asked for."""
+    said = polite(Phrase(without_name(text)))
+    whole = " ".join(said.canon)
+    if OWN_WORDS.match(whole):  # "tell Neha to open it in a new tab"
+        return None
+    if "brave" in names.by_id and (m := ONLY_NEW_TAB.fullmatch(whole)):
+        return {"action": "open", "app": "brave", "new": m["what"] or m["what2"]}
+    if m := FIRST_NEW_TAB.search(text):  # "open a new tab and play Believer"
+        text = text[: m.start()] + text[m.end() :].rstrip(" .!?") + " in a new " + m["what"].lower()
+    m = NEW_TAB.search(text)
+    if not m:
+        return None
+    rest = NEW_TAB.sub(" ", text, count=1)
+    done = command(rest, names, called)
+    if done and done["action"] == "task" and done.get("app") == "spotify" and "spotify" not in said.folded:  # a tab is in Brave
+        done = command(rest.rstrip(" .!?") + " on YouTube", names, called)
+    if not done or done["action"] not in ("open", "task") or done.get("app") not in ("youtube", "brave"):
+        return done  # such as "play Believer on Spotify in a new tab"
+    return {**done, "new": "window" if (m["a"] or m["b"] or m["c"]).lower() in ("window", "विंडो") else "tab"}
 
 
 def command(text, names, called=False):
@@ -1112,6 +1142,8 @@ def command(text, names, called=False):
     "then" holds what comes after it: "close Spotify and open YouTube"."""
     if (called or name_end(Phrase(text))) and (quick := at_once(text, names)):
         return quick
+    if (called or name_end(Phrase(text))) and (new := in_new_tab(text, names, called)):
+        return new
     done = find_command(text, names, called)
     if (called or name_end(Phrase(text))) and (steps := several(text, names, done)):
         done, more = steps[0], [on_site(x, names) for x in steps[1:]]
@@ -1133,7 +1165,7 @@ def several(text, names, whole):
     if whole and whole["action"] in ("no", "stop", "yes", "write", "openwrite", "edit", "called", "media"):
         return None
     p = polite(Phrase(without_name(text)))
-    if OWN_WORDS.match(" ".join(p.canon)) or whole and whole.get("app", "").startswith("whatsapp") and whole["action"] == "freefall":
+    if OWN_WORDS.match(" ".join(p.canon)) or whole and whole.get("app", "").startswith("whatsapp") and whole["action"] == "task":
         return None
     cuts, a = [], 0
     for i, w in enumerate(p.canon):
@@ -1152,15 +1184,15 @@ def several(text, names, whole):
             x = {"action": steps[-1]["action"], "app": entry["id"]}
         else:
             x = find_command(part, names, True)
-        if not x or x["action"] not in AT_ONCE + ("freefall",):
+        if not x or x["action"] not in AT_ONCE + ("task",):
             return None
         if x["action"] == "open" and x.get("query") and steps:
             return None  # "open YouTube and search for ...": one request
-        if x["action"] == "freefall":
+        if x["action"] == "task":
             # The AI only plays something here. First: then only the player, the screen and the lyrics may follow. Last: not right after "open".
             if not x.get("query") or steps and (b != len(p.words) or steps[-1]["action"] == "open"):
                 return None
-        elif steps and steps[0]["action"] == "freefall" and (x["action"] not in ("media", "screen", "lyrics") or b - a < 2):
+        elif steps and steps[0]["action"] == "task" and (x["action"] not in ("media", "screen", "lyrics") or b - a < 2):
             return None  # "play Stop and Pause" is a title
         steps.append(x)
     return steps
@@ -1362,7 +1394,7 @@ def tidy(text, names):
                 words = words[:1] + words[j:] if canon[0] in ("open", "close", "launch", "start", "quit") else words[j:]
             elif before["action"] == "media" and canon[i - 1].isdigit() and before["do"][0].startswith("volume ") and canon[-1].isdigit() and j == len(canon) - 1:  # "volume 50, no, 30"
                 words = ["volume", words[-1]]
-            elif after and after["action"] in AT_ONCE + ("freefall",) and (after["action"] != "freefall" or after.get("query")):
+            elif after and after["action"] in AT_ONCE + ("task",) and (after["action"] != "task" or after.get("query")):
                 words = words[j:]
     if len(words) == len(p.words):
         return text
@@ -1435,17 +1467,17 @@ def find_command(text, names, called):
         if starts and not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):
             text = " ".join(parts[starts[-1] :])
         plain = find_once(text, names, called)
-        if (not plain or plain["action"] in ("unclear", "unknown_app", "freefall") and not plain.get("query") or plain and KAGANA.search(plain.get("query") or "")) and (proper := hindi_ending(text)):
+        if (not plain or plain["action"] in ("unclear", "unknown_app", "task") and not plain.get("query") or plain and KAGANA.search(plain.get("query") or "")) and (proper := hindi_ending(text)):
             again = find_once(proper, names, called)
             if again and again.get("query"):
                 return again
     done = find_once(text, names, called)
-    if (called or name_end(Phrase(text))) and (not done or done["action"] == "unclear" or done["action"] == "freefall" and not done.get("query")):
+    if (called or name_end(Phrase(text))) and (not done or done["action"] == "unclear" or done["action"] == "task" and not done.get("query")):
         p = Phrase(without_name(text))
         twice = [i for i in range(1, len(p.words)) if p.folded[i] == p.folded[i - 1]]
         if twice and not OWN_WORDS.match(" ".join(p.canon)):  # "close close Spotify"
             once = find_once(" ".join([NAME] + [p.original(i, i + 1) for i in range(len(p.words)) if i not in twice]), names, called)
-            done = once if once and once["action"] != "freefall" else done
+            done = once if once and once["action"] != "task" else done
     if done and done["action"] == "screen" and not done["on"]:
         c = set(Phrase(without_name(text)).canon)
         if NEVER & c and {"exit", "leave", "close", "remove", "hatao", "hata", "off", "out", "band", "minimize"} & c:
@@ -1465,10 +1497,10 @@ def find_once(text, names, called):
     if done and (called or name_end(Phrase(text))) and done["action"] not in ("no", "stop", "write", "openwrite") and not done.get("on") is False:
         said = " ".join(polite(Phrase(without_name(text))).canon)
         if DONT.fullmatch(said) or DONT_HINDI.fullmatch(said) and not done.get("query") and done.get("app") != "whatsapp":
-            if done["action"] == "freefall" and gist(polite(Phrase(without_name(text))), names):
+            if done["action"] == "task" and gist(polite(Phrase(without_name(text))), names):
                 return gist(polite(Phrase(without_name(text))), names)  # "full screen mat karo"
             return {"action": "no"}  # "don't close Spotify", "gaana band mat karo"
-    if not (called or name_end(Phrase(text))) or done and (done["action"] not in ("freefall", "unclear") or done.get("query")):
+    if not (called or name_end(Phrase(text))) or done and (done["action"] not in ("task", "unclear") or done.get("query")):
         return done
     p = polite(Phrase(without_name(text)))
     return p.words and not OWN_WORDS.match(" ".join(p.canon)) and gist(p, names) or done
@@ -1506,7 +1538,7 @@ def find_exact(text, names, called):
         return done
     found = parse(rest, names)
     if found and found["action"] == "openwrite" and names.by_id[found["app"]].get("ai") and COMPOSE.match(found["text"]):
-        return freefall_command(p, names, 0, len(p.words))
+        return task_command(p, names, 0, len(p.words))
     if found and found["action"] != "unknown_app":
         told = re.match(r"(?:write|type)(?: down)? (?:play|search|open|close|watch|listen)\b", " ".join(p.canon))  # "write play Believer on Spotify": words, not a place
         return found["action"] == "write" and not told and write_in_app(p, names) or found
@@ -1527,7 +1559,7 @@ def find_exact(text, names, called):
         return {"action": "open", "app": "brave", "query": site["a"] or site["b"] or site["c"]}
     if found or STATEMENT.match(c, skip) or (thing := OPEN_THING.fullmatch(c, skip)) and fold(thing["a"]) in NOT_APPS:  # "open the door"
         return found
-    return freefall_command(p, names, first, len(p.words))
+    return task_command(p, names, first, len(p.words))
 
 
 def parse(text, names):
@@ -1583,13 +1615,13 @@ WEBSITE = re.compile(
     r"(?:open|launch|go to|visit) (?:the )?(?:(?P<a>[\w-]+(?:\.[\w-]+)+)|(?P<b>\w[\w -]*?) (?:web)?site)|(?P<c>[\w-]+(?:\.[\w-]+)+) (?:kholo|khol do|open karo)", re.I)
 OPEN_THING = re.compile(rf"(?:{OPEN}|(?:turn|switch) (?:on|off)|close|shut) (?:(?:the|my|your|that) )?(?P<a>\w+){END}")
 WHICH_APP = re.compile(rf"{CLOSE}(?: {THAT}| the (?:app|window))?|(?:{OBJECT})?(?:{CLOSE}|band) {KARO}")
-NEEDS_FREEFALL = re.compile(rf"(?:{OPEN} .+ (?:and|aur|then) .+|(?:calculate|work out|solve|search|find|look up|go to|play|send|message) .+)")
+NEEDS_ENGINE = re.compile(rf"(?:{OPEN} .+ (?:and|aur|then) .+|(?:calculate|work out|solve|search|find|look up|go to|play|send|message) .+)")
 
 
 def needs_ai(p, names):
     """True for "open Brave and search ..." and "calculate ... in calculator": an app from the list, and something to do in it."""
     spans = [(i, i + n) for i in range(len(p.folded)) for n in (1, 2, 3) if i + n <= len(p.folded)]
-    return bool(NEEDS_FREEFALL.fullmatch(" ".join(p.canon))) and any("id" in (names.exact(p.folded[a:b]) or {}) for a, b in spans)
+    return bool(NEEDS_ENGINE.fullmatch(" ".join(p.canon))) and any("id" in (names.exact(p.folded[a:b]) or {}) for a, b in spans)
 
 
 def tip(text, names):
@@ -1693,3 +1725,66 @@ def correct(text, own):
         if w and len(w) == 3:
             out, at = out + text[at : w[0]] + w[2], w[1]
     return out + text[at:]
+
+
+# ---- What the brain (brain.ps1) may see, and when it is asked. ----
+
+# Messages, words to write, secrets, and whatever sends, deletes or pays: these never leave the computer this way.
+PRIVATE = re.compile(
+    r"\b(?:whats ?app|messages?|msgs?|sms|dms?|chats?|send|sent|reply|text|e-?mails?|mails?|gmail|write|type(?! of\b)|typing|dictate|say|saying|post|comment|share(?! price)|"
+    r"pass ?words?|pass ?code|otp|pin|cvv|(?:credit|debit|atm|card) (?:card|number)|bank\w*|upi|buy|order|purchase|pay|payment|book (?:a|an|the|me|my)|delete|remove|erase|cancel|"
+    r"(?:un)?subscribe|(?:un)?follow|submit|sign|log ?in|upload|transfer|donate|likh\w*|bhej\w*|bol(?:o|na|do|de)?|kharid\w*|hata\w*|mita\w*)\b"
+    r"|\b(?:inform|notify|remind\w*|congratulate|apologi[sz]e|invite|ring|call(?! (?:it|this|that)\b)|wish (?!i\b|to\b)\w+|note|kaho|kehna|keh do|kehdo|let (?!me\b|us\b)\w+)\b"
+    r"|\b(?:tell|ask) (?!me\b|us\b)|\bko\b.*\bbata\w*"
+    r"|लिख|भेज|बोल|मैसेज|मेसेज|व्हाट्सएप|वॉट्सऐप|वाट्सएप|पासवर्ड|ओटीपी|खरीद|ख़रीद|हटा|मिटा|डिलीट|ऑर्डर|(?:^| )को .*बता", re.I)
+# Words that point at something said before, or leave the choice open.
+POINTS = set("same else another other others them him her similar something anything someone whatever previous earlier wahi vahi wohi usi usko uska uske uski unka unke iska iske iski "
+             "isi dusra dusri dusre doosra doosri kuch koi waisa waisi aisa aisi वही उसी उसका उसके उसकी इसका इसके इसकी दूसरा दूसरी कुछ कोई वैसा ऐसा".split())
+# These are in many titles ("Let It Go"), so they count only when nothing else is there.
+WEAK = set("it its this that one ones these those again now current first last next old new the a an my of by in on for from to song songs video videos music please i asked said played ye yeh wo woh wala wali "
+           "gaana gana ab phir se fir यह ये वो वह गाना वाला".split())
+
+
+# "Play a random song by X": the brain chooses a real one, instead of a search for these words.
+ANY_ONE = re.compile(r"\b(?:random|any|koi bhi|koi sa bhi)\b.*\b(?:songs?|tracks?|music|gaana|gaane|gana|gane|videos?)\b", re.I)
+
+
+def without_own_name_as_singer(text):
+    """ "Jupiter, play Believer by Jupiter": the name at the end calls the assistant, it is no singer. Only when something is
+    to be played: words to write and messages stay as they were heard."""
+    return re.sub(rf"^(\W*{NAME}\W+(?:please )?(?:play|put on|search|find)\b.*\w) by,? {NAME}[\s.,!?]*$", r"\1", text, flags=re.I)
+
+
+def points_back(words, known=lambda words: None):
+    """True for "the same", "something else by them": no name that could be looked for."""
+    said = re.findall(r"[\w\u0900-\u097f]+", words.lower())
+    return bool(said) and not known(words) and (bool(POINTS & set(said)) or set(said) <= WEAK)
+
+
+def for_brain(command, text, called=False, known=lambda words: None):
+    """(the words that the brain may see, whether it should be asked). ("", False): private, or not for the assistant."""
+    p = Phrase(text)
+    if not (called or name_end(p)):
+        return "", False
+    said = without_name(text) if name_end(p) else text
+    said = said.strip(" ,.!")
+    if not said or PRIVATE.search(said):
+        return "", False
+    if not command:
+        c = " ".join(Phrase(said).canon)
+        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?")
+        return ("", False) if told else (said, True)  # one word can be the answer to its question
+    steps = [command, *command.get("then", [])]
+    if any(s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
+        return "", False
+    return said, any(unsure(s, known) for s in steps)
+
+
+def unsure(step, known):
+    """True when the fixed rules only guessed."""
+    a, query = step["action"], step.get("query") or ""
+    if a == "task" and not (step.get("sum") or step.get("last") or step.get("site") or step.get("app") == "calculator"):
+        return not query or points_back(query, known) or bool(ANY_ONE.search(step.get("task") or "")) and not known(query)
+    if a in ("open", "lyrics"):
+        return points_back(step.get("song") or query, known)
+    return a in ("unclear", "unknown_app")

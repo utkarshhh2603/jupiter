@@ -5,6 +5,7 @@ on this computer with Whisper. Audio stays in memory: it is never saved or sent.
 stderr, commands to stdout (see CONTRACT.md)."""
 
 import argparse
+import collections
 import contextlib
 import json
 import math
@@ -26,10 +27,14 @@ RATE = 16000
 QUIET = 0.8  # seconds of silence that end a phrase
 MARGIN = 0.4  # seconds of sound kept before and after the speech
 NEAR = 10  # decibels: sound this much quieter than the person's own voice comes from farther away and is ignored
+FAR = 16  # decibels: in a quiet room the person may be this much softer than when they taught it
+ABOVE = 8  # decibels above the sound of the room (a song, a fan) that count as somebody near
 HOLD = 0.3  # seconds around loud sound that still count, so soft ends of words are kept
+PAUSES = 8  # decibels between a song and its softer moments; more than that is somebody talking
+ROOM = 100  # tenths of a second that tell how loud the room is
 STEP = RATE // 50  # loudness is measured every 20 ms
 CALL = 8  # seconds to go on speaking after the name alone
-ANSWER = 30  # seconds after a Freefall task in which "yes do it" or "no" needs no name
+ANSWER = 30  # seconds after a task in which "yes do it" or "no" needs no name
 MULTILINGUAL, ENGLISH_ONLY = "small", "small.en"
 # A much larger model that needs an NVIDIA graphics card. Without this folder the small ones are used.
 GPU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gpu")
@@ -99,12 +104,25 @@ class Phrase:
         self.ended = ended  # Unix time when the person stopped speaking
         self.spoken = spoken  # seconds of speech in it
         self.waited = waited  # seconds of silence before the phrase was taken as finished
+        self.room = 0.0  # how loud the room was, in decibels
+
+
+def room_level(tenths):
+    """How loud the room is. A song goes on without a break; when somebody only talks, the short pauses are quiet."""
+    usual, pauses = np.percentile(tenths, (60, 20))
+    return float(min(usual, pauses + PAUSES))
+
+
+def moving_floor(own, room):
+    """The quietest sound to listen to right now, from the person's level and what the room sounds like (in decibels).
+    Over a song it goes up: otherwise the singer's voice never lets a phrase end. In a quiet room it goes down."""
+    return float(np.clip(room + ABOVE, own - FAR, own - 4))
 
 
 class Segmenter:
     """Cuts the incoming sound into spoken phrases with Whisper's voice detector."""
 
-    def __init__(self, floor=None):
+    def __init__(self, floor=None, own=None):
         from faster_whisper.vad import VadOptions, get_speech_timestamps
 
         self._find = get_speech_timestamps
@@ -112,12 +130,18 @@ class Segmenter:
         self._options = VadOptions(threshold=0.4, min_speech_duration_ms=120, min_silence_duration_ms=500, speech_pad_ms=0)
         self.buffer = np.zeros(0, np.float32)
         self.floor = floor  # in decibels; quieter sound is ignored
+        self.own = own  # how loud the person is. With it the floor follows the sound of the room
+        self.room = collections.deque(maxlen=ROOM)  # how loud every tenth of a second was
         self._new = 0
+        self.soft = None  # the last phrase that was too soft
 
     def feed(self, chunk, now):
         """Add sound whose last sample was recorded at the Unix time now."""
         self.buffer = np.concatenate([self.buffer, chunk])
         self._new += len(chunk)
+        if self.own is not None:
+            self.room.append(float(np.median(loudness(chunk))) if len(chunk) >= STEP else -120.0)
+            self.floor = moving_floor(self.own, room_level(self.room))
         if self._new < RATE * 0.2:
             return None
         self._new = 0
@@ -134,8 +158,10 @@ class Segmenter:
         spoken, began = len(speech) / RATE, now - (len(self.buffer) - found[0]["start"]) / RATE
         phrase = Phrase(self.buffer[start:end], now - waited, spoken, waited, began, speech)
         self.buffer = np.zeros(0, np.float32)
+        phrase.room = room_level(self.room) if self.room else 0.0
         # The loudest moments of a person farther away can pass the first check, but not their speech as a whole.
         if self.floor is not None and voice_level(phrase.audio, spoken) < self.floor:
+            self.soft = phrase
             return None
         return phrase
 
@@ -226,16 +252,18 @@ class Recognizer:
 
 
 class Listener:
-    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=()):
+    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False):
         self.library = library.Library(learned, own, library.famous() if learned or own else (), library.usual_words() if learned or own else None)  # names and titles the person uses (library.py)
         self.recognizer = recognizer
+        self.why = why  # tell assistant.ps1 what was heard and not done, for the log (never the words)
+        self.brain = brain  # whether brain.ps1 is there to ask
         self.names = names
         self.own = own  # names the person uses often
         self.spare = spare  # makes another recognizer, for when the graphics card fails later
         self.person = person  # the only one to listen to (speaker.Person). None: anybody
-        self.running = running  # tells whether Freefall is using the computer right now
+        self.running = running  # tells whether the engine is using the computer right now
         self.called = None  # the phrase that was only the name, until the next one comes
-        self.asked = -math.inf  # when a Freefall task was heard, which the person then has to agree to
+        self.asked = -math.inf  # when a task was heard, which the person then has to agree to
         self.ignored = {}  # what was left out since the last status line, and how often
 
     def whose(self, phrase, called):
@@ -293,6 +321,12 @@ class Listener:
     def ignore(self, what):
         self.ignored[what] = self.ignored.get(what, 0) + 1
 
+    def missed(self, why, phrase, margin=0.0):
+        """For the log: the reason, the length and how loud it was. No words, no sound and nothing about the voice itself."""
+        if self.why:
+            print(json.dumps({"action": "missed", "why": why, "seconds": round(phrase.spoken, 1), "margin": round(max(-0.3, margin), 2),
+                              "level": round(voice_level(phrase.audio, phrase.spoken)), "room": round(phrase.room), "at": round(phrase.ended, 3)}), flush=True)
+
     def status(self):
         """What was left out since the last time, in words."""
         parts, self.ignored = [f"{n} {what}" for what, n in self.ignored.items()], {}
@@ -336,18 +370,21 @@ class Listener:
         whose = self.whose(phrase, called)
         other = whose < -speaker.DOUBT
         if other and not running:
+            self.missed("voice", phrase, whose)
             return self.ignore("from other voices")  # not even turned into words
         self.recognizer.listen(phrase.audio)
         text, score, silent = self.recognizer.read(self.recognizer.plain if called else self.recognizer.named)
-        text = heard = " ".join(text.split())
+        heard = " ".join(text.split())
+        text = grammar.without_own_name_as_singer(heard)
         if not re.search(r"\w", text) or self.noise(text, score, silent, phrase.spoken):
+            self.missed("noise", phrase)
             return self.ignore("without clear words")
-        if other:  # while Freefall uses the computer, anybody may stop it, and nothing else
+        if other:  # while the engine uses the computer, anybody may stop it, and nothing else
             command = {"action": "no"} if grammar.anyone_stops(text) else None
         else:
             command = grammar.command(text, self.names, bool(called))
             # Never in a message or in dictated words: those stay as they were heard.
-            if command and command["action"] in ("freefall", "open", "unknown_app", "unclear", "lyrics", "pick") and not command.get("app", "").startswith("whatsapp"):
+            if command and command["action"] in ("task", "open", "unknown_app", "unclear", "lyrics", "pick") and not command.get("app", "").startswith("whatsapp"):
                 try:
                     if (better := grammar.correct(text, self.own)) != text and self.fits(better, text) and (again := grammar.command(better, self.names, bool(called))):
                         text, command = better, again
@@ -355,11 +392,15 @@ class Listener:
                 except RuntimeError:  # the graphics card failed at the second listening: what was understood still counts
                     pass
         if whose < 0 and not command:
+            self.missed("voice", phrase, whose)
             return self.ignore("from other voices")
         self.called = None
         answering = running or phrase.began - self.asked < ANSWER
         if command and command.get("named") is False and not answering:
             command = None  # a yes or no in ordinary talk
+        said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running else ("", False)
+        if said and unsure:
+            command = {"action": "think", "said": said, "rules": [command, *command.pop("then", [])] if command else []}
         if not command:
             if tip := grammar.tip(text, self.names):
                 say(f'Heard: "{text}"\n  {tip}')
@@ -369,13 +410,16 @@ class Listener:
                 say(f'Heard: "{text}"  To agree, say "yes do it". To refuse, say "no".')
             else:
                 self.ignore("without my name")
+                self.missed("name", phrase)
             return None
         if whose < 0 and command["action"] not in ("no", "called"):
+            self.missed("maybe", phrase, whose)
             self.called = called  # perhaps it was somebody else: the person who called may still go on
             again = f'say "{grammar.NAME}, yes do it"' if command["action"] == "yes" else "say it again"
             say(f'Heard: "{text}"  I am not sure that was your voice. Please {again}.')
             return None
         if not self.sure(command, heard, score):
+            self.missed("unclear", phrase)
             if command["action"] == "called":  # more likely a hum or a cough than the name
                 return self.ignore("without clear words")
             say(f'Heard: "{text}"?  Not clear enough, please say it again.')
@@ -383,12 +427,12 @@ class Listener:
         say(f'Heard: "{text}"  ({phrase.waited + time.perf_counter() - started:.1f}s after you stopped)')
         if command["action"] == "called":
             self.called = phrase
-        elif command["action"] == "freefall":
+        elif command["action"] in ("task", "think"):
             self.asked = phrase.ended
         elif command["action"] in ("yes", "no"):
             self.asked = -math.inf
         for step in [command, *command.pop("then", [])]:  # "close Spotify and open YouTube": one line each, in this order
-            print(json.dumps({**step, "at": round(phrase.ended, 3)}), flush=True)
+            print(json.dumps({**step, **({"said": said} if said else {}), "at": round(phrase.ended, 3)}), flush=True)
         return command["action"]
 
 
@@ -468,6 +512,15 @@ class Microphone:
 def floor_for(voice, others):
     """The quietest sound to listen to, given the person's own level and the usual level of the room."""
     return max(voice - NEAR, min(others + 3, voice - 6))
+
+
+def why_silent(soft, floor, own, name=grammar.NAME):
+    """The status line when nothing was understood for a while, or None for the usual one."""
+    if own is not None and floor is not None and floor >= own - 4:
+        return f'Waiting for "{name}"...  The sound in the room is almost as loud as you. Turn the music down, or speak louder.'
+    if soft:
+        return f'Waiting for "{name}"...  I heard something quieter than you. If that was you, speak up or come closer.'
+    return None
 
 
 def next_phrase(chunks, seg, remind=None):
@@ -563,7 +616,9 @@ def main():
     ap.add_argument("--any-voice", action="store_true", help="listen to everybody, also from far away")
     ap.add_argument("--my-voice", help="tests: listen in --wav only to the voice in this file")
     ap.add_argument("--floor", type=float, help="tests: ignore sound in --wav below this many decibels")
-    ap.add_argument("--quiet-file", help="while this file exists Freefall is working: anybody may say stop, and no status lines")
+    ap.add_argument("--think", action="store_true", help="pass on what the rules do not understand, for brain.ps1")
+    ap.add_argument("--why", action="store_true", help="also tell what was heard and not done, for the log")
+    ap.add_argument("--quiet-file", help="while this file exists the engine is working: anybody may say stop, and no status lines")
     args = ap.parse_args()
     sys.stderr.reconfigure(errors="backslashreplace")  # an old console code page cannot show Hindi letters
 
@@ -576,7 +631,7 @@ def main():
     def new_listener():
         large = None if args.model or args.no_gpu else on_graphics_card(args.language, own)
         running = lambda: bool(args.quiet_file) and os.path.exists(args.quiet_file)
-        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned)
+        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why)
 
     if args.list_mics:
         import sounddevice as sd
@@ -631,22 +686,26 @@ def main():
         if not args.any_voice:
             person = None if args.learn else speaker.load(voice, device["name"])
             listener.person = person or learn(chunks, listener.recognizer, voice, device["name"])
-            seg.floor = listener.person.floor
+            seg.own = listener.person.loudness
         say(READY)
-        peak, since, loudest, gaps = 0.0, time.monotonic(), -120.0, chunks.gaps
+        peak, since, soft, gaps = 0.0, time.monotonic(), False, chunks.gaps
         while True:
             chunk, now = chunks.get()
             if gaps != chunks.gaps:  # what was said before the gap does not belong to what comes now
                 gaps, seg.buffer = chunks.gaps, np.zeros(0, np.float32)
             peak = max(peak, float(np.abs(chunk).max()))
-            loudest = max(loudest, float(loudness(chunk).max(initial=-120.0)))
             phrase = seg.feed(chunk, now)
+            if seg.soft:
+                if seg.soft.spoken > 0.6:
+                    soft = True
+                    listener.missed("soft", seg.soft)
+                seg.soft = None
             if phrase is not None:
                 before = sum(listener.ignored.values())
                 if listener.handle(phrase) == "stop":
                     return
                 if sum(listener.ignored.values()) == before:  # the person got an answer on the screen
-                    peak, since, loudest = 0.0, time.monotonic(), -120.0
+                    peak, since, soft = 0.0, time.monotonic(), False
             if time.monotonic() - since > 8:
                 if args.quiet_file and os.path.exists(args.quiet_file):
                     pass
@@ -654,11 +713,11 @@ def main():
                     say("The microphone sends only silence. It is muted, or Windows blocks it for desktop apps.")
                 elif peak < 0.003:
                     say(f"Listening, but the microphone is very quiet (level {peak:.4f}). Turn its volume up.")
-                elif seg.floor is not None and seg.floor - 8 < loudest < seg.floor:
-                    say(f'Waiting for "{grammar.NAME}"...  I heard something quieter than you. If that was you, speak up or come closer.')
+                elif told := why_silent(soft, seg.floor, seg.own):
+                    say(told + listener.status())
                 else:
                     say(f'Waiting for "{grammar.NAME}"...{listener.status()}')
-                peak, since, loudest = 0.0, time.monotonic(), -120.0
+                peak, since, soft = 0.0, time.monotonic(), False
 
 
 if __name__ == "__main__":

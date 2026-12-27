@@ -22,7 +22,7 @@ close:youtube :: please shut YouTube | I am done with YouTube close it | YouTube
 close:spotify :: I want to close Spotify | you can close Spotify now | Spotify hata do | please turn off Spotify | end Spotify | close Spotify for me | close the Spotify window | Spotify band kar de
 close:brave :: can you close the browser | shut the browser | close Brave completely | Brave ko band karo | please close Brave
 open:youtube :: YouTube chalu karo | let's go to YouTube | YouTube please | open YouTube website | open YouTube in the browser | go back to YouTube | get YouTube up | can we open YouTube
-open:brave :: let's open Brave | open up the browser | get the browser | go back to Brave | browser chalu karo | open a new browser window
+open:brave :: let's open Brave | open up the browser | get the browser | go back to Brave | browser chalu karo
 open:spotify :: Spotify chalu karo | let's open Spotify | open my Spotify | go back to Spotify | start up Spotify | Spotify please
 open:calculator :: I need the calculator | bring up the calculator | calculator nikalo | get me the calculator | open up the calculator | can I have the calculator
 open:whatsapp :: open up WhatsApp | let's open WhatsApp | get me WhatsApp | WhatsApp dikhao

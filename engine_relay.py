@@ -1,14 +1,14 @@
-"""Stands between Freefall's Windows program and Freefall's brain, both on this computer.
+"""Stands between the engine's Windows program and the engine's brain, both on this computer.
 
-Freefall asks before it sends, deletes or pays. Its Windows program has no way to put that question
-to the person and always answers "no". This relay hands the question to freefall.ps1 and passes on
+The engine asks before it sends, deletes or pays. Its Windows program has no way to put that question
+to the person and always answers "no". This relay hands the question to engine.ps1 and passes on
 what the person answers. It never says yes by itself: no answer in time is a no.
 
 It also reports what the AI does and says, so that the person sees the result, and it puts the
 request into the conversation here, so that the person's words are never on a command line.
 Everything else goes through unchanged, including the proof that the brain is ours. Nothing is saved.
 
-    python freefall_relay.py --brain PORT
+    python engine_relay.py --brain PORT
     input:   {"task": "...", "page": true for a web page, "chat": true for messages} first, then {"answer": ID, "approved": true or false}. It ends when the input closes.
     output:  {"event": "ready" | "ask" | "asked" | "refused" | "say" | "step" | "problem" | "end" | "closed", ...}
 """
@@ -30,7 +30,7 @@ PAGE = 4  # seconds, at most, until a page is listed. A browser makes that list 
 # so it is not in the first message. Without it the AI guesses from the picture where to click, and hits the wrong line.
 WAIT = 58  # seconds for an answer. The brain itself takes no answer after 60 seconds as a no.
 LARGEST = 8 << 20  # bytes in one message, the same limit as the brain's
-# Freefall's Windows program cannot press Ctrl+L and the like in this mode, although Freefall's own instructions
+# The engine's Windows program cannot press Ctrl+L and the like in this mode, although the engine's own instructions
 # tell the AI to. The brain ends the task then, because it does not know this refusal. "element_no_press" is one
 # it does know: it tells the AI that nothing was pressed and to look for a button or place to click instead.
 NO_SHORTCUT = "bad_command: shortcuts with modifiers need drive mode"
@@ -42,12 +42,12 @@ IN_LISTS = ("row", "cell", "text", "image", "group")
 
 
 def report(event, **more):
-    """One line for freefall.ps1, in plain ASCII letters."""
+    """One line for engine.ps1, in plain ASCII letters."""
     print(json.dumps({"event": event, **more}), flush=True)
 
 
 class Screen:
-    """The buttons and boxes Freefall last listed, to say what a step is about."""
+    """The buttons and boxes the engine last listed, to say what a step is about."""
 
     def __init__(self, elements=()):
         self.all = [e for e in elements if isinstance(e, dict)]
@@ -103,7 +103,7 @@ DONE = re.compile(r'done "(.*)"', re.S)
 
 
 def question(summary, screen=None, typed="", box="", opened=""):
-    """What Freefall asks, in plain words, and whether this relay refuses it at once.
+    """What the engine asks, in plain words, and whether this relay refuses it at once.
     typed: what the AI wrote just before. box: the name of the text box it clicked in.
     opened: what it pressed before that, such as the chat of a person."""
     screen = screen or Screen()
@@ -229,7 +229,7 @@ class Relay:
             return None
         if kind == "ax.elements" and isinstance(data.get("elements"), list):  # missing when nothing changed
             self.screen = self.lists[str(data.get("table"))] = Screen(data["elements"])
-            if len(self.lists) > 8:  # Freefall's program keeps as many
+            if len(self.lists) > 8:  # The engine's program keeps as many
                 del self.lists[next(iter(self.lists))]
         elif kind == "computer.command.results":
             changed = False
@@ -264,7 +264,7 @@ class Relay:
         elif kind == "task.updated" and data.get("state") in ("done", "stopped"):
             note, done = str((data.get("notes") or [""])[-1]), data["state"] == "done"
             if done and self.done and (not note or note.startswith("verified complete by ")):
-                note = self.done  # Freefall's check ended the task before it took over the AI's own words
+                note = self.done  # The engine's check ended the task before it took over the AI's own words
             report("end", done=done, note=note[:600])
         return text
 
@@ -305,7 +305,7 @@ class Relay:
 
 
 async def main(brain_port):
-    logging.getLogger("websockets").setLevel(logging.CRITICAL)  # Freefall's program first tries whether the port is open
+    logging.getLogger("websockets").setLevel(logging.CRITICAL)  # The engine's program first tries whether the port is open
     relay = Relay(brain_port)
     loop = asyncio.get_running_loop()
 

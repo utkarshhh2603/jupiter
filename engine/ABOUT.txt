@@ -1,0 +1,7 @@
+The engine does the clicking and typing in bigger tasks for Jupiter.
+
+It is an unchanged part of the open-source program Freefall, version 0.3.1, commit a85dec9
+(https://github.com/walidboulanouar/freefall), Copyright (c) 2026 Freefall contributors, MIT licence.
+setup.ps1 downloads it and puts it here: src (its Python part), env (what that needs) and runtime\engine.exe.
+This note and the file LICENSE must stay with it. That is why the name Freefall is still in this folder, in src,
+and in a few settings that start with FREEFALL_.

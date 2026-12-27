@@ -1,10 +1,12 @@
 # Downloaded or built by setup.ps1
 /voice-env/
 /gpu/
-/freefall/
 /speaker/*.onnx
-/freefall-runtime/*
-!/freefall-runtime/assistant.toml
+/engine/download/
+/engine/src/
+/engine/env/
+/engine/runtime/*
+!/engine/runtime/assistant.toml
 # Yours: never in the repository. They normally live in %LOCALAPPDATA%\VoiceAssistant
 learned.json
 my-names.txt

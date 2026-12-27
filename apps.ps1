@@ -333,7 +333,7 @@ function Test-VaOwned($Record, $Window) {
     $Window -and $Window.ProcessId -eq $Record.ProcessId -and $Window.Started -eq $Record.Started -and
         $Record.App.windows -contains $Window.ProcessName -and (-not $Record.Token -or $Window.Title.Contains($Record.Token))
 }
-# Whether this window shows nothing personal right now, so that Freefall may see it.
+# Whether this window shows nothing personal right now, so that the engine may see it.
 function Get-VaClean($Record, $Window) {
     $a = $Record.App
     if (-not $a.ai) { return New-VaResult $false "Jupiter may not see $($a.title): $($a.why)." }
@@ -477,17 +477,71 @@ function Get-AppList {
         [pscustomobject]@{ Id = $a.id; Title = $a.title; Typing = [bool]$a.typing; Ai = [bool]$a.ai; Installed = -not (Get-VaLaunch $a).Why }
     }
 }
-# $Query: what to look for in it. $Reuse: a window that is already open will do.
-function Open-VaApp($App, [string]$Token, [string]$ExtraArgument, [string]$Query, [switch]$Reuse) {
+# Opens a link in the person's own browser without a needless tab: in the tab that already shows this kind of page ($Page, also
+# when it is behind another one), or in an empty new tab. Other pages are never replaced: then it makes one new tab. $New: always a
+# new tab. Without a link it only makes that tab. Nothing comes back when it cannot be done here: then the browser is started.
+function Test-VaKeptPage([string]$Title) {
+    $data = Get-VaData
+    @(@($data.apps | Where-Object { $_.launch.kind -eq 'page' } | ForEach-Object { $_.launch.title }) + @($data.sites | ForEach-Object { $_.page }) | Where-Object { $_ -and $Title -match $_ }).Count -gt 0
+}
+# The name of the page that the person's Brave shows, for "close X". It stays on this computer.
+function Get-FrontPage { try { $b = Get-VaApp 'brave'; $w = Find-VaOpenWindow $b; if ($w) { ($w.Title -replace $b.launch.title, '' -replace '\p{Cf}', '' -replace '^\(\d+\) ', '').Trim() } } catch { } }
+function Open-VaInTab($App, $Browser, [string]$Link, [string]$Page, [string]$Words, [switch]$New, [switch]$Here) {
+    $name = { param($w) ($w.Title -replace $Browser.launch.title, '' -replace '\p{Cf}', '' -replace '^\(\d+\) ', '').Trim() }
+    $empty = '^(New Tab|about:blank|Untitled)$'
+    $open = @(Get-VaTopWindows | ForEach-Object { Get-VaWindow $_ } | Where-Object { Test-VaAppWindow $Browser $_ '' })
+    if (-not $open) { return }
+    $w = $null
+    if ($Page -and -not $New) {
+        $w = $open | Where-Object { (& $name $_) -match $Page } | Select-Object -First 1
+        if (-not $w) { $w = Show-VaHiddenTab $Browser.title $Page }
+    }
+    $make = $false
+    if (-not $w) {
+        $w = $open | Where-Object { $_.Title -notmatch '\((Private|Tor|Guest)[^)]*\)$' } | Select-Object -First 1
+        if (-not $w) { return }
+        $make = (& $name $w) -notmatch $empty
+        # A search in Brave takes the tab in front, but a video or a chat stays where it is.
+        if ($make -and $Here -and -not $New -and -not (Test-VaKeptPage (& $name $w))) { $make = $false }
+    }
+    $h = $w.Handle
+    if (-not (Wait-VaFront $h 3) -or -not (Wait-VaModifier) -or -not (Exit-VaFullScreen $h)) { return }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    if ($make) {
+        [void](Send-VaKey 0x54 $true)   # Ctrl+T
+        do { Start-Sleep -Milliseconds 100; $made = (& $name (Get-VaWindow $h)) -match $empty } while (-not $made -and $clock.Elapsed.TotalSeconds -lt 3)
+        if (-not $made) { return }
+    }
+    if (-not $Link) { return Show-VaOpened (Add-VaOwned $App (Get-VaWindow $h) '' '' @($h)) ' with a new tab' }
+    $old = Get-VaTitle $h
+    $same = $Words -and (& $name (Get-VaWindow $h)).StartsWith($Words.Trim(), [StringComparison]::OrdinalIgnoreCase)   # the same search again: the title stays
+    if (-not (Set-VaAddress $h $Link)) { return }
+    $clock.Restart()
+    do { Start-Sleep -Milliseconds 150; $changed = (Get-VaTitle $h) -cne $old } while (-not $changed -and $clock.Elapsed.TotalSeconds -lt $(if ($same) { 1.5 } else { $script:vaPageSeconds }))
+    if (-not $changed -and -not $same) { return New-VaResult $false "$($App.title) did not open the new page. Is the internet working?" }
+    Show-VaOpened (Add-VaOwned $App (Get-VaWindow $h) '' '' @($h)) "$(if ($Words) { ' with the results' }), in $(if ($make) { 'a new' } else { 'the same' }) tab"
+}
+$script:vaPageSeconds = 8
+# $Query: what to look for in it. $Reuse: a window that is already open will do. $New: '', 'tab' or 'window', when the person asked for one.
+# $SitePage: how the title of a website looks, when it is not the one of the app.
+function Open-VaApp($App, [string]$Token, [string]$ExtraArgument, [string]$Query, [switch]$Reuse, [string]$New, [string]$SitePage) {
     $go = Get-VaLaunch $App $Query
     if ($go.Why) { return New-VaResult $false $go.Why }
     if ($ExtraArgument) { $go.Arguments = "`"$ExtraArgument`"" }
     $search = [bool](Get-VaSearchLink $App $Query)
     $page = $App.launch.kind -eq 'page'
-    if ($script:AssistantDryRun) { return New-VaResult $true "Would open $($App.title)$(if ($search) { ' and search there' })." }
-    if ($App.whole -and -not $search -and ($Reuse -or $page)) {
+    if ($script:AssistantDryRun) { return New-VaResult $true "Would open $($App.title)$(if ($search) { ' and search there' })$(if ($New) { " in a new $New" })." }
+    $browser = if ($App.launch.own) { $App } elseif ($App.launch.tab) { Get-VaApp $App.launch.in }
+    if ($App.whole -and -not $search -and -not $New -and ($Reuse -or $page -or $App.launch.own)) {
         $w = Find-VaOpenWindow $App -OrTab
+        if (-not $w -and $page -and $App.launch.tab) { $w = Show-VaHiddenTab $browser.title $App.launch.title }
         if ($w) { return Show-VaOpened (Add-VaOwned $App $w '' '' @($w.Handle)) '' }
+    }
+    if ($browser -and -not $ExtraArgument -and $New -ne 'window') {
+        $link = if ($search) { Get-VaSearchLink $App $Query } elseif ($page) { [string]$App.launch.url } else { '' }
+        # A search in Brave itself takes the tab with the results of the last one.
+        $like = if ($SitePage) { $SitePage } elseif ($page) { $App.launch.title } else { ' - (Google Search|Brave Search)$' }
+        if ($link -or $New) { $r = Open-VaInTab $App $browser $link $like $(if ($search -and -not $SitePage) { $Query }) -New:([bool]$New) -Here:($search -and $App.launch.own -and -not $SitePage); if ($r) { return $r } }
     }
     if ($page -and $search -and -not $App.launch.tab) {
         # Two videos must not play at once, so the window from the last time goes first.
@@ -537,23 +591,24 @@ function Show-VaOpened($Record, [string]$More) {
     New-VaResult $true "$($app.title) is open$More."
 }
 # -Query opens the results for these words, in apps that have a "search" link. -Reuse takes a window that is already open.
-# -Site opens a website from the list in its browser, or takes the window that already shows it.
+# -Site opens a website from the list in its browser, or takes the window that already shows it. -New tab or -New window: only when asked for.
 function Open-App {
-    param([string]$Id, [string]$Query, [switch]$Reuse, [string]$Site)
+    param([string]$Id, [string]$Query, [switch]$Reuse, [string]$Site, [string]$New)
     try {
         if ($Site) {
             $s = Get-VaSite $Site
             if (-not $s) { return New-VaResult $false 'That website is not in the list.' }
             if ($script:AssistantDryRun) { return New-VaResult $true "Would open $($s.title) in $((Get-VaApp $s.in).title)." }
-            $w = Find-VaSiteWindow $s
+            $w = if (-not $New) { Find-VaSiteWindow $s }
+            if (-not $w -and -not $New) { $w = Show-VaHiddenTab (Get-VaApp $s.in).title $s.page }
             $r = if ($w -and ($Reuse -or -not $Query -or -not $s.search)) { Show-VaOpened (Add-VaOwned (Get-VaApp $s.in) $w '' '' @($w.Handle)) '' }
-                else { Open-VaApp (Get-VaSiteApp $s $Query) '' '' $(if ($Query) { $Query } else { $s.title }) }
+                else { Open-VaApp (Get-VaSiteApp $s $Query) '' '' $(if ($Query) { $Query } else { $s.title }) -New $New -SitePage $s.page }
             if ($r.Ok) { $r.Message = "$($s.title) is open in $((Get-VaApp $s.in).title)." }
             return $r
         }
         $app = Get-VaApp $Id
         if ($app.launch.kind -eq 'note') { return Open-NoteFile }
-        if ($app) { return Open-VaApp $app '' '' $Query -Reuse:$Reuse }
+        if ($app) { return Open-VaApp $app '' '' $Query -Reuse:$Reuse -New $New }
         foreach ($b in (Get-VaData).blocked) {
             if ($b.title -eq $Id -or $b.say -contains $Id) { return New-VaResult $false "$($b.title) is blocked to protect your information: $($b.why)." }
         }
@@ -826,10 +881,11 @@ function Wait-VaYouTube([long]$Handle, [double]$Seconds) {
     $true
 }
 # Opens a video of the YouTube page in front: number 1 is the first. -Channel: first goes to the videos of the channel that the
-# results name first, so that number 1 is its newest. Without the AI, and nothing leaves this computer.
+# results name first, so that number 1 is its newest. -Page: only opens the channel. Without the AI, and nothing leaves this computer.
 function Open-Video {
-    param([int]$Number = 1, [switch]$Channel)
+    param([int]$Number = 1, [switch]$Channel, [switch]$Page)
     try {
+        if ($script:AssistantDryRun -and $Page) { return New-VaResult $true 'Would open the channel.' }
         if ($script:AssistantDryRun) { return New-VaResult $true "Would open video $Number$(if ($Channel) { ' of the channel' })." }
         $youtube = Get-VaApp 'youtube'
         # A page that was just opened shows its address first. The one in front counts before any other.
@@ -845,10 +901,11 @@ function Open-Video {
             } while (-not $name -and $clock.Elapsed.TotalSeconds -lt 6)
             if (-not $name) { return New-VaResult $false 'I found no channel with that name.' }
             $old = Get-VaTitle $h
-            if (-not (Set-VaAddress $h "https://www.youtube.com/$name/videos")) { return New-VaResult $false 'I could not open the videos of that channel.' }
+            if (-not (Set-VaAddress $h "https://www.youtube.com/$name$(if (-not $Page) { '/videos' })")) { return New-VaResult $false 'I could not open the videos of that channel.' }
             $clock.Restart()
             do { Start-Sleep -Milliseconds 150 } while ((Get-VaTitle $h) -ceq $old -and $clock.Elapsed.TotalSeconds -lt 8)
             if ((Get-VaTitle $h) -ceq $old -or -not (Wait-VaYouTube $h 6)) { return New-VaResult $false 'The videos of that channel did not open.' }
+            if ($Page) { return New-VaResult $true 'I opened the channel.' }
         }
         $clock = [Diagnostics.Stopwatch]::StartNew(); $last = -1
         do {   # until enough are there, and their number stands still: the page fills from the top
@@ -884,9 +941,16 @@ function Open-LastVideo {
         if ($r.Ok) { New-VaResult $true 'I opened the video you watched last.' } else { $r }
     } catch { New-VaResult $false "The video did not open: $($_.Exception.Message)" }
 }
-# Goes to an address in the tab in front, as a person would. Only fixed addresses of ours come here, never spoken words.
+# A video in full screen hides the address bar. $true when the window is not in full screen (any more).
+function Exit-VaFullScreen([long]$Handle) {
+    if (-not (Test-VaFullScreen $Handle)) { return $true }
+    foreach ($key in 0x1B, 0x7A) { if ((Get-VaFrontHandle) -ne $Handle) { return $false }; [void](Send-VaKey $key $false); if (Wait-VaFull $Handle $false) { return $true } }
+    $false
+}
+# Goes to an address in the tab in front, as a person would. Only addresses of ours come here. Words to search for are in them only
+# as escaped text, so they can never become another address.
 function Set-VaAddress([long]$Handle, [string]$Address) {
-    if (-not (Wait-VaModifier) -or (Get-VaFrontHandle) -ne $Handle) { return $false }
+    if (-not (Wait-VaModifier) -or (Get-VaFrontHandle) -ne $Handle -or -not (Exit-VaFullScreen $Handle)) { return $false }
     [void](Send-VaKey 0x4C $true)   # Ctrl+L
     foreach ($try in 1..6) { Start-Sleep -Milliseconds 200; $box = (Get-VaFocus).Type -in 'Edit', 'ComboBox'; if ($box) { break } }
     if (-not $box) { return $false }
@@ -899,8 +963,8 @@ function Set-VaAddress([long]$Handle, [string]$Address) {
 # Brings one of the assistant's windows back to the front. $true when it is there.
 function Show-AssistantWindow([long]$Handle) { Wait-VaFront $Handle 2 }
 
-# The windows the assistant opened and that are still open. Windows of apps that Freefall may use are
-# listed only while they are clean; -All lists every one. Ai and AiWhy say whether Freefall may look.
+# The windows the assistant opened and that are still open. Windows of apps that the engine may use are
+# listed only while they are clean; -All lists every one. Ai and AiWhy say whether the engine may look.
 function Get-AssistantWindows {
     param([switch]$All)
     Update-VaPending
@@ -1111,7 +1175,7 @@ function Send-Edit {
         if ($Name -eq 'paste') {
             $ours = $null -ne $script:vaCleanClip -and (Get-VaClipNumber) -eq $script:vaCleanClip
             if (-not $ours) {
-                # Freefall may see this app, and the clipboard may hold a password or a private message.
+                # The engine may see this app, and the clipboard may hold a password or a private message.
                 if ($record.App.ai -and -not $record.App.whole) { return New-VaResult $false 'I did not paste: this was not copied by me, and Jupiter may see this app. Press Ctrl+V yourself if it is not private.' }
                 $record.Outside = $true
             }

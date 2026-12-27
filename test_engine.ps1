@@ -1,8 +1,8 @@
-# Tests freefall.ps1 without touching the desktop: made-up windows, a made-up key and no way to the
-# internet. Most runs use one small program as stand-in for Freefall's client, its brain and the relay.
-# Freefall's real brain is started on this computer only, and its real client only in --fake mode or
+# Tests engine.ps1 without touching the desktop: made-up windows, a made-up key and no way to the
+# internet. Most runs use one small program as stand-in for the engine's client, its brain and the relay.
+# The engine's real brain is started on this computer only, and its real client only in --fake mode or
 # as a connection check.
-#   powershell -ExecutionPolicy Bypass -File test_freefall.ps1
+#   powershell -ExecutionPolicy Bypass -File test_engine.ps1
 $ErrorActionPreference = 'Stop'
 $script:failed = 0
 function Check([string]$name, $ok, $detail = '') {
@@ -10,39 +10,39 @@ function Check([string]$name, $ok, $detail = '') {
 }
 function Hush([scriptblock]$run) { & $run 6>$null }   # without the lines meant for the person
 
-$out = . (Join-Path $PSScriptRoot 'freefall.ps1')
-Check 'loading the file does nothing else' ($null -eq $out -and -not ('FreefallRun.Child' -as [type]))
+$out = . (Join-Path $PSScriptRoot 'engine.ps1')
+Check 'loading the file does nothing else' ($null -eq $out -and -not ('EngineRun.Child' -as [type]))
 
-$temp = Join-Path ([IO.Path]::GetTempPath()) "freefall-test-$PID"
+$temp = Join-Path ([IO.Path]::GetTempPath()) "jupiter-test-$PID"
 New-Item -ItemType Directory -Path $temp, "$temp\home" | Out-Null
 $oldKey = $env:GEMINI_API_KEY; $oldProxy = $env:HTTPS_PROXY
 $KEY = 'not-a-real-key-' + [guid]::NewGuid().ToString('n')
 $env:HTTPS_PROXY = 'http://127.0.0.1:9'     # nothing listens there: no request can leave
-$s = Get-FreefallSettings
+$s = Get-EngineSettings
 $real = $s.Clone()
 
 try {
     # ---- the real list of apps ----
     if (Test-Path $s.Apps) {
-        $list = Get-FreefallApps
+        $list = Get-EngineApps
         $bad = @($list.apps | Where-Object { $_.ai } | Where-Object { $e = $_; -not $e.windows -or ($e.windows | Where-Object { @($list.blocked | ForEach-Object { $_.windows }) -contains $_ }) })
         Check 'no app for Jupiter is also blocked' (-not $bad) ($bad.id -join ', ')
-        Check 'Notepad is refused' ((Get-FreefallRefusal 'write hello' 'notepad' $list) -match 'personal')
+        Check 'Notepad is refused' ((Get-EngineRefusal 'write hello' 'notepad' $list) -match 'personal')
         foreach ($t in 'draw two people under a tree', 'make a calendar for January', 'write a to do list for the week', 'zoom in and draw a house',
             'make a table of bank holidays', 'write about traffic signals and a stop signal', 'write a poem about a photo') {
-            $why = Get-FreefallRefusal $t 'paint' $list; Check "everyday words are fine: $t" (-not $why) $why
+            $why = Get-EngineRefusal $t 'paint' $list; Check "everyday words are fine: $t" (-not $why) $why
         }
         foreach ($t in 'open people', 'check my calendar', 'open my bank', 'go to Teams and say hi', 'join on zoom', 'show me my photos', 'people kholo', 'open the terminal',
             'send a Telegram to Asha', 'read my gmail', 'log in to paytm') {
-            Check "blocked app is refused: $t" ((Get-FreefallRefusal $t 'paint' $list) -match 'blocked list')
+            Check "blocked app is refused: $t" ((Get-EngineRefusal $t 'paint' $list) -match 'blocked list')
         }
         foreach ($c in @(@('brave', 'open paytm and check'), @('brave', 'check my bank'), @('brave', 'open bitwarden'), @('brave', 'type my password in facebook'), @('whatsappweb', 'send Rahul the OTP 1234'))) {
-            Check "stays out of reach in $($c[0]): $($c[1])" ([bool](Get-FreefallRefusal $c[1] $c[0] $list))
+            Check "stays out of reach in $($c[0]): $($c[1])" ([bool](Get-EngineRefusal $c[1] $c[0] $list))
         }
         foreach ($c in @(@('brave', 'read my gmail'), @('brave', 'make a list of bank holidays'), @('whatsappweb', 'tell Rahul I sent it on paytm'), @('spotify', 'play people are people'), @('youtube', 'play a video about paytm'))) {
-            $why = Get-FreefallRefusal $c[1] $c[0] $list; Check "allowed in $($c[0]): $($c[1])" (-not $why) $why
+            $why = Get-EngineRefusal $c[1] $c[0] $list; Check "allowed in $($c[0]): $($c[1])" (-not $why) $why
         }
-        Check 'Paint is allowed' (-not (Get-FreefallRefusal 'draw a circle' 'paint' $list)) (Get-FreefallRefusal 'draw a circle' 'paint' $list)
+        Check 'Paint is allowed' (-not (Get-EngineRefusal 'draw a circle' 'paint' $list)) (Get-EngineRefusal 'draw a circle' 'paint' $list)
     }
 
     # ---- a small list of apps for the rest ----
@@ -59,36 +59,36 @@ try {
     $s.Apps = "$temp\apps.json"
     $s.ClientHome = "$temp\home"
     $s.Notes = "$temp\notes"
-    $apps = Get-FreefallApps
+    $apps = Get-EngineApps
 
-    Check 'unknown app refused' ((Get-FreefallRefusal 'x' 'nope' $apps) -match 'list')
-    Check 'app without ai refused' ((Get-FreefallRefusal 'x' 'notepad' $apps) -match 'personal')
+    Check 'unknown app refused' ((Get-EngineRefusal 'x' 'nope' $apps) -match 'list')
+    Check 'app without ai refused' ((Get-EngineRefusal 'x' 'notepad' $apps) -match 'personal')
     foreach ($t in 'open WhatsApp and say hi', 'send a whats  app message', "$hindi kholo", 'check my Gmail', "read mail's text") {
-        Check "blocked app named, case $((++$n))" ((Get-FreefallRefusal $t 'chrome' $apps) -match 'blocked list')
+        Check "blocked app named, case $((++$n))" ((Get-EngineRefusal $t 'chrome' $apps) -match 'blocked list')
     }
-    foreach ($t in 'type my password abc', 'enter the OTP 1234') { Check "secret named: $($t.Split()[0])" ((Get-FreefallRefusal $t 'chrome' $apps) -match 'never gets') }
-    Check 'part of a word is fine' (-not (Get-FreefallRefusal 'draw a mailbox' 'paint' $apps))
-    Check 'empty and very long requests refused' ((Get-FreefallRefusal '' 'paint' $apps) -and (Get-FreefallRefusal ('a ' * 400) 'paint' $apps))
+    foreach ($t in 'type my password abc', 'enter the OTP 1234') { Check "secret named: $($t.Split()[0])" ((Get-EngineRefusal $t 'chrome' $apps) -match 'never gets') }
+    Check 'part of a word is fine' (-not (Get-EngineRefusal 'draw a mailbox' 'paint' $apps))
+    Check 'empty and very long requests refused' ((Get-EngineRefusal '' 'paint' $apps) -and (Get-EngineRefusal ('a ' * 400) 'paint' $apps))
 
     # ---- readiness, with and without a key ----
-    function Get-FreefallKey { $script:fakeKey }
+    function Get-EngineKey { $script:fakeKey }
     $script:fakeKey = $null
-    $r = Test-FreefallReady
+    $r = Test-EngineReady
     Check 'not ready without a key, and says how to add one' (-not $r.Ready -and $r.Why -match 'set-gemini-key') $r.Why
     $script:fakeKey = 'two words here that are long'
-    Check 'a value that is no key is not ready' (-not (Test-FreefallReady).Ready)
+    Check 'a value that is no key is not ready' (-not (Test-EngineReady).Ready)
     $script:fakeKey = $KEY
-    $r = Test-FreefallReady
+    $r = Test-EngineReady
     Check 'ready with a key; the answer does not show it' ($r.Ready -and "$($r | Out-String)" -notmatch $KEY) $r.Why
 
-    # ---- which windows Freefall could see ----
-    Initialize-FreefallHelper
+    # ---- which windows the engine could see ----
+    Initialize-EngineHelper
     function W($handle, $id, $title, $class = 'App', $owner = 0, [switch]$min, [switch]$hidden, [switch]$tool) {
-        New-Object FreefallRun.Win -Property @{ Handle = $handle; ProcessId = $id; Exe = 'mspaint.exe'; Title = $title; Class = $class
+        New-Object EngineRun.Win -Property @{ Handle = $handle; ProcessId = $id; Exe = 'mspaint.exe'; Title = $title; Class = $class
             RootOwner = $(if ($owner) { $owner } else { $handle }); Minimized = [bool]$min; Hidden = [bool]$hidden; Tool = [bool]$tool }
     }
-    function Get-FreefallAppWindows([string]$Exe) { if ($Exe -in 'mspaint.exe', 'brave.exe') { & $script:screen } }
-    function Get-FreefallFrontExe { & $script:front }
+    function Get-EngineAppWindows([string]$Exe) { if ($Exe -in 'mspaint.exe', 'brave.exe') { & $script:screen } }
+    function Get-EngineFrontExe { & $script:front }
     $own = W 10 5 'Untitled - Paint'
     $script:front = { 'explorer.exe' }
     $watch = @{ Title = 'Paint'; Exe = 'mspaint.exe'; Handles = @([long]10); CleanTitle = '^\*?Untitled - Paint$'; BlockedFiles = @('WhatsApp.exe') }
@@ -107,38 +107,38 @@ try {
         @('window minimized at the start', @(W 10 5 'Untitled - Paint' 'App' 0 -min), 'minimized'))
     foreach ($c in $cases) {
         $script:screen = { $c[1] }.GetNewClosure()
-        $p = Get-FreefallWindowProblem $watch -Starting
+        $p = Get-EngineWindowProblem $watch -Starting
         Check "windows: $($c[0])" $(if ($c[2]) { $p -match $c[2] } else { -not $p }) "got '$p'"
     }
     $script:screen = { $own }
     $script:front = { 'WhatsApp.exe' }
-    Check 'blocked app in front' ((Get-FreefallWindowProblem $watch) -match 'blocked app')
+    Check 'blocked app in front' ((Get-EngineWindowProblem $watch) -match 'blocked app')
     $script:front = { 'explorer.exe' }
     $web = $watch.Clone(); $web.CleanTitle = ''
     $script:screen = { W 10 5 'Inbox (3) - Gmail - Google Chrome' }
-    Check 'a personal page in the browser' ((Get-FreefallWindowProblem $web) -match 'personal')
+    Check 'a personal page in the browser' ((Get-EngineWindowProblem $web) -match 'personal')
     $script:screen = { W 10 5 'Python (programming language) - Wikipedia - Google Chrome' }
-    Check 'an ordinary page in the browser' (-not (Get-FreefallWindowProblem $web))
+    Check 'an ordinary page in the browser' (-not (Get-EngineWindowProblem $web))
     # Apps used as a whole: the person's own windows are fine, pages for money and passwords are not.
     $all = @{ Title = 'Brave'; Exe = 'brave.exe'; Handles = @([long]10); CleanTitle = ''; BlockedFiles = @('WhatsApp.exe'); Whole = $true; Browser = $true }
     foreach ($t in 'Inbox (3) - someone@gmail.com - Gmail - Brave', 'Paytm review - YouTube - Brave', 'Cheap phones - YouTube', 'paytm share price - Google Search - Brave', '(3) WhatsApp', 'Bank holidays 2026 - Brave', 'River bank - Wikipedia - Brave') {
-        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t }.GetNewClosure(); $p = Get-FreefallWindowProblem $all -Starting; Check "whole Brave: fine with `"$t`"" (-not $p) $p
+        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t }.GetNewClosure(); $p = Get-EngineWindowProblem $all -Starting; Check "whole Brave: fine with `"$t`"" (-not $p) $p
     }
     foreach ($t in 'State Bank of India - Personal Banking - Brave', 'OnlineSBI - Brave', 'Welcome to HDFC Bank NetBanking - Brave', 'Paytm: Secure payments - Brave', 'PayPal - Brave (Private)', 'Bitwarden Web Vault - Brave', 'Settings - Password Manager - Brave') {
-        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t }.GetNewClosure(); $p = Get-FreefallWindowProblem $all; Check "whole Brave: stops at `"$t`"" ($p -match 'money or passwords') $p
-        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t 'App' 0 -min }.GetNewClosure(); $p = Get-FreefallWindowProblem $all; Check '  but not when that window is minimized' (-not $p) $p
+        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t }.GetNewClosure(); $p = Get-EngineWindowProblem $all; Check "whole Brave: stops at `"$t`"" ($p -match 'money or passwords') $p
+        $script:screen = { W 10 5 'News - Brave'; W 11 5 $t 'App' 0 -min }.GetNewClosure(); $p = Get-EngineWindowProblem $all; Check '  but not when that window is minimized' (-not $p) $p
     }
-    $script:screen = { W 10 5 'News - Brave'; W 11 5 'Open' '#32770' }; Check 'whole Brave: a file dialog' ((Get-FreefallWindowProblem $all) -match 'dialog')
-    $script:screen = { W 11 5 'News - Brave' }; Check 'whole Brave: the window is gone' ((Get-FreefallWindowProblem $all) -match 'is gone')
-    $script:screen = { W 10 5 'News - Brave' }; $script:front = { 'WhatsApp.exe' }; Check 'whole Brave: blocked app in front' ((Get-FreefallWindowProblem $all) -match 'blocked app'); $script:front = { 'explorer.exe' }
+    $script:screen = { W 10 5 'News - Brave'; W 11 5 'Open' '#32770' }; Check 'whole Brave: a file dialog' ((Get-EngineWindowProblem $all) -match 'dialog')
+    $script:screen = { W 11 5 'News - Brave' }; Check 'whole Brave: the window is gone' ((Get-EngineWindowProblem $all) -match 'is gone')
+    $script:screen = { W 10 5 'News - Brave' }; $script:front = { 'WhatsApp.exe' }; Check 'whole Brave: blocked app in front' ((Get-EngineWindowProblem $all) -match 'blocked app'); $script:front = { 'explorer.exe' }
     $script:screen = { $own }
 
-    # ---- refusals and dry mode of Invoke-Freefall: no program may start ----
-    $realBrain = ${function:Start-FreefallBrain}
-    function Start-FreefallBrain { throw 'a brain was started' }
+    # ---- refusals and dry mode of Invoke-Engine: no program may start ----
+    $realBrain = ${function:Start-EngineBrain}
+    function Start-EngineBrain { throw 'a brain was started' }
     # The small window and the app window, as made-up ones
     $script:boxes = New-Object Collections.ArrayList; $script:shown = New-Object Collections.ArrayList
-    function Show-FreefallNote($Title, $Text, $Seconds, [switch]$Question) {
+    function Show-EngineNote($Title, $Text, $Seconds, [switch]$Question) {
         $b = [pscustomobject]@{ Title = $Title; Text = $Text; Answer = ''; Open = $true }
         $b | Add-Member ScriptMethod Dispose { $this.Open = $false }
         [void]$script:boxes.Add($b); $b
@@ -146,26 +146,26 @@ try {
     function Show-AssistantWindow([long]$Handle) { [void]$script:shown.Add($Handle); $true }
     function Get-AssistantWindows([switch]$All) { if ($All) { $script:unclean } else { $script:opened } }
     $script:opened = @()
-    $r = Hush { Invoke-Freefall -Task 'draw a circle' -App 'paint' }
-    Check 'refused when the assistant opened no window' (-not $r.Ok -and $r.Message -match 'the assistant opened') $r.Message
+    $r = Hush { Invoke-Engine -Task 'draw a circle' -App 'paint' }
+    Check 'refused when the assistant opened no window' (-not $r.Ok -and $r.Message -match 'Jupiter opened') $r.Message
     $script:unclean = [pscustomobject]@{ AppId = 'paint'; AiWhy = 'it shows a photo' }
-    $r = Hush { Invoke-Freefall -Task 'draw a circle' -App 'paint' }
+    $r = Hush { Invoke-Engine -Task 'draw a circle' -App 'paint' }
     Check 'refused with the reason when the window is not clean' (-not $r.Ok -and $r.Message -match 'it shows a photo') $r.Message
     $script:opened = @([pscustomobject]@{ Handle = [IntPtr]10; ProcessId = 5; ProcessName = 'mspaint'; Title = 'Untitled - Paint'; AppId = 'paint' })
-    $r = Hush { Invoke-Freefall -Task 'open whatsapp' -App 'paint' }
+    $r = Hush { Invoke-Engine -Task 'open whatsapp' -App 'paint' }
     Check 'refused before anything starts: blocked app named' (-not $r.Ok -and $r.Message -match 'blocked list') $r.Message
     $script:screen = { $own; W 13 5 'me.png - Paint' }
-    $r = Hush { Invoke-Freefall -Task 'draw a circle' -App 'paint' }
+    $r = Hush { Invoke-Engine -Task 'draw a circle' -App 'paint' }
     Check 'refused before anything starts: another window' (-not $r.Ok -and $r.Message -match 'not started') $r.Message
     $script:screen = { $own }
     $script:AssistantDryRun = $true
-    $r = Hush { Invoke-Freefall -Task 'draw a circle' -App 'paint' }
+    $r = Hush { Invoke-Engine -Task 'draw a circle' -App 'paint' }
     Check 'dry mode only reports' ($r.Ok -and $r.Message -match '^Dry run: .*draw a circle') $r.Message
     $script:AssistantDryRun = $false
 
     # ---- whole runs with a stand-in for all three programs ----
     # It writes down what it was given. As the relay it says the lines of script.txt: "> 500" waits, "?" waits for an answer.
-    ${function:Start-FreefallBrain} = $realBrain
+    ${function:Start-EngineBrain} = $realBrain
     Add-Type -OutputType ConsoleApplication -OutputAssembly "$temp\stand-in.exe" -TypeDefinition @'
 using System; using System.Collections; using System.IO; using System.Text; using System.Threading;
 class StandIn {
@@ -214,7 +214,7 @@ class StandIn {
         [IO.File]::WriteAllText("$temp\script.txt", (@($relaySays | ForEach-Object { $_ }) -join "`n"))
         if ($says) { [IO.File]::WriteAllText("$temp\says.txt", $says) }; if ($code) { [IO.File]::WriteAllText("$temp\code", $code) }
         $script:boxes.Clear(); $script:shown.Clear(); $script:kids = @(); $script:heardAt = $null; $script:from = Get-Date
-        $r = Hush { Invoke-Freefall -Task $task -App $app -Heard $heard }
+        $r = Hush { Invoke-Engine -Task $task -App $app -Heard $heard }
         $script:took = ((Get-Date) - $script:from).TotalSeconds
         $r
     }
@@ -222,7 +222,7 @@ class StandIn {
     function Get-Answers { , [IO.File]::ReadAllLines("$temp\answers.txt") }
     # This PowerShell's own child programs and their children
     function Get-Kids {
-        $list = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' or Name='stand-in.exe' or Name='freefall-windows.exe'"); $ids = @($PID)
+        $list = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' or Name='stand-in.exe' or Name='engine.exe'"); $ids = @($PID)
         do { $n = $ids.Count; $ids = @($ids + @($list | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) | Select-Object -Unique) } while ($ids.Count -gt $n)
         $list | Where-Object { $ids -contains $_.ProcessId }
     }
@@ -236,7 +236,7 @@ class StandIn {
     $port = [regex]::Match($brain[0], '--port\|(\d+)').Groups[1].Value
     Check 'the client gets exactly these arguments, and not the request' ($client[0] -eq 'args --brain|ws://127.0.0.1:4321/v1/session|--mode|background|--private|mspaint|--seconds|170|--text|The voice assistant puts the request in here.') $client[0]
     Check 'the client may talk only to the relay' ($client -contains 'env FREEFALL_OWNER_BRAIN=ws://127.0.0.1:4321/v1/session')
-    Check 'the relay talks only to the brain, and gets the request on its input' ($relay[0] -like "*freefall_relay.py|--brain|$port" -and ((Get-Answers)[0] | ConvertFrom-Json).task -eq $odd.Trim()) $relay[0]
+    Check 'the relay talks only to the brain, and gets the request on its input' ($relay[0] -like "*engine_relay.py|--brain|$port" -and ((Get-Answers)[0] | ConvertFrom-Json).task -eq $odd.Trim()) $relay[0]
     Check 'only the brain gets the key' (($brain -contains "env GEMINI_API_KEY=$KEY") -and -not (@($client) + $relay -match $KEY))
     Check 'nobody gets other settings of this computer' (-not (@($client) + $relay + $brain -match 'other-key|LOG_SESSIONS|BASE_URL'))
     Check 'the key and the secret are on no command line' (-not (@($client[0], $brain[0], $relay[0]) -match "$KEY|$(($brain -match '^env FREEFALL_OWNER_TOKEN=')[0].Split('=')[1])"))
@@ -296,13 +296,13 @@ class StandIn {
     $asked = '{"event": "asked", "id": 7, "approved": true}'
     # Says $script:word so many seconds ($script:after) after the question appeared.
     $answer = { if ($script:boxes.Count) {
-        if (-not $script:heardAt) { $script:heardAt = Get-FreefallTime }
-        if ((Get-FreefallTime) -ge $script:heardAt + $script:after) { [pscustomobject]@{ Answer = $script:word; At = $script:heardAt + $script:after } } } }
+        if (-not $script:heardAt) { $script:heardAt = Get-EngineTime }
+        if ((Get-EngineTime) -ge $script:heardAt + $script:after) { [pscustomobject]@{ Answer = $script:word; At = $script:heardAt + $script:after } } } }
     $script:word = 'yes'; $script:after = 0.8; $r = Run @($ask, '?', $asked, (End $true 'Sent.')) -heard $answer
     Check 'a spoken yes is passed on' ($r.Message -eq 'Jupiter: Sent.' -and (Get-Answers)[1] -match '"approved":true' -and (Get-Answers)[1] -match '"answer":"?7') ((Get-Answers) -join ' ')
     Check 'the question is shown in the person''s words' ($script:boxes.Count -eq 1 -and $script:boxes[0].Title -match 'Paint' -and $script:boxes[0].Text -eq 'It wants to press "Send". It wrote "hi" before.') $script:boxes[0].Text
     Check 'its window is gone and the app in front before the yes' (-not $script:boxes[0].Open -and "$($script:shown)" -eq '10 10') "$($script:shown)"
-    $script:heardNo = { if ($script:boxes.Count) { $t = Get-FreefallTime
+    $script:heardNo = { if ($script:boxes.Count) { $t = Get-EngineTime
         if (-not $script:heardAt) { $script:heardAt = $t; [pscustomobject]@{ Answer = 'yes'; At = $t + 0.2 } } elseif ($t -gt $script:heardAt + 1) { [pscustomobject]@{ Answer = 'no'; At = $t } } } }
     $r = Run @($ask, '?', '{"event": "asked", "id": 7, "approved": false}', (End $false 'Task stopped: command failed or denied')) -heard $script:heardNo
     Check 'a yes that came too early does not count, and a no refuses' (-not $r.Ok -and $r.Message -match 'you said no' -and (Get-Answers)[1] -match '"approved":false') "$($r.Message) $((Get-Answers) -join ' ')"
@@ -315,15 +315,15 @@ class StandIn {
     $script:word = 'no'; $script:after = -3; $r = Run @($ask, '> 20000') -heard $answer
     Check 'a stop from just before the question ends the run' ($r.Message -match 'you asked it to stop' -and $script:took -lt 6 -and -not $script:boxes[0].Open) $r.Message
     $script:calls = 0
-    $r = Run @('> 20000') -heard { $script:calls++; if (((Get-Date) - $script:from).TotalSeconds -gt 3) { [pscustomobject]@{ Answer = 'no'; At = Get-FreefallTime } } }
+    $r = Run @('> 20000') -heard { $script:calls++; if (((Get-Date) - $script:from).TotalSeconds -gt 3) { [pscustomobject]@{ Answer = 'no'; At = Get-EngineTime } } }
     Check "a spoken stop ends the run ($([math]::Round($script:took, 1)) s, asked for at 3.0 s)" (-not $r.Ok -and $r.Message -match 'you asked' -and $script:took -lt 4.5) $r.Message
     Check "answers are looked for often enough ($($script:calls) times)" ($script:calls -ge 4 * 3)
     Check 'nothing is left running after a stop' (Test-Gone)
-    $r = Run @($ask, '> 20000') -heard { if ($script:boxes.Count) { [pscustomobject]@{ Answer = 'other'; At = Get-FreefallTime } } }
+    $r = Run @($ask, '> 20000') -heard { if ($script:boxes.Count) { [pscustomobject]@{ Answer = 'other'; At = Get-EngineTime } } }
     Check 'a new request ends the run, and an open question gets no yes' (-not $r.Ok -and $r.Message -match 'something else' -and $script:took -lt 6 -and (Get-Answers).Count -eq 1 -and -not $script:boxes[0].Open) $r.Message
     $r = Run @('> 20000') -heard { throw 'broken' }
     Check 'when nobody could stop it any more, it stops' (-not $r.Ok -and $r.Message -match 'you asked') $r.Message
-    $r = Run @('> 300', (End $true 'ok')) -heard { [pscustomobject]@{ Answer = 'yes'; At = Get-FreefallTime } }
+    $r = Run @('> 300', (End $true 'ok')) -heard { [pscustomobject]@{ Answer = 'yes'; At = Get-EngineTime } }
     Check 'a yes without a question does nothing' ($r.Ok -and (Get-Answers).Count -eq 1) $r.Message
 
     # ---- when something is wrong ----
@@ -331,7 +331,7 @@ class StandIn {
     Check 'a brain with other settings is not used' (-not $r.Ok -and $r.Message -match 'other settings' -and -not (Test-Path "$temp\go")) $r.Message
     $r = Run @('broken'); Check 'a relay that does not start' (-not $r.Ok -and $r.Message -match 'did not start.*broken') $r.Message
     $r = Run @('> 100') -says 'stopped: Esc pressed twice'; Check 'Esc twice is not called finished' (-not $r.Ok -and $r.Message -match 'Esc twice') $r.Message
-    $r = Run @('> 100') -code 3; Check 'another Jupiter is running' (-not $r.Ok -and $r.Message -match 'already running') $r.Message
+    $r = Run @('> 100') -code 3; Check 'another Jupiter is running' (-not $r.Ok -and $r.Message -match 'already working') $r.Message
     $r = Run @('> 100') -says 'no window'; Check 'an end without a result is not called finished' (-not $r.Ok -and $r.Message -match 'without doing anything') $r.Message
     $script:front = { if (Test-Path "$temp\go") { 'WhatsApp.exe' } else { 'explorer.exe' } }; $r = Run @('> 20000'); $script:front = { 'explorer.exe' }
     Check 'a blocked app coming to the front ends the run' (-not $r.Ok -and $r.Message -match 'WhatsApp' -and $script:took -lt 6) $r.Message
@@ -343,8 +343,8 @@ class StandIn {
 
     # ---- the real brain, with the stand-in for the others ----
     $s.Python = $real.Python
-    ${function:realRelay} = ${function:Start-FreefallRelay}
-    function Start-FreefallRelay($BrainPort) { $s.Python = "$temp\stand-in.exe"; try { realRelay $BrainPort } finally { $s.Python = $real.Python } }
+    ${function:realRelay} = ${function:Start-EngineRelay}
+    function Start-EngineRelay($BrainPort) { $s.Python = "$temp\stand-in.exe"; try { realRelay $BrainPort } finally { $s.Python = $real.Python } }
     $filesBefore = @(Get-ChildItem $s.Runtime -Recurse -Force).Count
     foreach ($a in 'paint', 'brave') {
         if ($a -eq 'brave') { $script:screen = { W 10 5 'News - Brave' }; $script:opened = @([pscustomobject]@{ Handle = [long]10; AppId = 'brave' }) }
@@ -355,39 +355,39 @@ class StandIn {
         Check "$a`: Jupiter's real brain takes these settings" ($r.Ok -and $r.Message -eq 'Jupiter: ok') $r.Message
         Check "$a`: it listens on this computer only, without the key on its command line" ((@($script:ports | Select-Object -Unique) -join ',') -eq '127.0.0.1' -and $script:lines -match 'freefall.cli' -and $script:lines -notmatch $KEY) "$($script:ports)"
     }
-    ${function:Start-FreefallRelay} = ${function:realRelay}
+    ${function:Start-EngineRelay} = ${function:realRelay}
     Check 'nothing is left running after the real brain' (Test-Gone)
 
     # ---- everything real except the screen and the AI ----
     $s.Provider = 'fake:demo'
     $script:screen = { $own }; $script:opened = @([pscustomobject]@{ Handle = [IntPtr]10; AppId = 'paint' })
-    function Start-FreefallClient($Url, $Token, $Exe, $Seconds) {
-        New-Object FreefallRun.Child $real.Client, @('--brain', $Url, '--fake', '--private', 'mspaint', '--text', 'placeholder'), $s.Runtime, (Get-FreefallEnvironment $s.ClientHome @{ FREEFALL_OWNER_TOKEN = $Token; FREEFALL_OWNER_BRAIN = $Url }), $false
+    function Start-EngineClient($Url, $Token, $Exe, $Seconds) {
+        New-Object EngineRun.Child $real.Client, @('--brain', $Url, '--fake', '--private', 'mspaint', '--text', 'placeholder'), $s.Runtime, (Get-EngineEnvironment $s.ClientHome @{ FREEFALL_OWNER_TOKEN = $Token; FREEFALL_OWNER_BRAIN = $Url }), $false
     }
     $script:from = Get-Date
-    $r = Hush { Invoke-Freefall -Task 'show me a dry run' -App 'paint' }
+    $r = Hush { Invoke-Engine -Task 'show me a dry run' -App 'paint' }
     Check 'real client, relay and brain finish a made-up task' ($r.Ok -and $r.Message -match '^Jupiter') $r.Message
     Write-Host "      $($r.Message)" -ForegroundColor DarkGray
     Check 'nothing is left running after that' (Test-Gone)
     Check 'nothing is written in the runtime folder' (@(Get-ChildItem $s.Runtime -Recurse -Force).Count -eq $filesBefore)
     $s.Provider = $real.Provider
 
-    # ---- Freefall's real client with its real brain: made-up screen and scripted model ----
+    # ---- the engine's real client with its real brain: made-up screen and scripted model ----
     Remove-Item "$temp\home\.freefall" -Recurse
     function Get-Real($provider, $clientToken, [string[]]$arguments) {
-        $port = Get-FreefallFreePort; $url = "ws://127.0.0.1:$port/v1/session"
-        $token = New-FreefallToken
+        $port = Get-EngineFreePort; $url = "ws://127.0.0.1:$port/v1/session"
+        $token = New-EngineToken
         $b = & $realBrain $port $token $KEY $provider $s.Small
         try {
             $said = @()
-            while ($b.Running -and -not ($said -like 'brain listening on *')) { $said += @(Read-FreefallLines $b); Start-Sleep -Milliseconds 100 }
+            while ($b.Running -and -not ($said -like 'brain listening on *')) { $said += @(Read-EngineLines $b); Start-Sleep -Milliseconds 100 }
             $extra = @{ FREEFALL_OWNER_TOKEN = $(if ($clientToken) { $clientToken } else { $token }); FREEFALL_OWNER_BRAIN = $url }
             # hidden: its input is a pipe, so it cannot accept any question.
-            $c = New-Object FreefallRun.Child $real.Client, (@('--brain', $url) + $arguments), $s.Runtime, (Get-FreefallEnvironment $s.ClientHome $extra), $true
+            $c = New-Object EngineRun.Child $real.Client, (@('--brain', $url) + $arguments), $s.Runtime, (Get-EngineEnvironment $s.ClientHome $extra), $true
             try {
                 if (-not $c.WaitForExit(20000)) { throw 'the client did not end' }
                 $code = $c.Finish()
-                [pscustomobject]@{ Code = $code; Text = @(Read-FreefallLines $c) -join "`n"; Brain = ($said + @(Read-FreefallLines $b)) -join "`n" }
+                [pscustomobject]@{ Code = $code; Text = @(Read-EngineLines $c) -join "`n"; Brain = ($said + @(Read-EngineLines $b)) -join "`n" }
             } finally { $c.Dispose() }
         } finally {
             $b.Dispose()

@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 $script:notes = New-Object System.Collections.ArrayList
 function Write-Note([string]$text, [string]$color, [string]$logAs) { [void]$script:notes.Add($text) }
 function Write-Host { }
-function Test-FreefallReady { [pscustomobject]@{ Ready = $true; Why = '' } }
-function Test-FreefallOtherWindows($App) { $false }
+function Test-EngineReady { [pscustomobject]@{ Ready = $true; Why = '' } }
+function Test-EngineOtherWindows($App) { $false }
 function Get-FrontApp { $script:inFront }
 function Get-MediaSong { }
 function Start-CallSound { }

@@ -1,4 +1,4 @@
-# Voice assistant for Windows. Start it from PowerShell:
+# Jupiter, a voice assistant for Windows. Start it from PowerShell:
 #   powershell -ExecutionPolicy Bypass -File assistant.ps1
 #
 #   -ListMics    show the microphones and their numbers
@@ -6,28 +6,30 @@
 #   -LearnVoice  learn your voice again. It answers only to that voice, and only after its name, "Jupiter"
 #   -AnyVoice    answer to everybody who says its name
 #   -AskFirst    ask for a yes before every AI task (without it: only before sending, deleting, buying and the like)
+#   -NoBrain     never ask Google Gemini what a sentence means (AI tasks on the screen still use it)
 #   -DryRun      listen, but only say what would be done
 #   -LoadOnly    define the functions and stop (used by test_assistant.ps1)
 #
-# Speech is recognized on this computer. Freefall's own questions before a step that sends, deletes or pays always stay.
-param([switch]$ListMics, [int]$Mic = -1, [switch]$DryRun, [switch]$LearnVoice, [switch]$AnyVoice, [switch]$AskFirst, [switch]$LoadOnly)
+# Speech is recognized on this computer. The engine's own questions before a step that sends, deletes or pays always stay.
+param([switch]$ListMics, [int]$Mic = -1, [switch]$DryRun, [switch]$LearnVoice, [switch]$AnyVoice, [switch]$AskFirst, [switch]$NoBrain, [switch]$LoadOnly)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
 . (Join-Path $here 'apps.ps1')
-. (Join-Path $here 'freefall.ps1')
+. (Join-Path $here 'engine.ps1')
 . (Join-Path $here 'media.ps1')
+. (Join-Path $here 'brain.ps1')
 $script:AssistantDryRun = [bool]$DryRun
 
 $YES_SECONDS = 25   # how long a question waits for its yes
 $OLD_SECONDS = 20   # a command older than this is dropped
 
-$script:pending = $null      # the Freefall task that waits for a yes
+$script:pending = $null      # the task that waits for a yes
 $script:resultBox = $null    # the small window with the last result
 $script:ignoreBefore = 0.0   # words spoken before this time are dropped
 $script:queue = $null        # the listener's output lines
-$script:next = $null         # a request that came while Freefall worked, and takes its place
-$script:working = $null      # the task Freefall works on now
+$script:next = $null         # a request that came while the engine worked, and takes its place
+$script:working = $null      # the task the engine works on now
 $script:after = $null        # full screen or lyrics, asked for while Jupiter worked: done when it has finished
 $script:lastTask = $null     # the one before that
 $script:quietFile = $null    # while this file exists the listener prints no "Listening..." lines
@@ -52,8 +54,10 @@ function Get-CommandText($cmd) {
         'folder' { "open folder $($cmd.folder)" }
         'write' { 'write (words not saved)' }
         'edit' { "$($cmd.edit)" -replace '_', ' ' }
-        'freefall' { 'a Jupiter task' }
+        'task' { 'a Jupiter task' }
         'unknown_app' { "open $($cmd.heard)" }
+        'think' { "what was meant: $($cmd.said)" }
+        'show' { "$($cmd.kind) (words not saved)" }
         default { "$($cmd.action)" }
     }
 }
@@ -80,26 +84,46 @@ function Get-AppData {
 function Get-AppEntry([string]$id) { (Get-AppData).apps | Where-Object { $_.id -eq $id } | Select-Object -First 1 }
 
 # The next command from the listener, or $null. Lines that are not valid commands are skipped.
+# Why it did not react to something it heard: never the words, only the reason and how loud it was.
+function Write-Missed($cmd) {
+    $why = switch ([string]$cmd.why) {
+        'voice' { if ($cmd.margin -gt -0.25) { "the voice was not enough like yours ($($cmd.margin))" } else { 'another voice' } }
+        'maybe' { "perhaps your voice ($($cmd.margin)), asked to say it again" }
+        'noise' { 'no clear words' }
+        'name' { 'without the name' }
+        'unclear' { 'not clear enough, asked to say it again' }
+        'soft' { 'too soft' }
+        default { return }
+    }
+    Write-Log "   (heard, not done: $why; $($cmd.seconds) s, $($cmd.level) dB, room $($cmd.room) dB)"
+}
 function Read-Command {
     if ($script:next) { $c = $script:next; $script:next = $null; return $c }
     $line = $null
     while ($script:queue -and $script:queue.TryDequeue([ref]$line)) {
         try { $cmd = $line | ConvertFrom-Json } catch { continue }
+        if ($cmd.action -eq 'missed') { Write-Missed $cmd; continue }
         if ($cmd -and $cmd.PSObject.Properties['action'] -and $cmd.PSObject.Properties['at']) { return $cmd }
     }
     $null
 }
 
-# Every yes and no spoken since the last look, with its time. "Stop" is a no. Freefall.ps1 decides what they answer.
+# Every yes and no spoken since the last look, with its time. "Stop" is a no. Engine.ps1 decides what they answer.
 # A new request ends the run and comes next. The player and the volume do not disturb it. What is typed into the window in
-# front waits: Freefall may be in the middle of something there.
-$INSTEAD = 'open', 'close', 'openwrite', 'folder', 'freefall', 'pick'
+# front waits: the engine may be in the middle of something there.
+$INSTEAD = 'open', 'close', 'openwrite', 'folder', 'task', 'pick'
 function Get-PlainTask([string]$task) { ($task.ToLowerInvariant() -replace "[^\w\u0900-\u097F]+", ' ').Trim() }
 function Get-SpokenAnswers {
     while ($cmd = Read-Command) {
+        if ($cmd.action -eq 'think') {   # there is no time to think in the middle of a task: what the rules made of it counts
+            $first = @($cmd.rules | Where-Object { $_ })[0]
+            if (-not $first) { Write-Note "Jupiter is still working, so I skipped: $($cmd.said). Say it again when it has finished." 'Yellow'; continue }
+            $first | Add-Member at $cmd.at -Force; $first | Add-Member said $cmd.said -Force
+            $cmd = $first
+        }
         if ($cmd.action -in $INSTEAD) {
             if ((Get-Now) - $cmd.at -gt $OLD_SECONDS) { continue }
-            if ($cmd.action -eq 'freefall' -and $script:working -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:working)) {
+            if ($cmd.action -eq 'task' -and $script:working -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:working)) {
                 Write-Note 'Jupiter is already working on that.' 'Cyan'
                 continue
             }
@@ -122,7 +146,9 @@ function Invoke-Player($cmd, [switch]$Busy) {
     $id = [string]$cmd.app
     $entry = if ($id) { Get-AppEntry $id }
     $program = if ($entry) { @($entry.windows | ForEach-Object { [regex]::Escape([IO.Path]::GetFileNameWithoutExtension($_)) }) -join '|' }
-    $r = Invoke-Media -Do $cmd.do -Program $program
+    # The sound of a page is the sound of its browser.
+    $title = if ($entry.launch.in) { (Get-AppEntry $entry.launch.in).title } else { [string]$entry.title }
+    $r = Invoke-Media -Do $cmd.do -Program $program -Title $title
     if ($r.Message) { Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) }
     if (-not $r.Left) { return }
     $open = @(Get-AssistantWindows | Where-Object { (Get-AppEntry $_.AppId).whole -and (-not $id -or $_.AppId -eq $id) })
@@ -130,7 +156,7 @@ function Invoke-Player($cmd, [switch]$Busy) {
     $say = @{ play = 'continue playing'; pause = 'pause it'; next = 'go to the next one'; previous = 'go back to the previous one' }
     $task = if (@($cmd.do).Count -eq 1) { [string]$cmd.task } else { @($r.Left | ForEach-Object { $say[$_] }) -join ' and ' }
     Write-Note 'No player answered, so the AI looks for the button.' 'Cyan'
-    Request-Freefall ([pscustomobject]@{ action = 'freefall'; task = $task; app = $id; query = ''; at = $cmd.at })
+    Request-Engine ([pscustomobject]@{ action = 'task'; task = $task; app = $id; query = ''; at = $cmd.at })
 }
 # Lyrics open in Spotify when it plays, or when it is named. Spotify shows them only for the song that it has now.
 function Open-Lyrics($cmd) {
@@ -157,16 +183,24 @@ function Write-Unknown($cmd) {
 function Start-Video($cmd) {
     $words = [string]$cmd.query
     if ($cmd.app -ne 'youtube' -or $cmd.site -or -not $words) { return $false }
+    if ($cmd.channel) {   # "open X's YouTube page"
+        $o = Open-App -Id 'youtube' -Query $words -New ([string]$cmd.new)
+        if (-not $o.Ok) { Show-Result $o; return $true }
+        Show-Result (Open-Video -Channel -Page)
+        return $true
+    }
     $rest = ([string]$cmd.task).Replace($words, ' ')
     # Words to look up on YouTube always mean playing here ("watch", "open", "put on", Hindi), unless there is more to do. The last two are "aur" and "phir".
     if ($rest -match '(?i)\b(and|aur|then|phir|second|third|full|tell|read|find|search|look|comment|comments|like|subscribe)\b|\u0914\u0930|\u092B\u093F\u0930') { return $false }
     $new = "(?i)('s|\u2019s| ka| ki| ke)?\s+(most )?(recent|latest|newest|new|naya|nayi)( (video|videos|episode|upload|vlog))?\s*$"
     $channel = $words -match $new
     if ($channel) { $words = $words -replace $new, '' }
+    $words = $words.Trim(' ', ',', '.')
     Write-Log "   in YouTube, without the AI: $(if ($channel) { 'newest video of ' })$words"
     if (-not $script:AssistantDryRun) { try { [void](Invoke-Media -Do 'pause' -Program 'brave') } catch { } }
-    $o = Open-App -Id 'youtube' -Query $words
+    $o = Open-App -Id 'youtube' -Query $words -New ([string]$cmd.new)
     if (-not $o.Ok) { Show-Result $o; return $true }
+    Write-Log "   $($o.Message)"
     $r = Open-Video -Number 1 -Channel:$channel
     Show-Result $r
     [bool]$r.Ok
@@ -189,7 +223,7 @@ function Write-Unclear($cmd) {
 # A soft sound, so that the person knows it listens without looking at the window.
 function Start-CallSound { try { [Media.SystemSounds]::Asterisk.Play() } catch { } }
 
-# Drawing means holding the mouse button while moving. Freefall's Windows client cannot do that in background mode.
+# Drawing means holding the mouse button while moving. The engine's Windows client cannot do that in background mode.
 function Test-Drawing([string]$task) {
     $banao = -join [char[]](0x092C, 0x0928, 0x093E, 0x0913)   # "make" in Hindi
     $task -match "(?i)\b(draw|drawing|sketch|doodle|scribble|banao|bana do)\b|$banao"
@@ -202,26 +236,26 @@ function Test-OwnWords([string]$task, $app) {
 
 # Does this task need a yes before it starts? Not for ordinary tasks. What cannot be
 # undone, such as a message to somebody, still gets one: the words may have been misheard.
-function Test-AskFirst([string]$task, $app) {
+function Test-AskFirst([string]$task, $app, [switch]$WordsOnly) {
     $english = 'send|reply|message|e-?mail|mail|post|comment|share|delete|remove|erase|buy|order|purchase|pay|book (?:a|an|the|me|my)|subscribe|unsubscribe|follow|unfollow|submit|sign|upload|transfer|donate|cancel'
     $hinglish = 'bhej\w*|kharid\w*|hata\w*|mita\w*'
     # The same in Hindi letters: send, buy, remove, erase, message, delete, order.
     $hindi = '\u092D\u0947\u091C|\u0916\u0930\u0940\u0926|\u0939\u091F\u093E|\u092E\u093F\u091F\u093E|\u092E\u0948\u0938\u0947\u091C|\u0921\u093F\u0932\u0940\u091F|\u0911\u0930\u094D\u0921\u0930'
-    $AskFirst -or [bool]$app.chat -or $task -match "(?i)\b(?:$english|$hinglish)\b|$hindi"
+    ($AskFirst -and -not $WordsOnly) -or [bool]$app.chat -or $task -match "(?i)\b(?:$english|$hinglish)\b|$hindi"
 }
 
-function Request-Freefall($cmd) {
+function Request-Engine($cmd) {
     # "Play X" without a place means Spotify, but not while the person is on a YouTube page.
     if ($cmd.app -eq 'spotify' -and $cmd.query -and $cmd.task -notmatch '(?i)spotify|\b(songs?|music|gaana|gana|album|playlist)\b|\u0938\u094D\u092A\u0949' -and (Get-FrontApp) -eq 'youtube') {
-        $cmd = [pscustomobject]@{ action = 'freefall'; task = [string]$cmd.task; app = 'youtube'; query = [string]$cmd.query; site = ''; at = $cmd.at }
+        $cmd = [pscustomobject]@{ action = 'task'; task = [string]$cmd.task; app = 'youtube'; query = [string]$cmd.query; site = ''; at = $cmd.at }
     }
     if (Start-Quick $cmd) { return }
     if (Start-Video $cmd) { return }
-    $ready = Test-FreefallReady
+    $ready = Test-EngineReady
     if (-not $ready.Ready) { Write-Note "Jupiter cannot run: $($ready.Why)" 'Yellow'; return }
     $id = [string]$cmd.app
     if (-not $id) {
-        # No app was named: use the one in front, or the last one the assistant opened that Freefall may see.
+        # No app was named: use the one in front, or the last one the assistant opened that the engine may see.
         $id = [string](Get-FrontApp)
         if (-not $id -or -not (Get-AppEntry $id).ai) {
             $open = @(Get-AssistantWindows | Where-Object { (Get-AppEntry $_.AppId).ai })
@@ -231,7 +265,7 @@ function Request-Freefall($cmd) {
     if ($id -and (Get-AppEntry $id).aiIn) { $id = [string](Get-AppEntry $id).aiIn }   # WhatsApp shows other programs nothing, WhatsApp Web does
     # Say no before asking anything, for example when the request names a blocked app.
     $any = @((Get-AppData).apps | Where-Object { $_.ai })[0].id
-    $refusal = Get-FreefallRefusal ([string]$cmd.task) $(if ($id) { $id } else { $any }) (Get-AppData)
+    $refusal = Get-EngineRefusal ([string]$cmd.task) $(if ($id) { $id } else { $any }) (Get-AppData)
     if ($refusal) { Write-Note $refusal 'Yellow'; return }
     if (-not $id) { Write-Log "   no app for: $(if (Test-OwnWords ([string]$cmd.task) $null) { '(words not saved)' } else { $cmd.task })"; Write-Note 'Say which app, for example: "Jupiter, work out 12 times 7 in calculator".' 'Yellow'; return }
     # Nothing is ever opened only to close something in it.
@@ -245,9 +279,9 @@ function Request-Freefall($cmd) {
         Write-Note 'Jupiter cannot draw in Paint: here it can click and type, but not hold the mouse button and move it.' 'Yellow'
         return
     }
-    if (Test-FreefallOtherWindows $id) {
+    if (Test-EngineOtherWindows $id) {
         $why = "You have another $($app.title) window open, and Jupiter could show it to Gemini."
-        $free = if ($app.launch.kind -eq 'browser') { (Get-AppData).apps | Where-Object { $_.ai -and $_.launch.kind -eq 'browser' -and $_.id -ne $id -and -not (Test-FreefallOtherWindows $_.id) } | Select-Object -First 1 }
+        $free = if ($app.launch.kind -eq 'browser') { (Get-AppData).apps | Where-Object { $_.ai -and $_.launch.kind -eq 'browser' -and $_.id -ne $id -and -not (Test-EngineOtherWindows $_.id) } | Select-Object -First 1 }
         if ($free) { Write-Note "$why Close it first, or ask for the same thing in $($free.title)." 'Yellow' }
         elseif ($app.closeAny) { Write-Note "$why Say `"Jupiter, close $($app.title)`" first." 'Yellow' }
         else { Write-Note "$why Close it first." 'Yellow' }
@@ -260,7 +294,7 @@ function Request-Freefall($cmd) {
         Write-Host "`n  Jupiter does this in $($app.title):" -ForegroundColor Cyan
         Write-Host "    $($cmd.task)" -ForegroundColor White
         Write-Host "  Pictures of $seen go to Google Gemini.`n" -ForegroundColor Cyan
-        $script:pending = [pscustomobject]@{ Task = [string]$cmd.task; App = $id; Title = $app.title; Query = [string]$cmd.query; Site = [string]$cmd.site; Box = $null; AskedAt = Get-Now }
+        $script:pending = [pscustomobject]@{ Task = [string]$cmd.task; App = $id; Title = $app.title; Query = [string]$cmd.query; Site = [string]$cmd.site; New = [string]$cmd.new; Box = $null; AskedAt = Get-Now }
         Start-Pending
         return
     }
@@ -268,13 +302,13 @@ function Request-Freefall($cmd) {
     Write-Host "`n  Jupiter wants to do this in $($app.title):" -ForegroundColor Cyan
     Write-Host "    $($cmd.task)" -ForegroundColor White
     Write-Host "  Pictures of $seen go to Google Gemini. Say `"yes do it`" or `"no`", or click in the small window.`n" -ForegroundColor Cyan
-    $script:pending = [pscustomobject]@{ Task = [string]$cmd.task; App = $id; Title = $app.title; Query = [string]$cmd.query; Site = [string]$cmd.site; Box = $box; AskedAt = Get-Now }
+    $script:pending = [pscustomobject]@{ Task = [string]$cmd.task; App = $id; Title = $app.title; Query = [string]$cmd.query; Site = [string]$cmd.site; New = [string]$cmd.new; Box = $box; AskedAt = Get-Now }
 }
 
 # The small window in the corner. It is only a help, so the assistant also works without it.
 function Show-Box([string]$title, [string]$text, [int]$seconds, [switch]$Question) {
     if ($script:AssistantDryRun) { return }
-    try { Show-FreefallNote $title $text $seconds -Question:$Question } catch { }
+    try { Show-EngineNote $title $text $seconds -Question:$Question } catch { }
 }
 function Clear-Pending {
     if ($script:pending -and $script:pending.Box) { $script:pending.Box.Dispose() }
@@ -291,12 +325,12 @@ function Test-Click {
 function Start-Pending {
     $p = $script:pending
     Clear-Pending
-    if ($script:resultBox) { $script:resultBox.Dispose(); $script:resultBox = $null }   # it could cover what Freefall has to click
+    if ($script:resultBox) { $script:resultBox.Dispose(); $script:resultBox = $null }   # it could cover what the engine has to click
     if ((Get-AppEntry $p.App).whole) {
-        # The new video comes in a tab of its own, so the old one must not go on behind it.
+        # A new video must not start while the old one still plays.
         if (($p.Query -and (Get-AppEntry $p.App).launch.tab -or $p.Site) -and -not $script:AssistantDryRun) { try { [void](Invoke-Media -Do 'pause' -Program 'brave') } catch { } }
         # The window that is open will do, unless there is something to look for: then its results open.
-        $opened = @(Open-App -Id $p.App -Query $p.Query -Site $p.Site -Reuse)
+        $opened = @(Open-App -Id $p.App -Query $p.Query -Site $p.Site -New $p.New -Reuse)
         Show-Result $opened
         if (-not $opened -or -not $opened[-1].Ok) { return }
     }
@@ -308,7 +342,7 @@ function Start-Pending {
     if ($script:quietFile) { Set-Content -LiteralPath $script:quietFile '' }
     $script:working = $p.Task
     try {
-        $result = Invoke-Freefall -Task $p.Task -App $p.App -Heard { Get-SpokenAnswers }
+        $result = Invoke-Engine -Task $p.Task -App $p.App -Heard { Get-SpokenAnswers }
         Show-Result $result
         if ($script:next) { $script:after = $null; return }   # the new request says how it goes on
         if (-not $script:AssistantDryRun) { Start-CallSound }
@@ -323,20 +357,70 @@ function Start-Pending {
     }
 }
 
+# A text for the person from the brain: an answer, a question, or that something is not possible.
+function Show-Words($cmd) {
+    $color = if ($cmd.kind -in 'answer', 'song', 'time') { 'Green' } else { 'Yellow' }
+    Write-Note $cmd.text $color "($($cmd.kind); words not saved)"
+    if ($cmd.kind -eq 'ask') { $script:brainAsked = [pscustomobject]@{ Question = [string]$cmd.text; At = Get-Now }; Start-CallSound }
+    if ($script:resultBox) { $script:resultBox.Dispose() }
+    $script:resultBox = Show-Box 'Jupiter' $cmd.text $(if ($cmd.kind -in 'answer', 'ask') { 15 } else { 8 })
+}
+
+# The fixed rules were not sure. The brain says what was meant; without an answer the rules decide.
+function Step-Think($cmd) {
+    $at = [double]$cmd.at
+    $said = [string]$cmd.said
+    $rules = @($cmd.rules | Where-Object { $_ })
+    foreach ($r in $rules) { $r | Add-Member at $at -Force; $r | Add-Member said $said -Force }
+    $steps = @()
+    $script:brainWhy = ''
+    Write-Log "what was meant: $said"
+    # One word alone is only asked about when it can be the answer to its question.
+    $asked = $script:brainAsked -and (Get-Now) - $script:brainAsked.At -le 60
+    if (-not $asked) { $script:brainAsked = $null }
+    $old = (Get-Now) - $at -gt $OLD_SECONDS -or $at -le $script:ignoreBefore
+    # What the engine would refuse, and what needs a yes, is decided here on the person's own words.
+    $any = @((Get-AppData).apps | Where-Object { $_.ai })[0].id
+    if (($asked -or $said.Trim() -match '\s') -and -not $NoBrain -and -not $script:AssistantDryRun -and -not $old -and -not $script:pending -and -not (Get-EngineRefusal $said $any (Get-AppData)) -and -not (Test-AskFirst $said $null -WordsOnly) -and (Test-Brain)) {
+        Write-Host '  Thinking...' -ForegroundColor DarkGray
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $chosen = @(Get-BrainSteps $said)
+        $steps = @(ConvertTo-BrainCommands $chosen $said $rules $at)
+        Write-Log "   the brain, $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s: $(if ($steps) { @($chosen | ForEach-Object { "$($_.do) $($_.app)".Trim() }) -join ', ' } elseif ($script:brainWhy) { $script:brainWhy } else { 'nothing usable' })"
+    }
+    $script:brainAsked = $null
+    if ($steps) { Add-BrainPast "they said: $said" }
+    elseif ($rules) { $steps = $rules }
+    else { Write-Note $(if ($script:brainWhy -match 'no answer|no connection|limit') { "I could not reach Google in time ($($script:brainWhy)). Is the internet slow? Please say it again." } else { 'I do not know that command. Please say it another way.' }) 'Yellow'; return }
+    foreach ($s in $steps) {
+        $script:lastTask = $null
+        if ((Step-Assistant $s) -contains 'quit') { return 'quit' }
+        if ($script:next -or $script:pending) { return }
+    }
+}
+
 # Carries out one command. Returns 'quit' when the assistant should end.
 function Step-Assistant($cmd) {
+    if ($cmd.action -eq 'think') { return Step-Think $cmd }
+    # The answer to a question of the brain can look like a command: "Spotify".
+    if ($script:brainAsked -and $cmd.said -and -not $cmd.brain) {
+        if ((Get-Now) - $script:brainAsked.At -gt 60 -or $cmd.action -in 'media', 'screen', 'pick') { $script:brainAsked = $null }
+        else { return Step-Think ([pscustomobject]@{ action = 'think'; said = $cmd.said; rules = @($cmd); at = $cmd.at }) }
+    }
     $at = [double]$cmd.at
     # A yes or no without the name answers a question. When there is none, it was ordinary talk.
     if ($cmd.named -eq $false -and -not $script:pending) { return }
     Write-Log "$(Get-CommandText $cmd)"
     # A new request from the last moment of a run still counts, but not the same one again.
-    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics') -and -not ($cmd.action -eq 'freefall' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
+    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics') -and -not ($cmd.action -eq 'task' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
     if ($at -le $script:ignoreBefore -and -not $new) {
         if ($cmd.action -notin 'yes', 'no') { Write-Note "That was said while Jupiter was still working, so I skipped: $(Get-CommandText $cmd). Please say it again." 'Yellow' }
         return
     }
     if ((Get-Now) - $at -gt $OLD_SECONDS) { Write-Note 'That was said a while ago, so it was skipped.'; return }
 
+    if ($cmd.brain) { if ($cmd.past) { Add-BrainPast $cmd.past } } elseif ($cmd.said) { Add-BrainPast "they said: $($cmd.said)" }   # only their own words, never what was added on this laptop
+    if ($cmd.action -eq 'show') { Show-Words $cmd; return }
     if ($cmd.action -eq 'called') { Start-CallSound; Write-Note 'Yes? Go on.' 'Cyan'; return }
 
     if ($cmd.action -eq 'media') { Invoke-Player $cmd; return }
@@ -359,7 +443,7 @@ function Step-Assistant($cmd) {
     }
 
     switch ([string]$cmd.action) {
-        'open' { Show-Result (Open-App -Id $cmd.app -Query ([string]$cmd.query) -Site ([string]$cmd.site)) }
+        'open' { Show-Result (Open-App -Id $cmd.app -Query ([string]$cmd.query) -Site ([string]$cmd.site) -New ([string]$cmd.new)) }
         'close' {
             $id = [string]$cmd.app
             if ($id -eq 'front') {   # "close it": the app in front, if it is one that I may use. In Brave only the tab.
@@ -371,14 +455,14 @@ function Step-Assistant($cmd) {
         }
         'openwrite' {
             # Type only into the window that was just opened, never into whatever else is there.
-            $new = if ($cmd.app -eq 'notepad') { @(Open-NoteFile) } else { @(Open-App -Id $cmd.app) }
+            $new = if ($cmd.app -eq 'notepad') { @(Open-NoteFile) } else { @(Open-App -Id $cmd.app -New $(if ($cmd.app -eq 'brave') { 'tab' } else { '' })) }   # never into the page that is open
             Show-Result $new
             if ($new -and $new[-1].Ok) { Show-Result (Send-Words -Text "$($cmd.text) ") }
         }
         'folder' { Show-Result (Open-Folder -Name $cmd.folder) }
         'write' { Show-Result (Send-Words -Text "$($cmd.text) ") }
         'edit' { Show-Result (Send-Edit -Name $cmd.edit) }
-        'freefall' { Request-Freefall $cmd }
+        'task' { Request-Engine $cmd }
         'pick' {
             $front = [string](Get-FrontApp)
             if ($front -ne 'spotify') {   # also when another window is in front, such as this one: Open-Video finds the YouTube page
@@ -386,7 +470,7 @@ function Step-Assistant($cmd) {
                 Show-Result $r
                 if ($r.Ok -or -not $front) { return }
             }
-            Request-Freefall ([pscustomobject]@{ action = 'freefall'; task = [string]$cmd.task; app = ''; query = ''; at = $cmd.at })
+            Request-Engine ([pscustomobject]@{ action = 'task'; task = [string]$cmd.task; app = ''; query = ''; at = $cmd.at })
         }
         'unknown_app' { Write-Unknown $cmd }
         'yes' { Write-Note 'There is nothing to say yes to right now.' }
@@ -462,10 +546,12 @@ if ($LearnVoice) { $arguments += ' --learn' } elseif ($AnyVoice) { $arguments +=
 if (-not $DryRun -and -not $ListMics) {
     $script:logFile = Join-Path $env:LOCALAPPDATA 'VoiceAssistant\log.txt'
     [void](New-Item -ItemType Directory -Force (Split-Path $script:logFile))
-    if ((Test-Path $script:logFile) -and (Get-Item $script:logFile).Length -gt 200KB) { Set-Content $script:logFile (Get-Content $script:logFile -Tail 500 -Encoding UTF8) -Encoding UTF8 }
+    if ((Test-Path $script:logFile) -and (Get-Item $script:logFile).Length -gt 200KB) { Set-Content $script:logFile (Get-Content $script:logFile -Tail 1500 -Encoding UTF8) -Encoding UTF8 }
     Write-Log '---- started ----'
 }
 $script:quietFile = Join-Path $env:TEMP "voice-assistant-quiet-$PID"
 Remove-Item -LiteralPath $script:quietFile -ErrorAction SilentlyContinue
+if (-not $NoBrain -and (Test-Brain)) { $arguments += ' --think' }
+if ($script:logFile) { $arguments += ' --why' }
 $arguments += " --quiet-file `"$($script:quietFile)`""
 Start-Assistant $arguments

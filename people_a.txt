@@ -29,7 +29,7 @@ close:spotify :: close Spotify | Spotify band karo | quit Spotify | close 45 | c
 close:hotstar :: close Hotstar | Hotstar band karo | close the Hotstar tab | close Hotstar on Brave
 close:netflix :: close Netflix | Netflix band karo | close Netflix in Brave
 close:brave :: close Brave | close the browser | close browser | Brave band karo | close all of Brave | close the Brave window | browser band karo
-open:brave :: open Brave | open the browser | open browser | browser kholo | open my browser | open a new Brave window | open Brave screen | bring up Brave | show me Brave | go to Brave | switch to Brave | Brave pe jao | launch the browser | start Brave browser
+open:brave :: open Brave | open the browser | open browser | browser kholo | open my browser | open Brave screen | bring up Brave | show me Brave | go to Brave | switch to Brave | Brave pe jao | launch the browser | start Brave browser
 open:youtube :: open YouTube | go to YouTube | YouTube kholo | open YouTube in Brave | YouTube pe jao | take me to YouTube | show me YouTube | switch to YouTube | open YouTube on Brave | bring up YouTube | start YouTube | YouTube open karo | Brave mein YouTube kholo | open youtube.com | go to youtube.com | YouTube khol do | launch YouTube please | visit YouTube
 open:spotify :: open Spotify | go to Spotify | Spotify kholo | switch to Spotify | show me Spotify | bring up Spotify | Spotify pe jao | Spotify open kar do | open 45 | open the Spotify app
 open:whatsapp :: open WhatsApp | WhatsApp kholo | go to WhatsApp | open my WhatsApp | switch to WhatsApp | show my WhatsApp | open the WhatsApp app | WhatsApp pe jao

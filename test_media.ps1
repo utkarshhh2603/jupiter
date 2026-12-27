@@ -27,6 +27,18 @@ Check 'never below 0' (Order 'volume -100') '|The volume is 0.|'
 Check 'sound off' "$(Order 'mute') $($script:sound.Mute)" '|The sound of the laptop is off.| True'
 Check 'louder turns the sound on again' "$(Order 'volume +20') $($script:sound.Mute)" '|The volume is 20.| False'
 Check 'quieter does not' "$(Order 'mute','volume -10')" '|The sound of the laptop is off. The volume is 10, and the sound is off.|'
+$script:apps = @([pscustomobject]@{ Level = 60; Mute = $false }); function Get-AppSound($Program) { if ($Program -eq 'Spotify') { $script:apps } }
+function OrderApp($what, $program) { $before = "$($script:sound.Level) $($script:sound.Mute)"; $r = Invoke-Media -Do $what -Program $program -Title $program; "$($r.Message -replace '\. .*', '.') app $($script:apps[0].Level) $($script:apps[0].Mute), laptop $(if ($before -eq "$($script:sound.Level) $($script:sound.Mute)") { 'as before' } else { 'CHANGED' })" }
+Check 'mute one app' (OrderApp 'mute' 'Spotify') 'The sound of Spotify is off. app 60 True, laptop as before'
+Check 'and on again' (OrderApp 'unmute' 'Spotify') 'The sound of Spotify is on. app 60 False, laptop as before'
+Check 'mute one app again' (OrderApp 'mute' 'Spotify') 'The sound of Spotify is off. app 60 True, laptop as before'
+Check 'a plain unmute turns it on too' "$(Order 'unmute') $($script:apps[0].Mute) $($script:appsOff.Count)" '|The sound of the laptop is on, volume 10.| False 0'
+$script:apps[0].Level = 100; Check 'an app at its loudest says how to go on' "$((Invoke-Media -Do 'volume +10' -Program 'Spotify' -Title 'Spotify').Message)" 'Spotify is at its loudest already. To make the whole laptop louder, say "Jupiter, volume up".'
+$script:apps[0].Level = 60
+Check 'one app at 0' (OrderApp 'volume 0' 'Spotify') 'The volume of Spotify is 0. app 0 False, laptop as before'
+Check 'unmute after 0 is heard' (OrderApp 'unmute' 'Spotify') 'The sound of Spotify is on. app 100 False, laptop as before'
+Check 'one app quieter' (OrderApp 'volume -10' 'Spotify') 'The volume of Spotify is 90. app 90 False, laptop as before'
+Check 'an app without sound: never the laptop instead' (OrderApp 'mute' 'brave') 'brave makes no sound now, so I changed nothing. app 90 False, laptop as before'
 Check 'sound on' "$(Order 'unmute') $($script:sound.Mute)" '|The sound of the laptop is on, volume 10.| False'
 $two = (P 'Brave' $false), (P 'SpotifyAB.SpotifyMusic!Spotify' $true)
 Check 'pause goes to the one that plays' (Order 'pause' '' $two) 'SpotifyAB.SpotifyMusic!Spotify pause|Paused.|'
@@ -36,9 +48,9 @@ Check 'continue in Brave' (Order 'play' 'brave' $two) 'Brave play|It plays again
 Check 'next goes to the one that plays' (Order 'next' '' $two) 'SpotifyAB.SpotifyMusic!Spotify next|Next one.|'
 Check 'continue uses the last player' (Order 'play' '' @((P 'Brave' $false), (P 'Spotify' $false))) 'Brave play|It plays again.|'
 Check 'two orders' (Order 'play','volume +10' '' @(P 'Brave' $false)) 'Brave play|It plays again. The volume is 20.|'
-Check 'no player: left for the AI' (Order 'pause','volume 40' 'spotify' @(P 'Brave' $true)) '|The volume is 40.|pause'
+Check 'no player: left for the AI' (Order 'pause','volume 40' 'spotify' @(P 'Brave' $true)) '|The volume of That app is 40.|pause'
 $script:deaf = $true; Check 'a player that does not obey: left too' (Order 'next' '' $two) 'SpotifyAB.SpotifyMusic!Spotify next||next'
-$script:AssistantDryRun = $true; Check 'a dry run changes nothing' "$(Order 'volume 5') $($script:sound.Level)" '|Would do: volume 5.| 40'
+$script:AssistantDryRun = $true; Check 'a dry run changes nothing' "$(Order 'volume 5') $($script:sound.Level)" '|Would do: volume 5.| 20'
 foreach ($c in @(@('red', 'Red', 'Seedhe Maut', $true), @('read by Seedhe Maut', 'Red', 'Seedhe Maut', $true), @('believer', 'Believer', 'Imagine Dragons', $true), @('kesariya', 'Kesariya (From "Brahmastra")', 'Arijit Singh', $true),
         @('namastute', 'Namastute - Live', 'Seedhe Maut', $true), @('seedhe maut', 'Red', 'Seedhe Maut', $true), @('song by seedhe maut', 'Red', 'Seedhe Maut', $true), @('believer', 'Red', 'Seedhe Maut', $false), @('thunder', 'Believer', 'Imagine Dragons', $false), @('', 'Red', 'x', $false),
         @('step by step by whitney houston', 'Step', 'Vampire Weekend', $false), @('steps by abba', 'Step By Me', 'Someone', $false), @('perfect day', 'Perfect', 'Ed Sheeran', $false), @('perfect ed sheeran', 'Perfect', 'Ed Sheeran', $true), @('perfect by ed shearan', 'Perfect', 'Ed Sheeran', $true), @('the song perfect', 'Perfect', 'Ed Sheeran', $true), @('hello', 'Yellow', 'Coldplay', $false))) {

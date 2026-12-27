@@ -1,4 +1,4 @@
-# Stores your Gemini key for Freefall. You type or paste it; it is not shown and not printed.
+# Stores your Gemini key for Jupiter. You type or paste it; it is not shown and not printed.
 #   powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1            store or replace the key
 #   powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1 -Remove    delete it from this computer
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -36,7 +36,7 @@ if ($PSCmdlet.ShouldProcess($where, 'Store the key')) {
     [Environment]::SetEnvironmentVariable($name, $key, 'User')
     Write-Host "The key is stored in $where." -ForegroundColor Green
     Write-Host 'Windows keeps it there as plain text: programs you run under your account can read it.'
-    Write-Host 'The voice assistant finds it right away. Other programs see it after they are restarted.'
+    Write-Host 'Jupiter finds it right away. Other programs see it after they are restarted.'
     Write-Host 'To remove it: run this file again with -Remove.'
 }
 $key = $null

@@ -323,6 +323,44 @@ try {
     Check 'Jupiter may see it' ((Get-AssistantWindows | Where-Object AppId -eq 'brave').Handle) 30
     $desk.Front = 4; Check 'your own Chrome is still not allowed' (Test-FrontAllowed) False
     Check 'a YouTube tab in your own window is used when nothing is to be searched' "$((Open-App -Id 'youtube' -Reuse).Message) $($desk.Front) $($started.Count)" 'YouTube is open. 31 0'
+    # The browser of these tests: Ctrl+T makes an empty tab, and Enter opens the address that was typed after Ctrl+L.
+    function Test-VaFullScreen([long]$Handle) { [bool]$desk.Full }
+    function Wait-VaFull([long]$Handle, [bool]$Want) { [bool]$desk.Full -eq $Want }
+    function Get-VaElements([long]$Handle, [string]$Kind) { @($desk.Tabs["$Handle"] | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Name = $_; Handle = $Handle } }) }
+    function Invoke-VaElement($Item) { $desk.Windows["$($Item.Handle)"].Title = "$($Item.Name) - Brave"; $true }
+    function Test-Went { "$(($desk.Windows["$($desk.Front)"].Text -split "`n")[-2]) $($desk.Front) $($pressed -join ',') $($started.Count)" }
+    $desk.Tabs = @{}; $desk.Full = $false; $desk.Goes = $true; $script:vaPageSeconds = 0.5
+    $browse = { $w = $desk.Windows["$($desk.Front)"]
+        if ($pressed[-1] -eq '27') { $desk.Full = $false }
+        if ($pressed[-1] -eq 'Ctrl+84') { $w.Title = 'New Tab - Brave' }
+        if ($pressed[-1] -eq '13' -and $desk.Goes -and $w.Text -match '(youtube|google)\.com/\w+\?\w+=(.*)\n$') { $w.Title = "$([uri]::UnescapeDataString($Matches[2])) - $(if ($Matches[1] -eq 'google') { 'Google Search' } else { 'YouTube' }) - Brave" } }
+    $go = { param($id, $words, $front, $new) $desk.Windows['30'].Text = $desk.Windows['31'].Text = ''; $desk.Front = $front; $pressed.Clear(); $r = Open-App -Id $id -Query $words -New $new; "$($r.Message) $(Test-Went)" }
+    $desk.OnKey = $browse; $titles = "$($desk.Windows['30'].Title)|$($desk.Windows['31'].Title)"; $yt = 'https://www.youtube.com/results?search_query='
+    Check 'another video: in the YouTube tab that is open' (& $go 'youtube' 'dogs' 31) "YouTube is open with the results, in the same tab. ${yt}dogs 31 Ctrl+76,46,13 0"
+    Check 'also when another window is in front, and that one stays' "$(& $go 'youtube' 'birds' 4) $($desk.Windows['30'].Title)" "YouTube is open with the results, in the same tab. ${yt}birds 31 Ctrl+76,46,13 0 Some news - Brave"
+    $desk.Full = $true; Check 'a video in full screen leaves it first' (& $go 'youtube' 'fish' 31) "YouTube is open with the results, in the same tab. ${yt}fish 31 27,Ctrl+76,46,13 0"
+    $desk.Windows['31'].Title = 'cats - YouTube - Brave'; Check 'the same search again is fine' (& $go 'youtube' 'Cats' 31) "YouTube is open with the results, in the same tab. ${yt}Cats 31 Ctrl+76,46,13 0"
+    $desk.Goes = $false; Check 'a page that does not come is said plainly' (& $go 'youtube' 'dogs' 31) "YouTube did not open the new page. Is the internet working? ${yt}dogs 31 Ctrl+76,46,13 0"
+    $desk.Goes = $true; Check 'a new tab when it was asked for' (& $go 'youtube' 'dogs' 31 'tab') "YouTube is open with the results, in a new tab. ${yt}dogs 31 Ctrl+84,Ctrl+76,46,13 0"
+    $desk.Windows['31'].Title = 'My form - Brave'; $desk.Tabs['31'] = 'My form', 'Old - YouTube'
+    Check 'a YouTube tab behind another page is used' (& $go 'youtube' 'dogs' 31) "YouTube is open with the results, in the same tab. ${yt}dogs 31 Ctrl+76,46,13 0"
+    $desk.Windows['31'].Title = 'My form - Brave'; $desk.Tabs['31'] = 'My form'
+    Check 'without one a page of yours is not replaced: one new tab' (& $go 'youtube' 'dogs' 31) "YouTube is open with the results, in a new tab. ${yt}dogs 31 Ctrl+84,Ctrl+76,46,13 0"
+    $desk.Windows['31'].Title = 'New Tab - Brave'; $desk.Tabs.Clear(); $desk.Windows['30'].Text = ''
+    Check 'an empty tab is used' (& $go 'youtube' 'dogs' 31) "YouTube is open with the results, in the same tab. ${yt}dogs 31 Ctrl+76,46,13 0"
+    $desk.Windows['31'].Title = 'My form - Brave'
+    Check 'a search in Brave stays in the tab in front' (& $go 'brave' 'old phones' 31) 'Brave is open with the results, in the same tab. https://www.google.com/search?q=old%20phones 31 Ctrl+76,46,13 0'
+    $desk.Windows['31'].Title = 'My form - Brave'
+    Check 'unless a new one was asked for' (& $go 'brave' 'old phones' 31 'tab') 'Brave is open with the results, in a new tab. https://www.google.com/search?q=old%20phones 31 Ctrl+84,Ctrl+76,46,13 0'
+    foreach ($t in 'Cats - YouTube - Brave', 'WhatsApp - Brave') { $desk.Windows['31'].Title = $t; Check "nor over a video or a chat: $t" (& $go 'brave' 'old phones' 31) 'Brave is open with the results, in a new tab. https://www.google.com/search?q=old%20phones 31 Ctrl+84,Ctrl+76,46,13 0' }
+    $desk.Windows['31'].Title = 'My form - Brave'
+    Check 'and the next search takes the same tab' (& $go 'brave' 'new phones' 31) 'Brave is open with the results, in the same tab. https://www.google.com/search?q=new%20phones 31 Ctrl+76,46,13 0'
+    $desk.Front = 31; $pressed.Clear(); Check 'open Brave brings the open window back' "$((Open-App -Id 'brave').Message) $($desk.Front) $($pressed.Count) $($started.Count)" 'Brave is open. 31 0 0'
+    Check 'open a new tab' "$((Open-App -Id 'brave' -New 'tab').Message) $($pressed -join ',') $($started.Count)" 'Brave is open with a new tab. Ctrl+84 0'
+    $desk.OnKey = $null; $desk.Windows['30'].Title, $desk.Windows['31'].Title = $titles -split '\|'; $desk.Windows['30'].Text = $desk.Windows['31'].Text = ''; $desk.Front = 31; [void](Open-App -Id 'youtube')
+
+    # When the address bar cannot be reached, Brave itself is asked, as before.
+    $desk.Focus = 'Document'
     $script:onStart = { $desk.Windows['30'].Title = 'www.youtube.com/results?search_query=lo-fi - Brave'; $desk.Front = 30 }
     Check 'a search opens a tab in your own Brave window' "$((Open-App -Id 'youtube' -Query 'lo-fi & more').Message) $($desk.Front) $($desk.Windows.Count - $script:had)" 'YouTube is open with the results. 30 0'
     Check 'with the words in the link' "$($started[0])" "$((Get-VaLaunch (Get-VaApp 'youtube')).Exe) https://www.youtube.com/results?search_query=lo-fi%20%26%20more"
@@ -341,7 +379,7 @@ try {
     Check 'nor when it cannot come to the front' "$((Close-App -Id 'youtube').Ok) $($pressed.Count)" 'False 0'
     $desk.Stuck = $false; $desk.OnKey = $null; Set-Item function:Wait-VaFront $script:realWait
     $script:onStart = { New-Window 34 'brave.exe' 'New Tab - Brave' 'Chrome_WidgetWin_1'; $desk.Front = 34 }
-    Check 'open Brave opens a window with your profile' "$((Open-App -Id 'brave').Message) $($started[-1] -match 'brave.exe --new-window$')" 'Brave is open. True'
+    Check 'a new window of Brave has your profile' "$((Open-App -Id 'brave' -New 'window').Message) $($started[-1] -match 'brave.exe --new-window$')" 'Brave is open. True'
     Check 'close Brave closes the one on top and no other' "$((Close-App -Id 'brave').Message) $($closed[-1]) $([bool]$desk.Windows['30']) $([bool]$desk.Windows['31'])" 'Brave is closed. 34 True True'
     $desk.Windows.Remove('30'); $desk.Windows.Remove('31'); Check 'no Brave window is said plainly' (Close-App -Id 'brave').Message 'Brave is not open.'
 

@@ -1,12 +1,12 @@
 JUPITER - WHAT TO SAY
 
-START     Double-click "Start voice assistant.cmd". Wait for READY, then speak normally.
-          It finds the laptop's own microphone. For another one, see the note inside the .cmd file.
+START     Double-click "Start Jupiter.cmd". Wait for READY, then speak normally.
+          It finds the laptop's own microphone. For another one, see the note inside "Start Jupiter.cmd".
 ITS NAME  It is called "Jupiter". Say the name first, every time:  "Jupiter, open Brave"
           Or say only "Jupiter", wait for the sound, and then say what you want.
           Without the name it does nothing. Only your "yes do it" or "no" after its own question needs no name.
 VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
-          Other people, and sound that is clearly quieter than you, are ignored.
+          Other people are ignored. In a quiet room it hears you when you speak softly too. When music plays, speak clearly louder than the music.
           To do this again (it often misses you, you have a cold, a new seat): double-click "Teach it my voice.cmd".
           It is not a lock: a recording of you, or somebody who sounds a lot like you, can get through.
           Very short words, and people talking at the same time as you, are harder. Then say it again, a bit louder.
@@ -19,12 +19,23 @@ HOW TO TALK  Use your own words, in English, Hindi or both: "can you please turn
           Two or three things at once are fine: "close Spotify and open YouTube", "play the second video and go full screen".
           "Don't close Spotify" does nothing.
 
+SMART     When its fixed rules are not sure what you mean, it asks Google Gemini. That takes 1 to 3 seconds with good internet, 7 at most. So you can also say:
+          "play something else by them"          "search the same on Spotify"      "close both"
+          "who sings this"                       "play this song on YouTube"       "kuch accha sa gaana laga do"
+          "what is the capital of Japan"         "and what about France"           "I am bored"
+          The answer is shown in a small window. If Jupiter asks you something, answer with its name: "Jupiter, Spotify".
+          It remembers your last few requests for 15 minutes, and forgets them when you close it.
+          It cannot do: Wi-Fi, timers, alarms, sleep, shut down. It can be wrong, so check facts that matter.
+          WHAT GOES TO GOOGLE: only that sentence and your last few requests, as text. Not your voice, not what is on the screen.
+          Messages, words to write, passwords, and requests to send, delete or pay are not sent for this.
+          TO TURN IT OFF: add  -NoBrain  at the end of the powershell line in "Start Jupiter.cmd".
+
 Say "Jupiter" before each of these:
 
 OPEN      "open Chrome"                          "Chrome kholo"
           "open my downloads folder"             "downloads folder kholo"
 CLOSE     "close calculator"                     "calculator band karo"
-          Only windows the assistant opened. Exceptions: every window of Calculator, Spotify and WhatsApp is
+          Only windows Jupiter opened. Exceptions: every window of Calculator, Spotify and WhatsApp is
           closed, and "close Brave" closes the Brave window on top, with all its tabs. "Close YouTube" and
           "close WhatsApp on Brave" close only that tab, also when it is behind another one. "Close this tab" closes the one in front.
           "Close it" or "close this window" closes the app in front. In Brave that is only the tab.
@@ -46,6 +57,14 @@ SEARCH    "search for lofi beats on YouTube"     "YouTube pe lofi beats search k
           "search for cheap phones"              "cheap phones search karo"      (opens the results in Brave)
           This only opens the results. It is quick, needs no yes, and nothing goes to the AI.
 
+TABS      Another video or search opens in the tab that is already there. A search in Brave (Google) takes the tab in front,
+          but never one with a YouTube video or WhatsApp. To go back to the page that was there: "go back" or Alt and the left arrow.
+          For a second tab say so: "play Believer on YouTube in a new tab", "naye tab mein YouTube kholo", "open a new tab"
+          "open Brave" brings back the window that is open. For another one: "open Brave in a new window"
+
+SOUND     "mute Spotify", "Spotify volume 30"   (only that app; the laptop's own volume stays)
+          "mute", "volume 30"                     (the whole laptop)
+
 YOUTUBE   "play Believer on YouTube"             "YouTube pe Believer chalao"   (plays the first result, without the AI)
           "play Tanmay Bhatt's recent video on YouTube"                          (the newest one of the channel)
           "play the last video I was watching"   (the first one in your YouTube history)
@@ -63,7 +82,7 @@ FULLSCREEN  "full screen"                        "full screen karo"
 PLAYER    "pause", "resume", "next song"         "gaana band karo", "agla gaana"
           "pause Spotify", "continue the match"
 VOLUME    "volume up", "volume 50", "mute", "make it 10%"       "volume kam karo", "awaaz badhao"
-          These work at once, without the AI, also while the AI works. Mute and volume are for the whole laptop.
+          These work at once, without the AI, also while the AI works. For one app only, say its name: see SOUND.
           If no player answers to "pause" or "next", the AI looks for the button.
           Some songs have a name that is also a command, such as "Fullscreen" or "Next Episode". Search for those: "search
           Next Episode on Spotify".
@@ -74,9 +93,9 @@ SITES     "open Hotstar"                         "Hotstar kholo"
           "play the match on Hotstar"            "play Dark on Netflix"          (also Prime Video; all in your own Brave)
 
 NAMES     If it often mishears a name (a singer, a channel), double-click "My names.cmd", write the name on a line of its
-          own, save, and start the assistant again.
+          own, save, and start Jupiter again.
           It can also learn the songs, singers, channels and names from your last month of YouTube (in Brave) and Spotify. To do
-          that again, for example once a month, double-click "Learn my music and videos.cmd" and start the assistant again.
+          that again, for example once a month, double-click "Learn my music and videos.cmd" and start Jupiter again.
           "Play Time" then plays the "Time" of the singer you listened to. Say the singer's name to get another one.
 
 SUMS      "23 times 24", "73 into 24"            "calculator mein 8 into 8 karo"
@@ -91,7 +110,7 @@ AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and What
 
           1. Ordinary tasks (play, search, find out, calculate) start at once. Tasks about sending, deleting or buying ask
              first. Say "yes do it" or "haan karo", or click "Yes, do it" in the small window at the bottom right. "No" refuses.
-             To be asked before every task: add  -AskFirst  at the end of the powershell line in the .cmd file.
+             To be asked before every task: add  -AskFirst  at the end of the powershell line in "Start Jupiter.cmd".
           2. Then leave that app in front and do not click. It mostly takes 10 to 30 seconds. After about 5 minutes it gives up.
           3. Before it sends, deletes or pays, it asks again and shows what it wants to send, and to whom. Read it, then
              say "yes do it" or "no". No answer in about a minute means no.
@@ -123,7 +142,8 @@ YOUR PRIVACY
   Your voice is turned into words on this laptop. The sound is not saved or sent.
   A log of your commands and their results is kept only on this laptop:
       %LOCALAPPDATA%\VoiceAssistant\log.txt      You can delete it at any time.
-  It has the text of Jupiter tasks. It never has the words you dictate, search for or send, what the AI read in Brave,
+  It has the text of your AI tasks, and when and why Jupiter did not follow something it heard, without the words.
+  It never has the words you dictate, search for or send, what the AI read in Brave,
   Spotify or WhatsApp, or talk that was not a command.
   my-names.txt in the same folder has the names you wrote down.
   learned.json in the same folder has the names and titles from your YouTube and Spotify, but not when or how often you played

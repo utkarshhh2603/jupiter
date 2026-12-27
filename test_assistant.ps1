@@ -2,13 +2,13 @@
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:TEMP ('assistant-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $dir | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'assistant.ps1') $dir
+Copy-Item (Join-Path $PSScriptRoot 'assistant.ps1'), (Join-Path $PSScriptRoot 'brain.ps1') $dir
 [IO.File]::WriteAllText("$dir\apps.json", '{"apps":[{"id":"paint","title":"Paint","say":["paint"],"ai":true},{"id":"clock","title":"Clock","say":["clock"],"ai":false},{"id":"youtube","title":"YouTube","say":["youtube"],"ai":true,"whole":true,"launch":{"kind":"page"}},{"id":"whatsapp","title":"WhatsApp","say":["whatsapp"],"ai":true,"whole":true,"chat":true,"aiIn":"whatsappweb","launch":{"kind":"app"}},{"id":"whatsappweb","title":"WhatsApp Web","say":["whatsapp web"],"ai":true,"whole":true,"chat":true,"launch":{"kind":"page"}}],"sites":[{"id":"hotstar","title":"Hotstar","in":"youtube"}],"blocked":[{"title":"Telegram","say":["telegram"],"why":"private messages"}]}')
 Set-Content "$dir\apps.ps1" @'
 $script:did = New-Object System.Collections.ArrayList
 $script:windows = @()
-function Open-App($Id, $Query, [switch]$Reuse, $Site) {
-    [void]$script:did.Add("open $Id$(if ($Site) { "/$Site" })$(if ($Query) { " [$Query]" })$(if ($Reuse) { ' again' })")
+function Open-App($Id, $Query, [switch]$Reuse, $Site, $New) {
+    [void]$script:did.Add("open $Id$(if ($Site) { "/$Site" })$(if ($Query) { " [$Query]" })$(if ($Reuse) { ' again' })$(if ($New) { " new $New" })")
     $script:windows += [pscustomobject]@{ AppId = $Id }; [pscustomobject]@{ Ok = -not $script:openFails; Message = "opened $Id" }
 }
 function Get-FrontApp { $script:frontApp }
@@ -24,19 +24,19 @@ function Send-Words($Text) { [void]$script:did.Add("type $Text") }
 function Send-Edit($Name) { [void]$script:did.Add("edit $Name") }
 function Get-AssistantWindows { $script:windows }
 '@
-Set-Content "$dir\freefall.ps1" @'
+Set-Content "$dir\engine.ps1" @'
 $script:ready = [pscustomobject]@{ Ready = $true; Why = '' }
-function Test-FreefallReady { $script:ready }
-function Test-FreefallOtherWindows($App) { [bool]$script:others }
-function Get-FreefallRefusal($Task, $App, $Apps) { if ($Task -match 'telegram') { 'names a blocked app' } }
-function Invoke-Freefall($Task, $App, $Heard) {
-    [void]$script:did.Add("freefall $App $Task")
+function Test-EngineReady { $script:ready }
+function Test-EngineOtherWindows($App) { [bool]$script:others }
+function Get-EngineRefusal($Task, $App, $Apps) { if ($Task -match 'telegram') { 'names a blocked app' } }
+function Invoke-Engine($Task, $App, $Heard) {
+    [void]$script:did.Add("task $App $Task")
     if ($script:during) { foreach ($l in $script:during) { $script:queue.Enqueue($l) } }
     foreach ($a in @(& $Heard)) { [void]$script:did.Add("heard $($a.Answer) $($a.At -is [double])") }
     [pscustomobject]@{ Ok = $true; Message = 'Jupiter: Neha says hello'; LogAs = 'finished' }
 }
 $script:boxes = New-Object System.Collections.ArrayList
-function Show-FreefallNote($Title, $Text, $Seconds, [switch]$Question) {
+function Show-EngineNote($Title, $Text, $Seconds, [switch]$Question) {
     $b = [pscustomobject]@{ Title = $Title; Text = $Text; Question = [bool]$Question; Answer = ''; Open = $true }
     $b | Add-Member ScriptMethod Dispose { $this.Open = $false }
     [void]$script:boxes.Add($b); $b
@@ -76,11 +76,11 @@ Say 'close' @{ app = 'paint' };                                     Check 'close
 Say 'edit' @{ edit = 'delete_that' };                               Check 'edits' 'edit delete_that'
 Say 'write' @{ text = 'late' } 60;                                  Check 'drops an old command' ''
 Say 'unknown_app' @{ heard = 'telegram' };                          Check 'opens nothing for a blocked app' ''
-Say 'freefall' $circle;                                             Check 'Jupiter waits for a yes' ''
-Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'yes';    Check 'a yes starts it, app opened first' 'open paint|freefall paint choose red'
-$script:others = $true; Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'yes'; $script:others = $false
+Say 'task' $circle;                                             Check 'Jupiter waits for a yes' ''
+Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'yes';    Check 'a yes starts it, app opened first' 'open paint|task paint choose red'
+$script:others = $true; Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'yes'; $script:others = $false
 Check 'with your own windows of that app open it says so, before any yes' ''
-$script:logFile = "$dir\log.txt"; Say 'write' @{ text = 'my secret diary' }; Say 'open' @{ app = 'paint' }; Say 'freefall' $circle
+$script:logFile = "$dir\log.txt"; Say 'write' @{ text = 'my secret diary' }; Say 'open' @{ app = 'paint' }; Say 'task' $circle
 $script:ignoreBefore = (Get-Now) + 5; Say 'edit' @{ edit = 'enter' }; $log = [IO.File]::ReadAllText($script:logFile); $script:logFile = $null
 if ($log -match 'open paint' -and $log -match 'choose red' -and $log -match 'skipped: enter' -and $log -notmatch 'secret|diary') { 'ok    the log has requests and results, not typed words' } else { "FAIL  log: $log"; $script:bad++ }
 Check 'a command said while Jupiter was busy is not carried out later' 'type my secret diary |open paint'
@@ -88,78 +88,78 @@ $script:rang = 0; function Start-CallSound { $script:rang++ }
 Say 'called'; if ($script:rang -eq 1) { 'ok    the name alone is answered with a sound' } else { 'FAIL  no sound'; $script:bad++ }
 Check 'and does nothing' ''
 $own = @{ named = $false }   # said without the name
-Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'called'; Say 'yes' $own
-Check 'a yes needs no name, and the name may come before it' 'open paint|freefall paint choose red'
-Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'no' $own; Say 'yes' $own; Check 'a no needs no name either' ''
+Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'called'; Say 'yes' $own
+Check 'a yes needs no name, and the name may come before it' 'open paint|task paint choose red'
+Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'no' $own; Say 'yes' $own; Check 'a no needs no name either' ''
 $script:logFile = "$dir\log2.txt"; Say 'yes' $own; Say 'no' $own; $quiet = -not (Test-Path $script:logFile); $script:logFile = $null
 if ($quiet) { 'ok    a yes or no in ordinary talk is neither answered nor logged' } else { 'FAIL  ordinary talk was logged'; $script:bad++ }
-Say 'freefall' $circle; Say 'yes' @{} 5;                            Check 'a yes from before the question does not count' ''
-Say 'freefall' $circle; Say 'no'; Say 'yes';                        Check 'no cancels, a later yes does nothing' ''
-Say 'freefall' $circle; Say 'write' @{ text = 'x' }; Say 'yes';     Check 'another command cancels the question' 'type x '
-Say 'freefall' $circle; $script:pending.AskedAt -= 40; Say 'yes';   Check 'a late yes does not count' ''
-Say 'freefall' @{ task = 'set a timer'; app = 'clock' }; Say 'yes'; Check 'an app Jupiter may not see is refused' ''
-Say 'freefall' @{ task = 'do it'; app = '' }; Say 'yes';            Check 'no app named and none open is refused' ''
-Say 'freefall' @{ task = 'read my telegram'; app = 'paint' }; $asked = [bool]$script:pending; Say 'yes'
+Say 'task' $circle; Say 'yes' @{} 5;                            Check 'a yes from before the question does not count' ''
+Say 'task' $circle; Say 'no'; Say 'yes';                        Check 'no cancels, a later yes does nothing' ''
+Say 'task' $circle; Say 'write' @{ text = 'x' }; Say 'yes';     Check 'another command cancels the question' 'type x '
+Say 'task' $circle; $script:pending.AskedAt -= 40; Say 'yes';   Check 'a late yes does not count' ''
+Say 'task' @{ task = 'set a timer'; app = 'clock' }; Say 'yes'; Check 'an app Jupiter may not see is refused' ''
+Say 'task' @{ task = 'do it'; app = '' }; Say 'yes';            Check 'no app named and none open is refused' ''
+Say 'task' @{ task = 'read my telegram'; app = 'paint' }; $asked = [bool]$script:pending; Say 'yes'
 if ($asked) { 'FAIL  a blocked name was asked about first'; $script:bad++ }
-Say 'freefall' @{ task = 'read my telegram'; app = '' }; if ($script:pending) { 'FAIL  asked about a blocked name'; $script:bad++ }; Say 'yes'
+Say 'task' @{ task = 'read my telegram'; app = '' }; if ($script:pending) { 'FAIL  asked about a blocked name'; $script:bad++ }; Say 'yes'
 Check 'a request that names a blocked app is refused without a question' ''
 Say 'openwrite' @{ app = 'paint'; text = 'hi' };                    Check 'opens another app and types' 'open paint|type hi '
-Say 'open' @{ app = 'paint' }; Say 'freefall' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'no app named uses the open one' 'open paint|freefall paint do it'
+Say 'open' @{ app = 'paint' }; Say 'task' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
+Check 'no app named uses the open one' 'open paint|task paint do it'
 # Apps that may be used as a whole
 Say 'open' @{ app = 'youtube'; query = 'lofi' };                    Check 'a search opens its results' 'open youtube [lofi]'
 $tube = @{ task = 'play lofi on YouTube'; app = 'youtube'; query = 'lofi' }
-Say 'freefall' $tube; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'the results are open before Jupiter starts' 'open youtube [lofi] again|freefall youtube play lofi on YouTube'
-$script:openFails = $true; Say 'freefall' $tube; Start-Sleep -Milliseconds 20; Say 'yes'; $script:openFails = $false
+Say 'task' $tube; Start-Sleep -Milliseconds 20; Say 'yes'
+Check 'the results are open before Jupiter starts' 'open youtube [lofi] again|task youtube play lofi on YouTube'
+$script:openFails = $true; Say 'task' $tube; Start-Sleep -Milliseconds 20; Say 'yes'; $script:openFails = $false
 Check 'it does not start in an app that did not open' 'open youtube [lofi] again'
-Say 'freefall' @{ task = 'send hi to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'messages are written in WhatsApp Web' 'open whatsappweb again|freefall whatsappweb send hi to Neha'
-$script:frontApp = 'youtube'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'freefall' @{ task = 'pause it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'no app named uses the one in front' 'open youtube again|freefall youtube pause it'
-$script:frontApp = 'clock'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'freefall' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'but not one Jupiter may not see' 'freefall paint do it'
-$script:logFile = "$dir\log3.txt"; Say 'open' @{ app = 'youtube'; query = 'my illness' }; Say 'freefall' $tube
-Say 'freefall' @{ task = 'send my secret to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'; $log = [IO.File]::ReadAllText($script:logFile); $script:logFile = $null
+Say 'task' @{ task = 'send hi to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'
+Check 'messages are written in WhatsApp Web' 'open whatsappweb again|task whatsappweb send hi to Neha'
+$script:frontApp = 'youtube'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'task' @{ task = 'pause it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
+Check 'no app named uses the one in front' 'open youtube again|task youtube pause it'
+$script:frontApp = 'clock'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'task' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
+Check 'but not one Jupiter may not see' 'task paint do it'
+$script:logFile = "$dir\log3.txt"; Say 'open' @{ app = 'youtube'; query = 'my illness' }; Say 'task' $tube
+Say 'task' @{ task = 'send my secret to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'; $log = [IO.File]::ReadAllText($script:logFile); $script:logFile = $null
 if ($log -match 'play lofi on YouTube' -and $log -match 'finished' -and $log -notmatch 'illness|secret|Neha') { 'ok    the log has no search words, no messages and nothing the AI read' } else { "FAIL  log: $log"; $script:bad++ }
 $script:did.Clear()
 
 # At once: ordinary tasks need no yes, what cannot be undone still does
 $AskFirst = $false
-Say 'freefall' $tube;                                               Check 'an ordinary task starts at once' 'open youtube [lofi] again|freefall youtube play lofi on YouTube'
-Say 'freefall' $tube; Say 'yes' $own;                               Check 'a yes after that starts nothing more' 'open youtube [lofi] again|freefall youtube play lofi on YouTube'
-Say 'freefall' @{ task = 'say hi to Neha'; app = 'whatsapp' };      Check 'messages still wait for a yes' ''
-Say 'freefall' @{ task = 'read my telegram'; app = 'paint' };       Check 'blocked names are still refused' ''
-Say 'freefall' @{ task = 'choose red'; app = 'clock' };             Check 'apps Jupiter may not see are still refused' ''
+Say 'task' $tube;                                               Check 'an ordinary task starts at once' 'open youtube [lofi] again|task youtube play lofi on YouTube'
+Say 'task' $tube; Say 'yes' $own;                               Check 'a yes after that starts nothing more' 'open youtube [lofi] again|task youtube play lofi on YouTube'
+Say 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' };      Check 'messages still wait for a yes' ''
+Say 'task' @{ task = 'read my telegram'; app = 'paint' };       Check 'blocked names are still refused' ''
+Say 'task' @{ task = 'choose red'; app = 'clock' };             Check 'apps Jupiter may not see are still refused' ''
 $send = -join [char[]](0x092D, 0x0947, 0x091C, 0x094B)
 foreach ($t in 'send an email to Rahul', 'Delete the first video', 'buy the cheapest one', 'order a pizza', 'post a comment', 'Rahul ko mail bhejo', 'book a table', "Rahul ko $send") {
-    Say 'freefall' @{ task = $t; app = 'paint' }; Check "waits for a yes: $($t -replace '[^ -~]', '?')" ''
+    Say 'task' @{ task = $t; app = 'paint' }; Check "waits for a yes: $($t -replace '[^ -~]', '?')" ''
 }
 foreach ($t in 'find a good book', 'play Postman', 'work out 12 times 7', 'tell me the weather') {
-    Say 'freefall' @{ task = $t; app = 'paint' }; Check "at once: $t" "open paint|freefall paint $t"
+    Say 'task' @{ task = $t; app = 'paint' }; Check "at once: $t" "open paint|task paint $t"
 }
-Say 'freefall' @{ task = 'play the match on Hotstar'; app = 'youtube'; site = 'hotstar'; query = 'the match' }
-Check 'a website opens first, and the AI goes on there' 'open youtube/hotstar [the match] again|freefall youtube play the match on Hotstar'
+Say 'task' @{ task = 'play the match on Hotstar'; app = 'youtube'; site = 'hotstar'; query = 'the match' }
+Check 'a website opens first, and the AI goes on there' 'open youtube/hotstar [the match] again|task youtube play the match on Hotstar'
 Say 'open' @{ app = 'youtube'; site = 'hotstar' }; Say 'close' @{ app = 'youtube'; site = 'hotstar' }; Check 'a website is opened and closed' 'open youtube/hotstar|close youtube/hotstar'
 
-# A new request while Freefall works
+# A new request while the engine works
 $script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
 function Line($action, $more = @{}) { @{ action = $action; at = (Get-Now) + 0.5 } + $more | ConvertTo-Json -Compress }
 function Follow { while ($c = Read-Command) { $script:during = $null; Step-Assistant $c } }   # as the main loop does
-$run = 'open youtube [lofi] again|freefall youtube play lofi on YouTube'
-$script:during = @(Line 'close' @{ app = 'youtube' }); Say 'freefall' $tube; Follow
+$run = 'open youtube [lofi] again|task youtube play lofi on YouTube'
+$script:during = @(Line 'close' @{ app = 'youtube' }); Say 'task' $tube; Follow
 Check 'close ends the run and then closes' "$run|heard other True|close youtube"
-$script:during = @(Line 'freefall' @{ task = 'play rain on YouTube'; app = 'youtube'; query = 'rain' }); Say 'freefall' $tube; Follow
-Check 'a new task takes the place of the old one' "$run|heard other True|open youtube [rain] again|freefall youtube play rain on YouTube"
-$script:during = @((Line 'open' @{ app = 'paint' }), (Line 'close' @{ app = 'paint' })); Say 'freefall' $tube; Follow
+$script:during = @(Line 'task' @{ task = 'play rain on YouTube'; app = 'youtube'; query = 'rain' }); Say 'task' $tube; Follow
+Check 'a new task takes the place of the old one' "$run|heard other True|open youtube [rain] again|task youtube play rain on YouTube"
+$script:during = @((Line 'open' @{ app = 'paint' }), (Line 'close' @{ app = 'paint' })); Say 'task' $tube; Follow
 Check 'two requests are both done, in order' "$run|heard other True|open paint|close paint"
-$script:during = @(Line 'freefall' @{ task = 'Play lofi on YouTube.'; app = 'youtube'; query = 'lofi' }); Say 'freefall' $tube; Follow
+$script:during = @(Line 'task' @{ task = 'Play lofi on YouTube.'; app = 'youtube'; query = 'lofi' }); Say 'task' $tube; Follow
 Check 'the same request again does not start it anew' $run
-$script:ignoreBefore = (Get-Now) + 5; $script:lastTask = $tube.task; Say 'freefall' $tube; Check 'also when the run ended just then' ''
+$script:ignoreBefore = (Get-Now) + 5; $script:lastTask = $tube.task; Say 'task' $tube; Check 'also when the run ended just then' ''
 $script:lastTask = $null
-$script:during = @((Line 'media' @{ do = @('volume +10') }), (Line 'unclear' @{ heard = 'close 45' }), (Line 'write' @{ text = 'x' }), (Line 'edit' @{ edit = 'enter' }), (Line 'called')); Say 'freefall' $tube; Follow
+$script:during = @((Line 'media' @{ do = @('volume +10') }), (Line 'unclear' @{ heard = 'close 45' }), (Line 'write' @{ text = 'x' }), (Line 'edit' @{ edit = 'enter' }), (Line 'called')); Say 'task' $tube; Follow
 Check 'the volume changes meanwhile; unclear words, typing and Enter do not disturb it' "$run|media volume +10"
-$script:during = @(Line 'freefall' @{ task = 'say hi to Neha'; app = 'whatsapp' }); Say 'freefall' $tube; Follow
+$script:during = @(Line 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' }); Say 'task' $tube; Follow
 $waits = [bool]$script:pending; Check "a message still needs its yes then: $waits" "$run|heard other True"; if (-not $waits) { $script:bad++ }
 $script:queue = $null
 
@@ -169,17 +169,17 @@ Say 'media' @{ do = @('volume 50') } ;                              Check 'the v
 $script:noPlayer = $true
 Say 'media' @{ do = @('pause'); app = ''; task = 'pause' };         Check 'without a player and a window nothing more happens' 'media pause'
 $script:windows = @([pscustomobject]@{ AppId = 'youtube' }); $script:frontApp = 'youtube'; Say 'media' @{ do = @('next'); app = ''; task = 'next song' }
-Check 'without a player the AI looks for the button' 'media next|open youtube again|freefall youtube next song'
+Check 'without a player the AI looks for the button' 'media next|open youtube again|task youtube next song'
 $script:windows = @([pscustomobject]@{ AppId = 'youtube' }); Say 'media' @{ do = @('play', 'volume +10'); app = 'youtube'; task = 'continue and turn it up' }
-Check 'and does only what is left' 'media play,volume +10|open youtube again|freefall youtube continue playing'
+Check 'and does only what is left' 'media play,volume +10|open youtube again|task youtube continue playing'
 $script:noPlayer = $false
 # YouTube without the AI
 Set-Item function:Start-Video $script:direct
-$script:noVideo = $false; $tv = { param($t, $q, $a = 'youtube') Say 'freefall' @{ task = $t; app = $a; query = $q } }
+$script:noVideo = $false; $tv = { param($t, $q, $a = 'youtube') Say 'task' @{ task = $t; app = $a; query = $q } }
 & $tv 'play Believer on YouTube' 'Believer';                           Check 'a video plays without the AI' 'open youtube [Believer]|video 1'
 & $tv "play Tanmay Bhatt's recent video on YouTube" "Tanmay Bhatt's recent video"; Check 'the newest video of a channel' 'open youtube [Tanmay Bhatt]|video 1 of the channel'
 & $tv "watch Sidemen's latest video" "Sidemen's latest video"; Check '"watch" and "open" play too' 'open youtube [Sidemen]|video 1 of the channel'
-& $tv 'read the comments of Believer on YouTube' 'Believer' 'youtube'; Check 'reading is for the AI' 'open youtube [Believer] again|freefall youtube read the comments of Believer on YouTube'
+& $tv 'read the comments of Believer on YouTube' 'Believer' 'youtube'; Check 'reading is for the AI' 'open youtube [Believer] again|task youtube read the comments of Believer on YouTube'
 $script:frontApp = 'youtube'; & $tv 'play Shark Tank by Tanmay Bhatt' 'Shark Tank by Tanmay Bhatt' 'spotify'; Check 'on a YouTube page "play X" means YouTube' 'open youtube [Shark Tank by Tanmay Bhatt]|video 1'
 $script:frontApp = 'calculator'; Say 'close' @{ app = 'front' }; Check '"close it" closes the app in front' 'close calculator'
 $script:frontApp = 'brave'; Say 'close' @{ app = 'front' }; Check '"close it" in Brave closes only the tab' 'close tab'
@@ -187,11 +187,13 @@ $script:frontApp = 'youtube'; Say 'close' @{ app = 'front' }; Check '"close it" 
 $script:frontApp = ''; Say 'close' @{ app = 'front' }; Check '"close it" with nothing of mine in front closes nothing' ''
 $script:frontApp = ''; Say 'pick' @{ n = 2; task = 'play the second video' }; Check 'the second video, with another window in front' 'video 2'
 $script:frontApp = 'youtube'; Say 'pick' @{ n = 2; task = 'play the second video' }; Check 'the second video of the page' 'video 2'
-$script:noVideo = $true; & $tv 'play Believer on YouTube' 'Believer'; Check 'if that fails, the AI does it' 'open youtube [Believer]|video 1|open youtube [Believer] again|freefall youtube play Believer on YouTube'
-$script:noVideo = $false; & $tv 'play Believer on YouTube and tell me who sings' 'Believer'; Check 'more than playing is for the AI' 'open youtube [Believer] again|freefall youtube play Believer on YouTube and tell me who sings'
-Say 'freefall' @{ task = 'run 73 into 24'; app = 'calculator'; sum = '73*24' }; Check 'a sum needs no AI' 'open calculator again|sum 73*24'
-Say 'freefall' @{ task = 'play the last video I watched'; app = 'youtube'; last = $true }; Check 'nor does the video watched last' 'open youtube again|last video'
-Say 'freefall' @{ task = 'close the ad on YouTube'; app = 'youtube' }; Check 'nothing is opened only to close something in it' ''
+$script:noVideo = $true; & $tv 'play Believer on YouTube' 'Believer'; Check 'if that fails, the AI does it' 'open youtube [Believer]|video 1|open youtube [Believer] again|task youtube play Believer on YouTube'
+$script:noVideo = $false; & $tv 'play Believer on YouTube and tell me who sings' 'Believer'; Check 'more than playing is for the AI' 'open youtube [Believer] again|task youtube play Believer on YouTube and tell me who sings'
+Say 'task' @{ task = 'play Believer on YouTube'; app = 'youtube'; query = 'Believer'; new = 'tab' }; Check 'a new tab when it was asked for' 'open youtube [Believer] new tab|video 1'
+Say 'open' @{ app = 'youtube'; query = 'cats'; new = 'tab' }; Check 'also for a search' 'open youtube [cats] new tab'
+Say 'task' @{ task = 'run 73 into 24'; app = 'calculator'; sum = '73*24' }; Check 'a sum needs no AI' 'open calculator again|sum 73*24'
+Say 'task' @{ task = 'play the last video I watched'; app = 'youtube'; last = $true }; Check 'nor does the video watched last' 'open youtube again|last video'
+Say 'task' @{ task = 'close the ad on YouTube'; app = 'youtube' }; Check 'nothing is opened only to close something in it' ''
 function Start-Video { $false }
 # Full screen and lyrics
 $ask = { param($a, $s, $q) Say 'lyrics' @{ app = $a; song = $s; query = $q } }
@@ -206,47 +208,47 @@ $script:song.Playing = $false; & $ask '' '' ''; Check 'a paused song counts too'
 $script:song = $null; & $ask '' '' ''; Check 'without a song nothing opens' ''
 & $ask 'spotify' '' '';                Check 'unless Spotify is named' 'lyrics in Spotify'
 Say 'unclear' @{ heard = 'close 45' };                              Check 'an unclear close does nothing' ''
-Say 'freefall' @{ task = 'say hi to Neha'; app = 'whatsapp' }; Say 'media' @{ do = @('pause') }; $waits = [bool]$script:pending
+Say 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' }; Say 'media' @{ do = @('pause') }; $waits = [bool]$script:pending
 Check "pause leaves a question open: $waits" 'media pause'; if (-not $waits) { $script:bad++ }
 $AskFirst = $true
 
 # The small window
 $script:AssistantDryRun = $false; $script:rang = 0; $script:boxes.Clear()
-Say 'freefall' $tube; $b = $script:boxes[0]
+Say 'task' $tube; $b = $script:boxes[0]
 if ($b.Question -and $b.Title -match 'YouTube' -and $b.Text -match 'play lofi' -and $b.Text -match 'your open Brave windows go to Google Gemini' -and -not (Test-Click)) { 'ok    the question is also in a small window, and nothing starts without an answer' } else { "FAIL  box: $($b | Out-String)"; $script:bad++ }
 $script:did.Clear(); $b.Answer = 'yes'; $clicked = Test-Click
 if ($clicked -eq $true -and -not $b.Open -and $script:boxes[1].Text -eq 'Neha says hello' -and -not $script:boxes[1].Question -and $script:rang -eq 1) { 'ok    a click starts it; the result comes with a sound and in a small window' } else { "FAIL  click: $clicked $($script:boxes | Out-String)"; $script:bad++ }
-if (($script:did -join '|') -ne 'open youtube [lofi] again|freefall youtube play lofi on YouTube') { "FAIL  click did: $($script:did -join '|')"; $script:bad++ }
-$script:did.Clear(); Say 'freefall' $tube; $script:pending.Box.Answer = 'no'; [void](Test-Click); Say 'yes';   Check 'a click on No cancels it' ''
+if (($script:did -join '|') -ne 'open youtube [lofi] again|task youtube play lofi on YouTube') { "FAIL  click did: $($script:did -join '|')"; $script:bad++ }
+$script:did.Clear(); Say 'task' $tube; $script:pending.Box.Answer = 'no'; [void](Test-Click); Say 'yes';   Check 'a click on No cancels it' ''
 $script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
-$script:during = @((Line 'screen' @{ on = $true; app = '' })); Say 'freefall' $tube; if ($script:pending) { Start-Sleep -Milliseconds 20; Say 'yes' }; Follow
-$got = $script:did -join '|'; if ($got -match 'freefall youtube [^|]*(\|heard [^|]*)*\|full screen on$') { 'ok    full screen, asked for while it works, comes right after' } else { "FAIL  full screen after: $got"; $script:bad++ }
+$script:during = @((Line 'screen' @{ on = $true; app = '' })); Say 'task' $tube; if ($script:pending) { Start-Sleep -Milliseconds 20; Say 'yes' }; Follow
+$got = $script:did -join '|'; if ($got -match 'task youtube [^|]*(\|heard [^|]*)*\|full screen on$') { 'ok    full screen, asked for while it works, comes right after' } else { "FAIL  full screen after: $got"; $script:bad++ }
 $script:queue = $null; $script:during = $null; $script:did.Clear()
-Say 'freefall' $tube; $b = $script:pending.Box; Say 'open' @{ app = 'paint' }
+Say 'task' $tube; $b = $script:pending.Box; Say 'open' @{ app = 'paint' }
 if (-not $b.Open) { 'ok    another command closes the small window' } else { 'FAIL  the small window stayed'; $script:bad++ }
-$script:did.Clear(); Say 'freefall' $tube; Start-Sleep -Milliseconds 20; Say 'yes'
+$script:did.Clear(); Say 'task' $tube; Start-Sleep -Milliseconds 20; Say 'yes'
 if (-not $script:boxes[1].Open) { 'ok    the last result goes away before the next run' } else { 'FAIL  the last result stayed'; $script:bad++ }
 $script:AssistantDryRun = $true; $script:did.Clear()
 
-$script:ready = [pscustomobject]@{ Ready = $false; Why = 'no key' }; Say 'freefall' $circle; Say 'yes'
+$script:ready = [pscustomobject]@{ Ready = $false; Why = 'no key' }; Say 'task' $circle; Say 'yes'
 Check 'without a key nothing starts' ''
 foreach ($t in 'draw a circle', 'Paint mein ek circle banao', ('circle ' + -join [char[]](0x092C, 0x0928, 0x093E, 0x0913))) {
-    Say 'freefall' @{ task = $t; app = 'paint' }; Start-Sleep -Milliseconds 20; Say 'yes'
+    Say 'task' @{ task = $t; app = 'paint' }; Start-Sleep -Milliseconds 20; Say 'yes'
     Check "drawing in Paint is refused at once: $($t.Length) letters" ''
 }
 $script:quietFile = "$dir\quiet"; $script:sawQuiet = $false
-$realFreefall = ${function:Invoke-Freefall}
-function Invoke-Freefall($Task, $App, $Heard) { $script:sawQuiet = Test-Path $script:quietFile }
-Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'yes'
+$realEngine = ${function:Invoke-Engine}
+function Invoke-Engine($Task, $App, $Heard) { $script:sawQuiet = Test-Path $script:quietFile }
+Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'yes'
 if ($script:sawQuiet -and -not (Test-Path $script:quietFile)) { 'ok    the listener is quiet only during a run' } else { 'FAIL  quiet file'; $script:bad++ }
-${function:Invoke-Freefall} = $realFreefall; $script:quietFile = $null; Check 'no action from the quiet test but opening Paint' 'open paint'
+${function:Invoke-Engine} = $realEngine; $script:quietFile = $null; Check 'no action from the quiet test but opening Paint' 'open paint'
 
 $script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
 $soon = (Get-Now) + 1
 $script:during = @("{`"action`":`"write`",`"text`":`"x`",`"at`":$soon}", "{`"action`":`"yes`",`"at`":$soon}", "{`"action`":`"stop`",`"at`":$soon}")
-Say 'freefall' $circle; Start-Sleep -Milliseconds 20; Say 'yes'
+Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'yes'
 if (Read-Command) { 'FAIL  words said during a run were kept'; $script:bad++ }
-Check 'a yes and a stop are passed on during a run, other words are dropped' 'open paint|freefall paint choose red|heard yes True|heard no True'
+Check 'a yes and a stop are passed on during a run, other words are dropped' 'open paint|task paint choose red|heard yes True|heard no True'
 $script:queue.Enqueue('not json'); $script:queue.Enqueue('{"action":"yes"}'); $script:queue.Enqueue('{"action":"no","at":1}')
 if ((Read-Command).action -ne 'no') { 'FAIL  broken lines'; $script:bad++ } else { 'ok    broken lines are skipped' }
 if ((Say 'stop') -contains 'quit') { 'ok    stop listening quits' } else { 'FAIL  stop'; $script:bad++ }

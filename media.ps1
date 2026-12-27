@@ -105,6 +105,41 @@ namespace VoiceMedia {
         int GetChannelVolumeLevel(uint n, out float level); int GetChannelVolumeLevelScalar(uint n, out float level);
         int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid context); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
+    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISessionManager { int GetAudioSessionControl(IntPtr a, int b, out IntPtr c); int GetSimpleAudioVolume(IntPtr a, int b, out IntPtr c); int GetSessionEnumerator(out ISessions sessions); }
+    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISessions { int GetCount(out int count); int GetSession(int n, [MarshalAs(UnmanagedType.IUnknown)] out object session); }
+    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISession {
+        int GetState(out int state); int GetDisplayName(out IntPtr name); int SetDisplayName(IntPtr name, IntPtr context); int GetIconPath(out IntPtr path); int SetIconPath(IntPtr path, IntPtr context);
+        int GetGroupingParam(out Guid group); int SetGroupingParam(IntPtr group, IntPtr context); int RegisterAudioSessionNotification(IntPtr n); int UnregisterAudioSessionNotification(IntPtr n);
+        int GetSessionIdentifier(out IntPtr id); int GetSessionInstanceIdentifier(out IntPtr id); int GetProcessId(out uint id);
+    }
+    [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISimpleVolume { int SetMasterVolume(float level, ref Guid context); int GetMasterVolume(out float level); int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid context); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute); }
+    // The sound of one program, as in the volume mixer of Windows. The laptop's own volume stays as it is.
+    public class AppSound {
+        ISimpleVolume sound; static Guid none = Guid.Empty;
+        public static AppSound[] Find(string program) {
+            var found = new System.Collections.Generic.List<AppSound>();
+            IDevice device; object manager; ISessions all; int count; Guid id = typeof(ISessionManager).GUID;
+            Marshal.ThrowExceptionForHR(((IDeviceEnumerator)new DeviceEnumerator()).GetDefaultAudioEndpoint(0, 1, out device));
+            Marshal.ThrowExceptionForHR(device.Activate(ref id, 23, IntPtr.Zero, out manager));
+            Marshal.ThrowExceptionForHR(((ISessionManager)manager).GetSessionEnumerator(out all));
+            Marshal.ThrowExceptionForHR(all.GetCount(out count));
+            for (int i = 0; i < count; i++) {
+                object one; uint pid;
+                if (all.GetSession(i, out one) != 0 || ((ISession)one).GetProcessId(out pid) != 0 || pid == 0) continue;
+                try { using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) if (System.Text.RegularExpressions.Regex.IsMatch(p.ProcessName, "^(?:" + program + ")$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) found.Add(new AppSound { sound = (ISimpleVolume)one }); }
+                catch (ArgumentException) { }   // that program has ended
+            }
+            return found.ToArray();
+        }
+        public int Level { get { float x; Marshal.ThrowExceptionForHR(sound.GetMasterVolume(out x)); return (int)Math.Round(x * 100); }
+            set { Marshal.ThrowExceptionForHR(sound.SetMasterVolume(Math.Max(0, Math.Min(100, value)) / 100f, ref none)); } }
+        public bool Mute { get { bool x; Marshal.ThrowExceptionForHR(sound.GetMute(out x)); return x; }
+            set { Marshal.ThrowExceptionForHR(sound.SetMute(value, ref none)); } }
+    }
     // The volume of whatever plays the sound right now: the speakers, or a headset.
     public static class Volume {
         static IEndpointVolume Now() {
@@ -127,14 +162,40 @@ function Get-MediaVolume { Initialize-MediaVolume; [pscustomobject]@{ Level = [V
 function Set-MediaVolume([int]$Level) { Initialize-MediaVolume; [VoiceMedia.Volume]::Level = $Level }
 function Set-MediaMute([bool]$Mute) { Initialize-MediaVolume; [VoiceMedia.Volume]::Mute = $Mute }
 
+# The sound of one program: objects with Level and Mute. None when it has not played anything since it was opened.
+function Get-AppSound([string]$Program) { Initialize-MediaVolume; [VoiceMedia.AppSound]::Find($Program) }
+$script:appsOff = @{}   # the programs that were muted by name: a plain "unmute" turns them on again too
+# "Mute Spotify": only Spotify, never the whole laptop.
+function Set-AppSound([string]$What, [string]$Program, [string]$Title) {
+    $all = @(Get-AppSound $Program)
+    if (-not $all) { return "$Title makes no sound now, so I changed nothing. For the whole laptop leave out its name, for example: `"Jupiter, mute`"." }
+    if ($What -match '^volume \+' -and -not @($all | Where-Object { $_.Level -lt 100 -or $_.Mute })) {
+        return "$Title is at its loudest already. To make the whole laptop louder, say `"Jupiter, volume up`"."
+    }
+    if ($What -match '^volume ([+-]?)(\d+)$') {
+        $sign = $Matches[1]; $to = [int]$Matches[2]
+        if ($sign) { $to = ($all | ForEach-Object Level | Measure-Object -Maximum).Maximum + $(if ($sign -eq '-') { -$to } else { $to }) }
+        $to = [int][math]::Max(0, [math]::Min(100, $to))
+        foreach ($s in $all) { $s.Level = $to; if ($sign -ne '-' -and $to) { $s.Mute = $false } }
+        $told = "The volume of $Title is $to."
+        if ($to) { $script:appsOff.Remove($Program) } else { $script:appsOff[$Program] = $Title }
+        if (-not $to) { $told += " To hear it again, say `"Jupiter, unmute $Title`"." }
+    }
+    elseif ($What -eq 'mute') { foreach ($s in $all) { $s.Mute = $true }; $script:appsOff[$Program] = $Title; return "The sound of $Title is off. To hear it again, say `"Jupiter, unmute $Title`"." }
+    else { foreach ($s in $all) { $s.Mute = $false; if ($s.Level -lt 5) { $s.Level = 100 } }; $script:appsOff.Remove($Program); $told = "The sound of $Title is on." }
+    if ($What -ne 'volume 0' -and (Get-MediaVolume).Mute) { $told += ' The laptop itself is still silent: say "Jupiter, unmute".' }
+    $told
+}
 # $Program: how the player's name must look, for "pause Spotify". Without it: the one that plays, or the one used last.
+# $Title: the name of that program for the person.
 function Invoke-Media {
-    param([string[]]$Do, [string]$Program)
+    param([string[]]$Do, [string]$Program, [string]$Title = 'That app')
     if ($script:AssistantDryRun) { return [pscustomobject]@{ Ok = $true; Message = "Would do: $($Do -join ', ')."; Left = @() } }
     $told = @(); $left = @(); $ok = $true
     foreach ($what in $Do) {
         try {
-            if ($what -match '^volume ([+-]?)(\d+)$') {
+            if ($Program -and $what -match '^(volume|mute|unmute)') { $told += Set-AppSound $what $Program $Title }
+            elseif ($what -match '^volume ([+-]?)(\d+)$') {
                 $to = [int]$Matches[2]
                 $sign = $Matches[1]
                 if ($sign) { $to = (Get-MediaVolume).Level + $(if ($sign -eq '-') { -$to } else { $to }) }
@@ -144,7 +205,7 @@ function Invoke-Media {
                 $told += "The volume is $to$(if ((Get-MediaVolume).Mute) { ', and the sound is off' })."
             }
             elseif ($what -eq 'mute') { Set-MediaMute $true; $told += 'The sound of the laptop is off.' }
-            elseif ($what -eq 'unmute') { Set-MediaMute $false; $told += "The sound of the laptop is on, volume $((Get-MediaVolume).Level)." }
+            elseif ($what -eq 'unmute') { Set-MediaMute $false; foreach ($p in @($script:appsOff.Keys)) { [void](Set-AppSound 'unmute' $p $script:appsOff[$p]); $script:appsOff.Remove($p) }; $told += "The sound of the laptop is on, volume $((Get-MediaVolume).Level)." }
             else {
                 $players = @(Get-MediaPlayers | Where-Object { -not $Program -or $_.Name -match $Program })
                 $wanted = @($players | Where-Object { $_.Playing -ne ($what -eq 'play') })   # to pause: one that plays. To play: one that does not
