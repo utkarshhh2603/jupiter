@@ -33,6 +33,7 @@ HOLD = 0.3  # seconds around loud sound that still count, so soft ends of words 
 PAUSES = 8  # decibels between a song and its softer moments; more than that is somebody talking
 ROOM = 100  # tenths of a second that tell how loud the room is
 STEP = RATE // 50  # loudness is measured every 20 ms
+FOLLOW = 8  # seconds after a command in which harmless ones need no name (helpers.follow_up)
 CALL = 8  # seconds to go on speaking after the name alone
 ANSWER = 30  # seconds after a task in which "yes do it" or "no" needs no name
 MULTILINGUAL, ENGLISH_ONLY = "small", "small.en"
@@ -49,6 +50,8 @@ EXAMPLES = (
 HINGLISH = ("notepad kholo aur hello world likho", "Brave kholo", "save kar do")
 # Names the person uses often, one per line. Next to the voice and the log, so not in OneDrive.
 MY_NAMES = os.path.join(os.path.dirname(speaker.MY_VOICE), "my-names.txt")
+SETTINGS = os.path.join(os.path.dirname(speaker.MY_VOICE), "settings.json")  # written by helper.ps1
+MY_ROUTINES = os.path.join(os.path.dirname(speaker.MY_VOICE), "my-routines.txt")
 # Read aloud to learn the person's voice, each after the name.
 SENTENCES = (
     "open notepad and write good morning", "close the calculator", "open Brave and search for cats",
@@ -134,6 +137,7 @@ class Segmenter:
         self.room = collections.deque(maxlen=ROOM)  # how loud every tenth of a second was
         self._new = 0
         self.soft = None  # the last phrase that was too soft
+        self.hearing = False  # somebody speaks right now
 
     def feed(self, chunk, now):
         """Add sound whose last sample was recorded at the Unix time now."""
@@ -146,12 +150,14 @@ class Segmenter:
             return None
         self._new = 0
         found = self._find(louder(nearby(self.buffer, self.floor)), self._options)
+        self.hearing = bool(found)
         if not found:
             self.buffer = self.buffer[-RATE:]  # keep the start of a word that is only beginning
             return None
         waited = (len(self.buffer) - found[-1]["end"]) / RATE
         if waited < QUIET and len(self.buffer) < RATE * 20:
             return None
+        self.hearing = False
         start = max(0, found[0]["start"] - int(RATE * MARGIN))
         end = found[-1]["end"] + int(RATE * MARGIN)
         speech = np.concatenate([self.buffer[f["start"] : f["end"]] for f in found])
@@ -252,7 +258,7 @@ class Recognizer:
 
 
 class Listener:
-    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False):
+    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False, talk=lambda: (0.0, 0.0, False, False), follow=lambda: False):
         self.library = library.Library(learned, own, library.famous() if learned or own else (), library.usual_words() if learned or own else None)  # names and titles the person uses (library.py)
         self.recognizer = recognizer
         self.why = why  # tell assistant.ps1 what was heard and not done, for the log (never the words)
@@ -262,6 +268,9 @@ class Listener:
         self.spare = spare  # makes another recognizer, for when the graphics card fails later
         self.person = person  # the only one to listen to (speaker.Person). None: anybody
         self.running = running  # tells whether the engine is using the computer right now
+        self.talk = talk  # when Jupiter itself spoke last (began, ended), whether an alarm rings, and whether a question of Jupiter is open
+        self.follow = follow  # whether the person wants to go on without the name
+        self.followed = -math.inf  # when the last command ended
         self.called = None  # the phrase that was only the name, until the next one comes
         self.asked = -math.inf  # when a task was heard, which the person then has to agree to
         self.ignored = {}  # what was left out since the last status line, and how often
@@ -369,6 +378,9 @@ class Listener:
         called = self.called if self.called and phrase.began - self.called.ended < CALL else None
         whose = self.whose(phrase, called)
         other = whose < -speaker.DOUBT
+        spoke, silent_since, ringing, asking = self.talk()
+        if other and not running and phrase.began < silent_since + 0.5 and phrase.ended > spoke:
+            return self.ignore("from my own voice")
         if other and not running:
             self.missed("voice", phrase, whose)
             return self.ignore("from other voices")  # not even turned into words
@@ -395,10 +407,14 @@ class Listener:
             self.missed("voice", phrase, whose)
             return self.ignore("from other voices")
         self.called = None
-        answering = running or phrase.began - self.asked < ANSWER
+        answering = running or ringing or asking or phrase.began - self.asked < ANSWER
         if command and command.get("named") is False and not answering:
             command = None  # a yes or no in ordinary talk
-        said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running else ("", False)
+        going_on = False
+        if not command and not called and not running and whose >= 0 and phrase.began - self.followed < FOLLOW and self.follow():
+            command = grammar.helpers.follow_up(text, self.names)
+            going_on = bool(command)
+        said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running and not going_on else ("", False)
         if said and unsure:
             command = {"action": "think", "said": said, "rules": [command, *command.pop("then", [])] if command else []}
         if not command:
@@ -427,13 +443,47 @@ class Listener:
         say(f'Heard: "{text}"  ({phrase.waited + time.perf_counter() - started:.1f}s after you stopped)')
         if command["action"] == "called":
             self.called = phrase
-        elif command["action"] in ("task", "think"):
+        elif command["action"] in ("task", "think") or command.get("ask") or command["action"] == "routine":  # a question comes, and its yes needs no name
             self.asked = phrase.ended
         elif command["action"] in ("yes", "no"):
             self.asked = -math.inf
+        if command["action"] not in ("called", "yes", "no", "write", "openwrite"):  # after dictated words the next ones are not commands
+            self.followed = phrase.ended
         for step in [command, *command.pop("then", [])]:  # "close Spotify and open YouTube": one line each, in this order
             print(json.dumps({**step, **({"said": said} if said else {}), "at": round(phrase.ended, 3)}), flush=True)
         return command["action"]
+
+
+def setting(name, default, path=SETTINGS):
+    """What the person changed by voice (helper.ps1)."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return json.load(f).get(name, default)
+    except (OSError, ValueError, AttributeError):
+        return default
+
+
+class Dot:
+    """Tells assistant.ps1 what the small dot on the screen shows: ready, hearing, thinking or silent. Only changes are told."""
+
+    def __init__(self, on):
+        self.on, self.last = on, None
+
+    def show(self, what):
+        if self.on and what != self.last:
+            self.last = what
+            print(json.dumps({"dot": what}), flush=True)
+
+
+def talk_times(path):
+    """What speak.ps1 wrote: when Jupiter began and ended speaking (still speaking: no end), whether an alarm rings, and whether a question is open."""
+    try:
+        with open(path, encoding="ascii") as f:
+            began, ended, ringing, asking = f.read().split()
+        began, ended = float(began), float(ended)
+        return began, ended if ended >= began else math.inf, ringing == "1", asking == "1"
+    except (OSError, ValueError, TypeError):
+        return 0.0, 0.0, False, False
 
 
 def wav_chunks(path):
@@ -619,11 +669,16 @@ def main():
     ap.add_argument("--think", action="store_true", help="pass on what the rules do not understand, for brain.ps1")
     ap.add_argument("--why", action="store_true", help="also tell what was heard and not done, for the log")
     ap.add_argument("--quiet-file", help="while this file exists the engine is working: anybody may say stop, and no status lines")
+    ap.add_argument("--talk-file", help="tells when Jupiter itself speaks, and whether an alarm rings (speak.ps1)")
+    ap.add_argument("--dot", action="store_true", help="also tell what the dot on the screen shows (assistant.ps1)")
     args = ap.parse_args()
     sys.stderr.reconfigure(errors="backslashreplace")  # an old console code page cannot show Hindi letters
 
     own = grammar.load_own(args.names or ("" if args.wav is not None else MY_NAMES))
     learned = library.load(args.learned or ("" if args.wav is not None else library.LEARNED))
+
+    if args.wav is None:
+        grammar.helpers.routines.path = MY_ROUTINES
 
     def small():
         return Recognizer(args.model or (ENGLISH_ONLY if args.language == "en" else MULTILINGUAL), args.language, own=own)
@@ -631,7 +686,7 @@ def main():
     def new_listener():
         large = None if args.model or args.no_gpu else on_graphics_card(args.language, own)
         running = lambda: bool(args.quiet_file) and os.path.exists(args.quiet_file)
-        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why)
+        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why, talk=lambda: talk_times(args.talk_file), follow=lambda: args.wav is None and setting("follow", True) is not False)
 
     if args.list_mics:
         import sounddevice as sd
@@ -688,6 +743,9 @@ def main():
             listener.person = person or learn(chunks, listener.recognizer, voice, device["name"])
             seg.own = listener.person.loudness
         say(READY)
+        if grammar.helpers.routines.load(names) and grammar.helpers.routines.wrong:
+            say("In your routines I do not understand:\n  " + "\n  ".join(grammar.helpers.routines.wrong[:10]))
+        dot, silent = Dot(args.dot), False
         peak, since, soft, gaps = 0.0, time.monotonic(), False, chunks.gaps
         while True:
             chunk, now = chunks.get()
@@ -695,6 +753,8 @@ def main():
                 gaps, seg.buffer = chunks.gaps, np.zeros(0, np.float32)
             peak = max(peak, float(np.abs(chunk).max()))
             phrase = seg.feed(chunk, now)
+            silent = silent and peak == 0
+            dot.show("silent" if silent else "thinking" if phrase is not None else "hearing" if seg.hearing else "ready")
             if seg.soft:
                 if seg.soft.spoken > 0.6:
                     soft = True
@@ -710,6 +770,7 @@ def main():
                 if args.quiet_file and os.path.exists(args.quiet_file):
                     pass
                 elif peak == 0:
+                    silent = True
                     say("The microphone sends only silence. It is muted, or Windows blocks it for desktop apps.")
                 elif peak < 0.003:
                     say(f"Listening, but the microphone is very quiet (level {peak:.4f}). Turn its volume up.")

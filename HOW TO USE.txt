@@ -4,7 +4,19 @@ START     Double-click "Start Jupiter.cmd". Wait for READY, then speak normally.
           It finds the laptop's own microphone. For another one, see the note inside "Start Jupiter.cmd".
 ITS NAME  It is called "Jupiter". Say the name first, every time:  "Jupiter, open Brave"
           Or say only "Jupiter", wait for the sound, and then say what you want.
-          Without the name it does nothing. Only your "yes do it" or "no" after its own question needs no name.
+          Without the name it does nothing, with three exceptions:
+          - your "yes do it" or "no" after its own question, and "stop" while a timer rings;
+          - for 8 seconds after a command, simple things: "pause", "louder", "scroll down", "open Notepad", "what time is it".
+            Never writing, sending, closing, AI tasks or the camera. To turn this off: "Jupiter, always need your name".
+            To turn it on again: "Jupiter, you don't need your name".
+THE DOT   A small dot at the bottom right: grey ready, blue it hears something, yellow it thinks, green it works,
+          red no sound from the microphone. "Jupiter, hide the dot", "show the dot".
+ONLY ONE  Jupiter runs only once at a time. Before "Teach it my voice.cmd", and wherever this guide says "start Jupiter again": first say
+          "Jupiter, stop listening".
+ALWAYS ON "Jupiter, start with Windows" or "don't start with Windows". When it starts with Windows, the microphone is on from the moment you sign in.
+          Its window is then a button in the taskbar.
+ALOUD     It says answers and problems aloud, in English. "Jupiter, be quiet" turns that off, "Jupiter, speak again" turns it on.
+          It never reads out messages, or what the AI saw.
 VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
           Other people are ignored. In a quiet room it hears you when you speak softly too. When music plays, speak clearly louder than the music.
           To do this again (it often misses you, you have a cold, a new seat): double-click "Teach it my voice.cmd".
@@ -25,7 +37,7 @@ SMART     When its fixed rules are not sure what you mean, it asks Google Gemini
           "what is the capital of Japan"         "and what about France"           "I am bored"
           The answer is shown in a small window. If Jupiter asks you something, answer with its name: "Jupiter, Spotify".
           It remembers your last few requests for 15 minutes, and forgets them when you close it.
-          It cannot do: Wi-Fi, timers, alarms, sleep, shut down. It can be wrong, so check facts that matter.
+          It cannot make calls or change your files. It can be wrong, so check facts that matter.
           WHAT GOES TO GOOGLE: only that sentence and your last few requests, as text. Not your voice, not what is on the screen.
           Messages, words to write, passwords, and requests to send, delete or pay are not sent for this.
           TO TURN IT OFF: add  -NoBrain  at the end of the powershell line in "Start Jupiter.cmd".
@@ -58,7 +70,7 @@ SEARCH    "search for lofi beats on YouTube"     "YouTube pe lofi beats search k
           This only opens the results. It is quick, needs no yes, and nothing goes to the AI.
 
 TABS      Another video or search opens in the tab that is already there. A search in Brave (Google) takes the tab in front,
-          but never one with a YouTube video or WhatsApp. To go back to the page that was there: "go back" or Alt and the left arrow.
+          but never one with a YouTube video or WhatsApp. To go back to the page that was there: "go back".
           For a second tab say so: "play Believer on YouTube in a new tab", "naye tab mein YouTube kholo", "open a new tab"
           "open Brave" brings back the window that is open. For another one: "open Brave in a new window"
 
@@ -82,10 +94,56 @@ FULLSCREEN  "full screen"                        "full screen karo"
 PLAYER    "pause", "resume", "next song"         "gaana band karo", "agla gaana"
           "pause Spotify", "continue the match"
 VOLUME    "volume up", "volume 50", "mute", "make it 10%"       "volume kam karo", "awaaz badhao"
+          "Make it 10%" and "set it back to 50" change the brightness when you changed that last.
           These work at once, without the AI, also while the AI works. For one app only, say its name: see SOUND.
           If no player answers to "pause" or "next", the AI looks for the button.
           Some songs have a name that is also a command, such as "Fullscreen" or "Next Episode". Search for those: "search
           Next Episode on Spotify".
+
+QUICK THINGS  All of these work at once, without the AI:
+  IN A VIDEO OR SONG
+          "go to 1 hour", "go to 1 hour 20 minutes"      "10 minute pe jao"
+          "skip 30 seconds", "go back 10 seconds"        "30 second aage karo", "thoda peeche karo"
+          "start the video from the beginning"           "shuru se chalao"
+          "skip the ad", "turn on subtitles", "subtitles off"
+          "shuffle on", "repeat this song", "repeat off", "close the lyrics"     (Spotify)
+  YOUTUBE PAGES
+          "YouTube home", "YouTube Shorts", "next Short", "open my subscriptions", "open watch later",
+          "open my YouTube history", "open my liked videos"
+  ANY PAGE
+          "scroll down", "scroll up a little", "scroll down a lot", "go to the top", "go to the bottom"      "neeche scroll karo"
+          "go back", "go forward", "refresh the page", "zoom in", "zoom out", "normal zoom"
+          "next tab", "previous tab", "go to tab 2", "reopen the closed tab"
+  WINDOWS
+          "minimize Brave", "maximize Spotify", "minimize this window"           "Brave ko minimize karo"
+          "show the desktop", "bring back the windows"
+          "put Brave on the left and Notepad on the right"                       "Brave ko left mein rakho"
+          "switch to Spotify", "next window"
+  LAPTOP
+          "increase the brightness", "brightness 50", "brightness kam karo"
+          "how much battery is left", "what time is it", "what's the date"       (it says the answer)
+          "take a screenshot"          (saved in Pictures, Screenshots)
+          "lock the laptop", "Bluetooth on", "Wi-Fi off"                         "wifi band karo"
+          Without Wi-Fi there is no AI, YouTube or weather. "Jupiter, Wi-Fi on" still works.
+          "sleep", "shut down the laptop", "restart the laptop"                  "laptop band karo"
+          It asks first, then counts down 10 seconds: "stop" ends it. Save your work before you say yes.
+          After "sleep" leave the mouse and the keys alone: a touch wakes the laptop again.
+  CAMERA  "take a picture", "start recording", "stop recording"                  "photo khicho"
+          It uses the camera only when you say it. The picture or video is saved in Pictures, Camera Roll. A recording has sound too.
+          If Windows keeps your Pictures folder in OneDrive, these files and the screenshots are copied to your OneDrive too.
+
+TIMERS    "set a timer for 10 minutes", "wake me up at 7", "remind me at 6 to call mom"        "10 minute ka timer lagao"
+          "how much time is left", "cancel the timer". When it rings: "stop", or "snooze".
+          They ring only while the laptop is awake and Jupiter runs. After a restart they are still there; it tells you what you missed.
+LIST      "add milk and eggs to my list", "what's on my list", "remove milk from my list", "clear my list", "bring back my list"
+          "note down that the class is at 5"     "meri list mein doodh daalo"
+FILES     "open my latest download", "find the file resume", "open the file budget", "open the last screenshot"
+          It looks only at names, in Desktop, Documents, Downloads, Pictures, Videos and Music. Several fit? Say "open the second one".
+          It opens documents, music and videos. Pictures, programs and all others it only shows in File Explorer.
+WEATHER   Once: "my city is Pune". Then: "will it rain today", "weather tomorrow", "weather in Delhi"        "kal barish hogi kya"
+ROUTINES  One name for several things. Double-click "My routines.cmd" and write one on each line, for example:
+              study mode: open Notepad, play lofi on YouTube, volume 20
+          Save, and say "Jupiter, study mode". "Show my routines" tells which ones there are, and which steps it does not understand.
 
 MICROPHONE  If the headset is pulled out or the laptop sleeps, it says so and opens the microphone again by itself.
 
@@ -145,6 +203,10 @@ YOUR PRIVACY
   It has the text of your AI tasks, and when and why Jupiter did not follow something it heard, without the words.
   It never has the words you dictate, search for or send, what the AI read in Brave,
   Spotify or WhatsApp, or talk that was not a command.
+  notes.txt in the same folder has your list, and timers.json the words of a reminder until it rang. Only what you tell it to
+  note, never in the log, and never sent. notes-before.txt has your list from before the last change. Do not put passwords there.
+  settings.json has your settings and your city. my-routines.txt has your routines.
+  For the weather only the city goes out, to Open-Meteo (https://open-meteo.com): weather data by Open-Meteo.com, places by GeoNames.
   my-names.txt in the same folder has the names you wrote down.
   learned.json in the same folder has the names and titles from your YouTube and Spotify, but not when or how often you played
   them. Delete it to make it forget them.

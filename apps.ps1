@@ -63,7 +63,7 @@ namespace VoiceApps {
         // A normal key, with Ctrl held if asked.
         public static INPUT[] KeyInputs(ushort vk, bool ctrl) {
             List<INPUT> a = new List<INPUT>();
-            uint ext = vk == 0x2E ? EXTENDED : 0;
+            uint ext = vk == 0x2E || vk >= 0x21 && vk <= 0x28 ? EXTENDED : 0;   // Delete, Page Up, Page Down, End, Home and the arrows
             ushort s = (ushort)MapVirtualKey(vk, 0), cs = (ushort)MapVirtualKey(0x11, 0);
             if (ctrl) a.Add(Key(0x11, cs, 0));
             a.Add(Key(vk, s, ext)); a.Add(Key(vk, s, ext | KEYUP));
@@ -80,6 +80,13 @@ namespace VoiceApps {
             if (!ok && ctrl) Send(new INPUT[] { Key(0x11, (ushort)MapVirtualKey(0x11, 0), KEYUP) });  // never leave Ctrl held
             return ok;
         }
+        // Ctrl+Shift and a key. All of them are let go, also when only some could be pressed.
+        public static bool SendShiftKey(ushort vk) {
+            ushort c = (ushort)MapVirtualKey(0x11, 0), s = (ushort)MapVirtualKey(0x10, 0), k = (ushort)MapVirtualKey(vk, 0);
+            INPUT[] up = { Key(vk, k, KEYUP), Key(0x10, s, KEYUP), Key(0x11, c, KEYUP) };
+            if (Send(new INPUT[] { Key(0x11, c, 0), Key(0x10, s, 0), Key(vk, k, 0), up[0], up[1], up[2] })) return true;
+            Send(up); return false;
+        }
         public static string Title(IntPtr h) { StringBuilder s = new StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
         public static string ClassOf(IntPtr h) { StringBuilder s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
         public static int Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return (int)p; }
@@ -94,6 +101,7 @@ namespace VoiceApps {
         }
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
         public static bool Close(IntPtr h) { return PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }  // WM_CLOSE: the same as its X button
+        public static bool AppCommand(IntPtr h, int command) { return PostMessage(h, 0x319, h, (IntPtr)(command << 16)); }  // WM_APPCOMMAND: 1 back, 2 forward, 3 load again
         public static IntPtr Owner(IntPtr h) { return GetWindow(h, 4); }
         // Visible main windows: no dialogs that belong to another window, and none that Windows keeps hidden.
         public static long[] TopWindows() {
@@ -790,9 +798,10 @@ function Set-FullScreen {
             if ($r -and -not $r.App.chat -and ($r.App.whole -or $r.App.launch.kind -eq 'browser')) { $w = Get-VaWindow $r.Handle }
             else { foreach ($h in Get-VaTopWindows) { $x = Get-VaWindow $h; if ($players | Where-Object { Test-VaAppWindow $_ $x '' }) { $w = $x; break } } }
         }
-        if (-not $w) { return New-VaResult $false "I see no window for that$(if ($Id) { " in $((Get-VaApp $Id).title)" }). Open the video first." }
+        if (-not $w) { return Add-Member -PassThru -InputObject (New-VaResult $false "I see no window for that$(if ($Id) { " in $((Get-VaApp $Id).title)" }). Open the video first.") Idle $true }
         $h = $w.Handle
-        if ((Test-VaFullScreen $h) -ne [bool]$Off) { return New-VaResult $true $(if ($Off) { 'It is not in full screen.' } else { 'It is in full screen already.' }) }
+        # Idle: there was nothing to change, so "minimize it" can mean the window.
+        if ((Test-VaFullScreen $h) -ne [bool]$Off) { return Add-Member -PassThru -InputObject (New-VaResult $true $(if ($Off) { 'It is not in full screen.' } else { 'It is in full screen already.' })) Idle $true }
         if (-not (Wait-VaFront $h 3) -or -not (Wait-VaModifier)) { return New-VaResult $false 'I could not bring that window to the front. Click on it first.' }
         if ($Off) {
             foreach ($key in 0x1B, 0x7A) {   # Esc, and F11 for a browser that was put in full screen with F11
@@ -812,11 +821,18 @@ function Set-FullScreen {
         New-VaResult $false 'I found no button for full screen here. Is a video open?'
     } catch { New-VaResult $false "Full screen did not work: $($_.Exception.Message)" }
 }
-# Opens the lyrics of the song that Spotify has now.
+# Opens the lyrics of the song that Spotify has now. -Off closes them.
 function Show-Lyrics {
+    param([switch]$Off)
     try {
-        if ($script:AssistantDryRun) { return New-VaResult $true 'Would open the lyrics in Spotify.' }
+        if ($script:AssistantDryRun) { return New-VaResult $true "Would $(if ($Off) { 'close' } else { 'open' }) the lyrics in Spotify." }
         $w = Find-VaOpenWindow (Get-VaApp 'spotify')
+        if ($Off) {
+            $b = if ($w) { Find-VaButton $w.Handle '^lyrics$' 2 }
+            if (-not $b -or -not $b.On) { return New-VaResult $true 'No lyrics are open in Spotify. If they are on a page in Brave, say "Jupiter, close this tab".' }
+            if (-not (Invoke-VaButton $b)) { return New-VaResult $false 'The lyrics button of Spotify did not react.' }
+            return New-VaResult $true 'The lyrics are closed.'
+        }
         if (-not $w) { $o = Open-App -Id 'spotify'; if (-not $o.Ok) { return $o }; $w = Find-VaOpenWindow (Get-VaApp 'spotify') }
         if (-not $w -or -not (Wait-VaFront $w.Handle 3)) { return New-VaResult $false 'I could not bring Spotify to the front. Click on it first.' }
         $b = Find-VaButton $w.Handle '^lyrics$' 5

@@ -13,16 +13,41 @@ function Open-App($Id, $Query, [switch]$Reuse, $Site, $New) {
 }
 function Get-FrontApp { $script:frontApp }
 function Close-App($Id, $Site) { [void]$script:did.Add("close $Id$(if ($Site) { "/$Site" })") }
-function Set-FullScreen($Id, [switch]$Off) { [void]$script:did.Add("full screen $(if ($Off) { 'off' } else { 'on' })$(if ($Id) { " $Id" })") }
+function Set-FullScreen($Id, [switch]$Off) { [void]$script:did.Add("full screen $(if ($Off) { 'off' } else { 'on' })$(if ($Id) { " $Id" })"); [pscustomobject]@{ Ok = $true; Message = 'full'; Idle = $script:notFull } }
 function Send-Sum($Keys) { [void]$script:did.Add("sum $Keys"); [pscustomobject]@{ Ok = $true; Message = 'sum' } }
 function Open-LastVideo { [void]$script:did.Add('last video'); [pscustomobject]@{ Ok = -not $script:noVideo; Message = 'video' } }
 function Open-Video($Number, [switch]$Channel) { [void]$script:did.Add("video $Number$(if ($Channel) { ' of the channel' })"); [pscustomobject]@{ Ok = -not $script:noVideo; Message = 'video' } }
-function Show-Lyrics { [void]$script:did.Add('lyrics in Spotify') }
+function Show-Lyrics([switch]$Off) { [void]$script:did.Add($(if ($Off) { 'close lyrics' } else { 'lyrics in Spotify' })) }
 function Open-Folder($Name) { [void]$script:did.Add("folder $Name") }
 function Open-NoteFile { [void]$script:did.Add('note'); [pscustomobject]@{ Ok = -not $script:noteFails; Message = 'note' } }
 function Send-Words($Text) { [void]$script:did.Add("type $Text") }
 function Send-Edit($Name) { [void]$script:did.Add("edit $Name") }
 function Get-AssistantWindows { $script:windows }
+'@
+Set-Content "$dir\quick.ps1" @'
+function Invoke-Page($Do, $N, $Id) { [void]$script:did.Add("page $Do$(if ($null -ne $N) { " $N" })$(if ($Id) { " $Id" })"); [pscustomobject]@{ Ok = [bool]$script:short; Message = 'page' } }
+function Open-YouTubePage($Page) { [void]$script:did.Add("youtube page $Page") }
+function Set-WindowState($Do, $Id) { [void]$script:did.Add("window $Do$(if ($Id) { " $Id" })") }
+function Invoke-Laptop($Do) { [void]$script:did.Add("laptop $Do"); [pscustomobject]@{ Ok = $true; Message = 'laptop' } }
+function Invoke-Camera($Do) { [void]$script:did.Add("camera $Do") }
+'@
+Set-Content "$dir\speak.ps1" @'
+$script:said = @(); $script:speaking = $false
+function Invoke-Speech($Text) { $script:said += $Text }
+function Test-Speaking { $script:speaking }
+function Stop-Speaking { $script:speaking = $false }
+function Step-Speaking { }
+'@
+Set-Content "$dir\helper.ps1" @'
+function Invoke-Timer($Cmd) { [void]$script:did.Add("timer $($Cmd.do) $($Cmd.kind) $($Cmd.seconds)".Trim()); [pscustomobject]@{ Ok = $true; Message = 'The timer (eggs) rings.'; Say = 'It rings.'; LogAs = 'timer set' } }
+function Invoke-Note($Cmd) { [void]$script:did.Add("note $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'noted' } }
+function Invoke-Weather($Cmd) { [void]$script:did.Add("weather $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'sun' } }
+function Invoke-File($Cmd) { [void]$script:did.Add("file $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'file' } }
+function Open-FileNumber($N) { if ($script:fileList) { [void]$script:did.Add("file number $N"); [pscustomobject]@{ Ok = $true; Message = 'file' } } }
+function Open-RoutineFile { [void]$script:did.Add('routine file') }
+function Set-AssistantSetting($What, $Value) { [void]$script:did.Add("setting $What $Value"); [pscustomobject]@{ Ok = $true; Message = 'set' } }
+function Stop-Ringing { $was = [bool]$script:rings; $script:rings = $false; $was }
+function Step-Timers([switch]$Busy) { }
 '@
 Set-Content "$dir\engine.ps1" @'
 $script:ready = [pscustomobject]@{ Ready = $true; Why = '' }
@@ -106,6 +131,86 @@ Check 'a request that names a blocked app is refused without a question' ''
 Say 'openwrite' @{ app = 'paint'; text = 'hi' };                    Check 'opens another app and types' 'open paint|type hi '
 Say 'open' @{ app = 'paint' }; Say 'task' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
 Check 'no app named uses the open one' 'open paint|task paint do it'
+# Quick things
+Say 'page' @{ do = 'down'; n = 0; app = '' };                       Check 'scrolls a little' 'page down 0'
+Say 'page' @{ do = 'skip ad'; n = 1; app = 'youtube' };             Check 'a page of an app' 'page skip ad 1 youtube'
+Say 'open' @{ app = 'youtube'; page = 'shorts' };                   Check 'a page of YouTube' 'youtube page shorts'
+Say 'window' @{ do = 'minimize'; app = 'brave' };                   Check 'minimizes' 'window minimize brave'
+Say 'laptop' @{ do = 'brightness +20' };                            Check 'brightness' 'laptop brightness +20'
+Say 'camera' @{ do = 'photo' };                                     Check 'the camera' 'camera photo'
+Say 'camera' @{ do = 'photo' } 60;                                  Check 'never a picture from words of a minute ago' ''
+Say 'lyrics' @{ off = $true; app = ''; song = ''; query = '' };     Check 'closes the lyrics' 'close lyrics'
+$small = @{ on = $false; app = ''; else = 'minimize' }
+Say 'screen' $small;                                                Check 'minimize it: out of full screen' 'full screen off'
+$script:notFull = $true; Say 'screen' $small;                       Check 'minimize it, not in full screen: the window' 'full screen off|window minimize'
+Say 'screen' @{ on = $false; app = '' }; $script:notFull = $false;  Check 'exit full screen never minimizes' 'full screen off'
+$script:noPlayer = $true; $script:short = $true; Say 'media' @{ do = @('next'); app = ''; task = 'next video' }
+Check 'next, and no player answers: the button of a Short' 'media next|page next short'
+$script:short = $false; Say 'media' @{ do = @('seek 3600'); app = ''; task = 'go to 1 hour' }; $script:noPlayer = $false
+Check 'a jump that no player allows is not left to the AI' 'media seek 3600'
+# Timers, and Jupiter's voice
+$script:said = @(); Say 'timer' @{ do = 'start'; kind = 'timer'; seconds = 600; label = 'eggs' }
+Check 'a timer' 'timer start timer 600'; $script:said = @()
+function Spoken($name, $want) { if ("$($script:said -join '|')" -eq $want) { "ok    $name" } else { "FAIL  $name`n      want: $want`n      got:  $($script:said -join '|')"; $script:bad++ }; $script:said = @(); $script:did.Clear(); $script:pending = $null }
+Say 'timer' @{ do = 'left' };                                        Spoken 'only the words that are meant to be said' 'It rings.'
+Say 'laptop' @{ do = 'time' };                                       Spoken 'the time is said' 'laptop'
+Say 'laptop' @{ do = 'brightness +20' };                             Spoken 'the brightness is not: they see it' ''
+Say 'open' @{ app = 'paint' };                                       Spoken 'opening is not' ''
+Say 'unknown_app' @{ heard = 'telegram' };                           Spoken 'a problem is' 'Telegram is blocked to protect your information: private messages.'
+Say 'show' @{ kind = 'answer'; text = 'Canberra.' };                 Spoken 'an answer of the brain' 'Canberra.'
+Say 'task' $circle;                                                  Spoken 'the question before a task' 'Shall I do that in Paint?'
+Say 'task' $circle; $script:said = @(); Start-Sleep -Milliseconds 20; Say 'yes'; Spoken 'what the AI found is never said: it can be a message' ''
+Say 'setting' @{ what = 'speak'; value = $false };                   Check 'be quiet' 'setting speak False'
+$script:rings = $true; Step-Assistant ([pscustomobject]@{ action = 'no'; named = $false; at = Get-Now })
+if (-not $script:rings) { 'ok    "stop" ends an alarm, also without the name' } else { 'FAIL  the alarm still rings'; $script:bad++ }
+$script:rings = $true; $script:during = $null; Say 'task' $circle; Start-Sleep -Milliseconds 20; Say 'no'
+if (-not $script:rings -and $script:pending) { 'ok    the alarm first, the question stays' } else { 'FAIL  alarm and question'; $script:bad++ }
+$script:did.Clear(); $script:pending = $null; $script:speaking = $true; Say 'no'
+if (-not $script:speaking) { 'ok    "stop" while it speaks' } else { 'FAIL  it goes on speaking'; $script:bad++ }
+# "Make it 40%" after the brightness, and after the volume
+Say 'laptop' @{ do = 'brightness 70' }; Say 'media' @{ do = @('volume 40'); app = ''; level = 40 }; Check 'make it 40%, after the brightness' 'laptop brightness 70|laptop brightness 40'
+Say 'media' @{ do = @('volume 20'); app = '' }; Say 'media' @{ do = @('volume 40'); app = ''; level = 40 }; Check 'and after the volume' 'media volume 20|media volume 40'
+$back = @{ do = @('volume 60'); app = ''; level = 60; back = $true }
+Say 'media' $back;                                                    Check 'set it back to 60, after the volume' 'media volume 60'
+Say 'laptop' @{ do = 'brightness 70'; brain = $true }; Say 'media' $back; Check 'set it back to 60, after the AI changed the brightness' 'laptop brightness 70|laptop brightness 60'
+$script:lastLevel.At -= 200; Say 'media' $back;                       Check 'too long ago: it asks' ''
+Say 'laptop' @{ do = 'brightness 70' }; Say 'page' @{ do = 'zoom in'; n = 1; app = '' }; $script:did.Clear(); Say 'media' $back; Check 'after a zoom: it asks' ''
+Say 'media' @{ do = @('volume 40'); app = ''; level = 40 };           Check 'make it 40% is still the volume' 'media volume 40'
+Say 'think' @{ said = 'open'; rules = @() }; Check 'only "open"' ''
+# Sleep, shut down, restart
+function Set-Ringing { }
+function Set-Asking { }
+function Count($name, $want) { if ("$([bool]$script:countdown)" -eq $want) { "ok    $name" } else { "FAIL  $name"; $script:bad++ } }
+Say 'laptop' @{ do = 'shutdown' }; Count 'shutting down is only asked about' 'False'; $script:countdown = $null
+Say 'laptop' @{ do = 'shutdown' }; Say 'no';                         Check 'no' ''
+Say 'laptop' @{ do = 'shutdown' }; Start-Sleep -Milliseconds 20; Say 'yes'; Count 'after a yes it counts down' 'True'
+Step-Countdown;                                                      Check 'it does not start at once' ''
+Step-Assistant ([pscustomobject]@{ action = 'no'; named = $false; at = Get-Now }); Count '"stop" without the name ends it' 'False'
+$script:countdown = @{ Do = 'shutdown'; At = (Get-Now) - 1; Box = $null }; Step-Countdown; Check 'after the countdown' 'laptop shutdown'
+$script:countdown = @{ Do = 'sleep'; At = (Get-Now) - 1; Box = $null }; Step-Countdown;    Check 'the music stops before it sleeps' 'media pause|laptop sleep'
+$script:countdown = @{ Do = 'restart'; At = (Get-Now) + 9; Box = $null }; Say 'open' @{ app = 'paint' }; Count 'another request ends it' 'False'; $script:did.Clear()
+$script:countdown = @{ Do = 'restart'; At = (Get-Now) + 9; Box = [pscustomobject]@{ Gone = $true } }; $script:countdown.Box | Add-Member ScriptMethod Dispose { }; Step-Countdown; Count 'a click ends it' 'False'
+Say 'yes'; Count 'a yes without a question does nothing' 'False'
+Say 'laptop' @{ do = 'lock' };                                       Check 'locking needs no yes' 'laptop lock'
+# Notes, files, weather and routines
+Say 'note' @{ do = 'add'; items = @('milk') };                       Check 'a note' 'note add'
+Say 'weather' @{ do = 'show' };                                      Check 'the weather' 'weather show'
+Say 'file' @{ do = 'find'; name = 'x' };                             Check 'a file' 'file find'
+$script:fileList = $true; Say 'pick' @{ n = 2; task = 'the second one' }; Check 'the second of the files' 'file number 2'; $script:fileList = $false
+function Steps { @([pscustomobject]@{ action = 'open'; app = 'paint' }, [pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]@{ action = 'laptop'; do = 'lock' }) }
+Say 'routine' @{ do = 'run'; name = 'study mode'; steps = Steps };   Check 'a routine, in its order' 'open paint|media pause|laptop lock'
+Say 'routine' @{ do = 'run'; name = 'night'; steps = @([pscustomobject]@{ action = 'laptop'; do = 'sleep' }) + (Steps) }; Check 'it waits at a question' ''
+Say 'no';                                                            Check 'a no ends it' ''
+Say 'yes';                                                           Check 'nothing is left of it' ''
+Say 'routine' @{ do = 'run'; name = 'work'; steps = @([pscustomobject]@{ action = 'task'; task = 'choose red'; app = 'paint' }) + (Steps) }; Start-Sleep -Milliseconds 120; Say 'yes'; Check 'after a yes it goes on' 'open paint|task paint choose red|open paint|media pause|laptop lock'
+$script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'; $work = @([pscustomobject]@{ action = 'task'; task = 'choose red'; app = 'paint' }) + (Steps)
+Say 'routine' @{ do = 'run'; name = 'work'; steps = $work }; Start-Sleep -Milliseconds 120; $script:during = '{"action": "no", "at": 5.5}'; Say 'yes'; Check 'a stop while the AI works ends the routine too' 'open paint|task paint choose red|heard no True'
+$script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'; $script:queue.Enqueue('{"action": "no", "at": 5}')
+Say 'routine' @{ do = 'run'; name = 'x'; steps = Steps }; Check 'a stop between two steps' ''; $script:queue = $null
+$script:AssistantDryRun = $false; $script:boxes.Clear(); Say 'routine' @{ do = 'run'; name = 'work'; steps = @([pscustomobject]@{ action = 'task'; task = 'choose red'; app = 'paint' }) + (Steps) }
+$script:boxes[0].Answer = 'yes'; [void](Test-Click); Check 'after a click on yes it goes on as well' 'open paint|task paint choose red|open paint|media pause|laptop lock'; $script:AssistantDryRun = $true
+Say 'pick' @{ n = 3; file = $true; task = 'the third file' };        Check 'no list of files: no video instead' ''
+Say 'routine' @{ do = 'show'; names = @('a'); wrong = @('b') };      Check 'a dry run opens no file' ''
 # Apps that may be used as a whole
 Say 'open' @{ app = 'youtube'; query = 'lofi' };                    Check 'a search opens its results' 'open youtube [lofi]'
 $tube = @{ task = 'play lofi on YouTube'; app = 'youtube'; query = 'lofi' }
@@ -169,7 +274,7 @@ Say 'media' @{ do = @('volume 50') } ;                              Check 'the v
 $script:noPlayer = $true
 Say 'media' @{ do = @('pause'); app = ''; task = 'pause' };         Check 'without a player and a window nothing more happens' 'media pause'
 $script:windows = @([pscustomobject]@{ AppId = 'youtube' }); $script:frontApp = 'youtube'; Say 'media' @{ do = @('next'); app = ''; task = 'next song' }
-Check 'without a player the AI looks for the button' 'media next|open youtube again|task youtube next song'
+Check 'without a player the AI looks for the button' 'media next|page next short|open youtube again|task youtube next song'
 $script:windows = @([pscustomobject]@{ AppId = 'youtube' }); Say 'media' @{ do = @('play', 'volume +10'); app = 'youtube'; task = 'continue and turn it up' }
 Check 'and does only what is left' 'media play,volume +10|open youtube again|task youtube continue playing'
 $script:noPlayer = $false
@@ -221,6 +326,8 @@ if ($clicked -eq $true -and -not $b.Open -and $script:boxes[1].Text -eq 'Neha sa
 if (($script:did -join '|') -ne 'open youtube [lofi] again|task youtube play lofi on YouTube') { "FAIL  click did: $($script:did -join '|')"; $script:bad++ }
 $script:did.Clear(); Say 'task' $tube; $script:pending.Box.Answer = 'no'; [void](Test-Click); Say 'yes';   Check 'a click on No cancels it' ''
 $script:queue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
+$script:during = @((Line 'timer' @{ do = 'start'; kind = 'timer'; seconds = 60 }), (Line 'laptop' @{ do = 'brightness +20' }), (Line 'page' @{ do = 'down'; n = 1; app = '' })); Say 'task' $tube; if ($script:pending) { Start-Sleep -Milliseconds 20; Say 'yes' }; Follow
+if ("$($script:did -join '|')" -match 'timer start timer 60\|laptop brightness \+20\|page down 1$') { 'ok    while Jupiter works: a timer and the brightness at once, the page right after it' } else { "FAIL  quick things during a run: $($script:did -join '|')"; $script:bad++ }; $script:did.Clear()
 $script:during = @((Line 'screen' @{ on = $true; app = '' })); Say 'task' $tube; if ($script:pending) { Start-Sleep -Milliseconds 20; Say 'yes' }; Follow
 $got = $script:did -join '|'; if ($got -match 'task youtube [^|]*(\|heard [^|]*)*\|full screen on$') { 'ok    full screen, asked for while it works, comes right after' } else { "FAIL  full screen after: $got"; $script:bad++ }
 $script:queue = $null; $script:during = $null; $script:did.Clear()

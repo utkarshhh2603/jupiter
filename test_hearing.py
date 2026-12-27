@@ -187,7 +187,7 @@ x = fresh()
 x.brain = True  # brain.ps1 is there to ask
 got = hear(x, "Jupiter, play something else by them.")[0]
 check("a guess of the rules goes to the brain, with the guess", got["action"] == "think" and got["said"] == "play something else by them" and got["rules"][0]["app"] == "spotify")
-check("what no rule knows too", hear(x, "Jupiter, will it rain today?")[0] == {"action": "think", "said": "will it rain today?", "rules": []})
+check("what no rule knows too", hear(x, "Jupiter, is it going to flood tomorrow?")[0] == {"action": "think", "said": "is it going to flood tomorrow?", "rules": []})
 check("a clear command does not, but its words are kept for later", hear(x, "Jupiter, open Brave.")[0] == {**BRAVE, "said": "open Brave"})
 for text in ("Jupiter, tell Rahul I am late.", "Jupiter, write my dear friend.", "Jupiter, reply to the other one.", "Jupiter, message somebody else on WhatsApp.", "Jupiter, delete the other one."):
     got = hear(x, text)[0]
@@ -201,11 +201,11 @@ check("one word is passed on: it can answer a question", hear(x, "Jupiter, Kesar
 check("talk about the planet is not sent", hear(x, "Jupiter is the biggest planet.")[0] is None)
 check("nor what has no name in front", hear(x, "Play something else by them.")[0] is None and hear(x, "Will it rain today?")[0] is None)
 check("nor another voice, nor an unsure one", hear(x, "Jupiter, play something else by them.", OTHER)[0] is None and hear(x, "Jupiter, play something else by them.", UNSURE)[0] is None)
-check("nor unclear sound", hear(x, "Jupiter, will it rain today?", score=-0.6, again="Hmm hmm.")[0] is None)
+check("nor unclear sound", hear(x, "Jupiter, is it going to flood tomorrow?", score=-0.6, again="Hmm hmm.")[0] is None)
 working[0] = True
 check("while the AI works there is no thinking", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task")
 x = fresh()
-check("without a brain nothing changes", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task" and hear(x, "Jupiter, will it rain today?")[0] is None)
+check("without a brain nothing changes", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task" and hear(x, "Jupiter, is it going to flood tomorrow?")[0] is None)
 x.person = None
 x.person = type("Anybody", (), {"next": 0})()
 x.whose = lambda phrase, called: 1.0
@@ -344,5 +344,82 @@ check("a voice like the person's is reported", "mix you up" in shown)
 cough = mine[:3] + [tone(1.5, -20, 900)] + mine[3:6]
 person, *_, shown = teach(cough, lines + ["Jupiter, open Brave and search for cats."])
 check("a line in another voice is read again", "sounded different" in shown and person.margin(tone(1.5, -20)) > 0.3)
+# ---- Jupiter's own voice, and alarms ----
+x = fresh()
+talk = [0.0, 0.0, False, False]
+x.talk = lambda: tuple(talk)
+talk[0], talk[1] = clock[0] + 2, float("inf")
+check("its own voice is left out, and not called another person's", hear(x, "Jupiter, open Brave.", OTHER) == (None, "") and x.status() == "  (left out: 1 from my own voice)")
+check("the person can speak over it", hear(x, "Jupiter, open Brave.")[0] == BRAVE)
+talk[1] = clock[0]
+check("a while after it has spoken others are others again", hear(x, "Hello.", OTHER)[0] is None and x.status() == "  (left out: 1 from other voices)")
+check("no alarm: stop needs the name", hear(x, "Stop.")[0] is None)
+talk[2] = True
+check("an alarm rings: stop needs no name", hear(x, "Stop.")[0] == {"action": "no", "named": False})
+check("but only from the person", hear(x, "Stop.", OTHER)[0] is None)
+talk[2] = False
+check("no question any more", hear(x, "Yes, do it.", again="Yes, do it.")[0] is None)
+talk[3] = True
+check("a question is open, however long ago the request was", hear(x, "Yes, do it.", again="Yes, do it.")[0] == {"action": "yes", "named": False} and hear(x, "No.")[0] == {"action": "no", "named": False})
+check("but only for the person", hear(x, "Yes, do it.", OTHER, again="Yes, do it.")[0] is None)
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, "talk")
+    check("no file yet", v.talk_times(f) == (0.0, 0.0, False, False) == v.talk_times(None))
+    for said, want in (("10.5 0.000 0 0", (10.5, float("inf"), False, False)), ("10.5 12.000 1 1", (10.5, 12.0, True, True)), ("", (0.0, 0.0, False, False)), ("10.5", (0.0, 0.0, False, False))):
+        open(f, "w").write(said)
+        check(f"the file says {said!r}", v.talk_times(f) == want)
+# ---- Going on without the name ----
+x = fresh()
+wants = [True]
+x.follow = lambda: wants[0]
+PAUSE = {"action": "media", "do": ["pause"], "app": "", "task": "pause"}
+def did(got):
+    return got and (got["action"], got.get("do") or got.get("app"))
+check("no command before: the name is needed", hear(x, "Pause.")[0] is None)
+hear(x, "Jupiter, open Brave.")
+check("soon after a command it is not", did(hear(x, "Pause.")[0]) == ("media", ["pause"]))
+check("and again after that one", did(hear(x, "Scroll down.")[0]) == ("page", "down"))
+check("not in another voice", hear(x, "Pause.", OTHER)[0] is None)
+check("not in a voice that is perhaps the person's", hear(x, "Pause.", UNSURE)[0] is None)
+for t in ("Close Brave.", "Play lofi on YouTube.", "Write hello.", "Shut down.", "Take a picture.", "Add milk to my list.", "Press enter.", "Remind me at 6 to call home.", "Lock the laptop.", "Search for cats."):
+    hear(x, "Jupiter, open Brave.")
+    check(f"never without the name: {t}", hear(x, t)[0] is None)
+x.brain = True
+hear(x, "Jupiter, open Brave.")
+check("other talk goes nowhere, also not to Gemini", hear(x, "Did you see the match last night?")[0] is None)
+check("nor does what it did", "said" not in (hear(x, "Pause.")[0] or {"said": 1}))
+x.brain = False
+hear(x, "Jupiter, open Brave.")
+check("after 8 seconds the name is needed again", hear(x, "Pause.", after=9)[0] is None)
+hear(x, "Jupiter, write hello.")
+check("after dictated words too", hear(x, "Pause.")[0] is None)
+hear(x, "Jupiter, open Brave.")
+working[0] = True
+check("and while the engine works", hear(x, "Pause.")[0] is None)
+working[0], wants[0] = False, False
+hear(x, "Jupiter, open Brave.")
+check("turned off", hear(x, "Pause.")[0] is None)
+hear(x, "Jupiter, shut down the laptop.")
+check("the yes to that needs no name", hear(x, "Yes, do it.", again="Yes, do it.")[0] == {"action": "yes", "named": False})
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, "settings.json")
+    check("no settings yet", v.setting("follow", True, f) is True)
+    open(f, "w", encoding="utf-8-sig").write('{"follow": false}')
+    check("a setting", v.setting("follow", True, f) is False and v.setting("x", 5, f) == 5)
+    open(f, "w").write("{ broken")
+    check("a broken file", v.setting("follow", True, f) is True)
+    # ---- Routines ----
+    f = os.path.join(d, "my-routines.txt")
+    r = grammar.helpers.routines
+    r.path = f
+    check("no routines", (grammar.command("Jupiter, study mode", names) or {}).get("action") != "routine")
+    open(f, "w", encoding="utf-8").write("# mine\nStudy mode: open Notepad, play lofi on YouTube, volume 20\nबस: pause\nbad: open Notepad, fly to the moon now, take a picture\nno colon here\n")
+    got = grammar.command("Jupiter, start study mode please", names)
+    check("a routine", got and [s["action"] for s in got["steps"]] == ["open", "task", "media"] and got["name"] == "Study mode", got)
+    check("a step it does not know, and the camera, are left out and told", len(r.wrong) == 2 and "camera" not in [s["action"] for s in r.all[("bad",)][1]], r.wrong)
+    check("its words never go to Gemini", grammar.for_brain(got, "study mode", False) == ("", False))
+    check("in a sentence it is only a word", grammar.command("Jupiter, what is study mode in general", names) != got)
+    r.path = ""
+    r.load(names)
 print(f"{wrong} wrong" if wrong else "all passed")
 sys.exit(1 if wrong else 0)

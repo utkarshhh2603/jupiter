@@ -5,7 +5,7 @@ Windows 11, Windows PowerShell 5.1, Python 3.12. [README.md](README.md) tells ho
 The name "Jupiter" is in grammar.py (`NAME` and `SPELLINGS`) and in the messages to the person. "The engine" in `engine\` is a part of the
 open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings keep that name.
 
-    voice_listen.py --(one JSON object per line on stdout)--> assistant.ps1 --> apps.ps1 / media.ps1 / engine.ps1
+    voice_listen.py --(one JSON object per line on stdout)--> assistant.ps1 --> apps.ps1 / quick.ps1 / media.ps1 / helper.ps1 / speak.ps1 / engine.ps1
     engine.ps1 --> the engine's Windows program <--> engine_relay.py <--> the engine's brain --> Google Gemini
 
 `voice_listen.py` handles each phrase in this order: loud enough to be near (`nearby`; `moving_floor` follows the sound of the room, so that a song does not keep a phrase from ending), the person's voice
@@ -18,6 +18,8 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Hearing and understanding | `voice_listen.py`, `speaker.py`, `grammar.py`, `library.py`, `well-known.txt` |
 | What was meant, when the fixed rules are not sure | `brain.ps1` |
 | Apps, windows and players | `apps.json`, `apps.ps1`, `media.ps1` |
+| Pages, windows, the laptop and the camera, without the AI | `quick.ps1` |
+| Timers, notes, files, weather, routines, settings, speaking | `helpers.py`, `helper.ps1`, `speak.ps1` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
 | The part that joins them | `assistant.ps1` |
 | Tests | `test_*`, `people_*.txt`; `test-all.ps1` runs them all |
@@ -26,18 +28,28 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 
 | action | other fields | example of what is said, after "Jupiter" |
 |---|---|---|
-| `open` | `app`: an app id from apps.json; sometimes `query`: words to search for, without the AI | "open Chrome", "calculator kholo", "search lofi beats on YouTube" |
+| `open` | `app`: an app id from apps.json; sometimes `query`: words to search for, without the AI, or `page` (YouTube: home, shorts, subscriptions, history, later, liked) | "open Chrome", "calculator kholo", "search lofi beats on YouTube" |
 | `openwrite` | `app`: an app id with `typing` true (not YouTube, Spotify, WhatsApp: there a place to write comes first), `text` | "open notepad and write hello world" |
 | `close` | `app`: an app id from apps.json, `tab` (the tab in front) or `front` (the allowed app in front; in Brave only the tab) | "close calculator", "calculator band karo", "close it" |
 | `folder` | `folder`: downloads, documents, desktop, pictures, music, videos | "open my downloads folder" |
 | `write` | `text` | "write good morning", "hello likho" |
 | `edit` | `edit`: newline, delete_that, delete_word, select_all, copy, cut, paste, undo, redo, save, enter | "delete that", "sab select karo", "send it" |
 | `task` | `task`: the request in the person's words, `app`: app id or "" (the app in front), sometimes `query`: what to open the results for first. With `sum` (the keys for Calculator, "23*24") or `last` (the video watched last) it is done without the AI | "calculate 5 plus 6 times 7", "play Believer": anything that no other row covers |
-| `media` | `do`: a list of play, pause, next, previous, mute, unmute, "volume 50", "volume +10"; `app` or ""; `task`: the words, for the AI when no player answers | "pause", "volume up", "gaana band karo" |
+| `media` | `do`: a list of play, pause, next, previous, mute, unmute, "volume 50", "volume +10", "seek 3600" (seconds from the beginning), "seek +30", "seek -10", "shuffle on", "shuffle off", "repeat one", "repeat on", "repeat off"; `app` or ""; `task`: the words, for the AI when no player answers | "pause", "volume up", "gaana band karo" |
 | `unclear` | `heard` | "close 45": a close without a known app. The person is asked to say it again |
-| `screen` | `on`: true or false; `app` or "" | "full screen", "remove full screen" |
-| `pick` | `n`: 1 to 5; `task`: the words, for the AI when it does not work | "play the second video" |
-| `lyrics` | `app`: "", spotify or brave; `song` and `query`: the words, or "" | "open lyrics", "open lyrics of Red" |
+| `screen` | `on`: true or false; `app` or "". `else`: "minimize" for "minimize it": the window, when nothing is in full screen | "full screen", "remove full screen" |
+| `page` | `do`: up, down, top, bottom, back, forward, refresh, "next tab", "previous tab", "tab 2", "tab last", "reopen tab", "zoom in", "zoom out", "zoom normal", "skip ad", "subtitles on", "subtitles off", "next short", "previous short"; `n`: how far (0 a little, 1 as usual, 3 a lot); `app` or ""; `task` | "scroll down a little", "skip the ad" |
+| `window` | `do`: minimize, maximize, restore, desktop (all away), undo (all back), left, right (half of the screen), front, other (the window from before); `app` or "" for the one in front | "minimize Brave", "show the desktop" |
+| `laptop` | `do`: "brightness 50", "brightness +20", battery, time, date, screenshot, lock, wifi, bluetooth, "wifi off", "bluetooth on"; sleep, shutdown, restart (with `ask`: only after a yes and a countdown of 10 seconds) | "increase the brightness" |
+| `timer` | `do`: start, ask, left, cancel, snooze; `kind`: timer, alarm, reminder; `label`; `seconds`, or `h`, `m`, `half` ("either": before or after noon is not known), `day`; `all` | "remind me at 6 to call mom" |
+| `note` | `do`: add (`items`), show, remove (`what`), clear, restore, secret (a password: refused) | "add milk to my list" |
+| `file` | `do`: latest, find (`name`, `open`); `kind`: "", pdf, document, presentation, sheet, picture, video, song, screenshot, photo, folder | "find the file resume" |
+| `weather` | `do`: show, rain, city; `city`; `day`: "", tomorrow or a weekday | "will it rain today" |
+| `routine` | `do`: run (`name`, `steps`: a list of commands), show (`names`, `wrong`) | "study mode" |
+| `setting` | `what`: speak, follow, autostart, dot; `value` | "be quiet", "always need your name" |
+| `camera` | `do`: photo, record, stop | "take a picture" |
+| `pick` | `n`: 1 to 5; `file`: true when a file was named ("the third file"). Within 90 seconds of a list of files it means that list; `task`: the words, for the AI when it does not work | "play the second video" |
+| `lyrics` | `app`: "", spotify or brave; `song` and `query`: the words, or "". `off`: true closes them | "open lyrics", "open lyrics of Red" |
 | `yes` / `no` | `named`: false when it was said without the name | "yes do it", "haan karo" / "no", "cancel", "mat karo", "stop" |
 | `called` | | "Jupiter" alone: the next phrase, within 8 seconds, needs no name |
 | `unknown_app` | `heard`: the name | "open Telegram" (assistant explains why not) |
@@ -77,7 +89,7 @@ in "say only" mode. Your own sentences can go in `%LOCALAPPDATA%\VoiceAssistant\
 `open`, `close` and `task` can have `site`: an id from the list `sites` in apps.json (Hotstar, Netflix, Prime Video).
 `app` is then the browser. While the engine works, `open`, `close`, `openwrite`, `folder` and `task` end the run and are
 done next; `media` is done at once beside it; the same task again is ignored; `write` and `edit` are skipped.
-`screen` and `lyrics` are done right after the run.
+`screen`, `lyrics`, `page`, `window` and `camera` are done right after the run, `laptop` at once beside it.
 
 `my-names.txt` (in `%LOCALAPPDATA%\VoiceAssistant`, one name per line) has names the person uses often. `grammar.correct` puts a name
 in where the words sound the same. Never in messages or dictated words. Only the small speech model gets them as a hint.
@@ -95,6 +107,25 @@ words. A phrase that is only perhaps the person's voice is never carried out: th
 
 With `--why` (added when there is a log) the listener also prints `{"action": "missed", "why": voice|maybe|noise|name|unclear|soft, "seconds", "margin",
 "level", "room", "at"}` for a phrase that it heard and did not follow. `Read-Command` writes it to the log and nothing else sees it.
+
+The camera is used only when the person's own words ask for a picture or a recording: the rules in grammar.py must fit the whole
+sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence itself, so a guess of Gemini can never start it.
+`quick.ps1` presses buttons by their names (Windows UI Automation) and sends keys only to the window in front, never letters.
+`quick_command` in grammar.py is tried before every other rule except "stop" and "close it", and only fits whole sentences.
+
+`helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
+`helpers.private` names what never goes to Gemini: timers, reminders, notes, files, routines and the person's city.
+
+Going on without the name: for 8 seconds after a command `Listener` also takes `helpers.follow_up`, only in a voice that is surely the person's, and only
+for what does no harm (player, volume, page, window, open, time, battery, brightness). All other words are dropped: not shown, not logged, not sent.
+
+Jupiter's own voice: `speak.ps1` writes to the `--talk-file` when it speaks, whether an alarm rings, and whether a question of Jupiter is open (then its yes or no needs no name). It gets only answers and problems, never what
+the AI saw, messages or dictated words. With `--dot` the listener also prints `{"dot": "ready" | "hearing" | "thinking" | "silent"}`; `Assistant.Listener` keeps
+those lines for the dot, and nothing else sees them.
+
+Files: only names are read. `Open-FoundFile` opens what is in `$OPENS` and only shows everything else; nothing is changed, moved, deleted or sent.
+Shutting down never forces a program to close (no `/f`, and no time for `/t`, which would imply it). Only one Jupiter runs at a time (a mutex).
+"Start with Windows" is one shortcut in the Startup folder: no registry. It is off until the person asks for it.
 
 A `media` command with an `app` changes the sound of that program only (`Set-AppSound`), never the laptop's.
 
@@ -163,6 +194,8 @@ only reports what it would do.
 1. Privacy first. Blocked apps are never opened, typed into, or in a screenshot sent to a model. The person's own Brave,
    Spotify and WhatsApp are not blocked (see `whole`), but banks, payments and password managers stay so, in Brave too.
 2. Never print, log, save to a file, or pass on a command line: API keys, dictated audio, dictated words, passwords.
+   One exception: what they tell it to note or to remind them of is kept in `notes.txt` and
+   `timers.json` in `%LOCALAPPDATA%\VoiceAssistant`, never in the log and never sent.
    The log (`%LOCALAPPDATA%\VoiceAssistant\log.txt`) has commands and results only, never words to search for or send, or
    what the AI read. A search opens a link, so its words are in the browser's history and on that program's command line.
    `my-voice.json` next to it has the person's voice as 192 numbers. No sound is kept. Of what it heard and did not follow, also from

@@ -6,7 +6,9 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
 
 - **Speech stays on your laptop.** Whisper turns your voice into words there. The sound is never saved or sent.
 - **Clear requests work without an AI service:** open and close apps, play videos on YouTube, search on YouTube and Spotify, pause and
-  volume (of the laptop or of one app), full screen, lyrics, sums, dictation.
+  volume (of the laptop or of one app), full screen, lyrics, sums, dictation, another place in a video ("go to 1 hour"), scrolling and tabs,
+  windows side by side, brightness, battery, screenshots, timers and reminders, a list, finding files, Wi-Fi, lock and shut down (it asks
+  first), your own routines. The weather comes from [Open-Meteo](https://open-meteo.com). Also the camera, only when you ask for a picture or a recording.
 - **Unclear ones are understood too:** "play something else by them", "close both", "who sings this". Then Google Gemini is asked what you
   meant. It can only choose from what Jupiter can already do.
 - **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by Google Gemini and an engine
@@ -27,6 +29,9 @@ This is a personal project, made for one laptop. Read this first:
   every Brave window you can see, signed in as you. With a free Gemini key, Google says people may read what is sent.
 - The AI can make mistakes, and a web page can try to mislead it. It asks before it sends, deletes or pays. Read that question.
 - Pages of banks, payment services and password managers stop it, but a list like that is never complete.
+- For 8 seconds after a command, simple things such as "pause" need no name. Say "Jupiter, always need your name" to turn that off.
+- Your list and reminders are kept as plain text in `%LOCALAPPDATA%\VoiceAssistant`. Do not put passwords there.
+- Asking for the weather sends the city to Open-Meteo.
 - The voice check is not a lock. A recording of you, or somebody who sounds like you, can get through.
 
 ## Install

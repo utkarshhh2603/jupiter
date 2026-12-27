@@ -19,6 +19,10 @@ def results(a, q): return {"action": "open", "app": a, "query": q}
 def media(*do, a="", t=None): return {"action": "media", "do": list(do), "app": a, "task": t}
 def on(d, site): return {**d, "app": "brave", "site": site}
 def full(on, a=""): return {"action": "screen", "on": on, "app": a}
+def page(do, t, n=1, a=""): return {"action": "page", "do": do, "n": n, "app": a, "task": t}
+def window(do, a=""): return {"action": "window", "do": do, "app": a}
+def laptop(do): return {"action": "laptop", "do": do}
+def camera(do): return {"action": "camera", "do": do}
 def lyrics(song="", q="", a=""): return {"action": "lyrics", "app": a, "song": song, "query": q}
 def shut(a): return {"action": "close", "app": a}
 def sound(what, t, a=""): return {"action": "media", "do": [what], "app": a, "task": t}
@@ -178,7 +182,7 @@ NAMED = [
     (media("volume 100"), "Jupiter, full volume", "Jupiter, volume full karo", "Jupiter, set the volume to maximum", "Jupiter, volume 400"), (media("volume +20"), "Jupiter, increase the volume by 20"),
     (media("play", "volume +10"), "Jupiter, continue the match and increase its volume."), (media("pause", "mute"), "Jupiter, pause it and then mute"),
     (task("mute Rahul on WhatsApp", "whatsapp"), "Jupiter, mute Rahul on WhatsApp"), (task("mute the microphone"), "Jupiter, mute the microphone"),
-    (task("pause and tell me the time"), "Jupiter, pause and tell me the time"), (task("continue reading the page"), "Jupiter, continue reading the page"),
+    (task("continue reading the page"), "Jupiter, continue reading the page"),
 
     # Websites with films and matches: in Brave.
     (on(app("brave"), "hotstar"), "Jupiter, open Hotstar", "Jupiter, open hot star.", "Jupiter, Hotstar kholo", "जुपिटर, हॉटस्टार खोलो", "Jupiter, open Hotstar in Brave"),
@@ -219,7 +223,7 @@ NAMED = [
      "Jupiter, Brave mein WhatsApp band karo", "Jupiter, close WhatsApp from Brave"),
     (shut("youtube"), "Jupiter, close YouTube on Brave", "Jupiter, close the YouTube tab", "Jupiter, close the YouTube tab in Brave"), (shut("tab"), "Jupiter, close this tab", "Jupiter, close the tab", "Jupiter, close the current tab in Brave", "Jupiter, tab band karo"),
     ({"action": "close", "app": "brave", "site": "hotstar"}, "Jupiter, close Hotstar on Brave"), (unclear("close the blue thing on Brave"), "Jupiter, close the blue thing on Brave"),
-    (task("close the ad on YouTube", "youtube"), "Jupiter, close the ad on YouTube"), (shut("word"), "Jupiter, close Word"), (shut("brave"), "Jupiter, close Brave"),
+    (shut("word"), "Jupiter, close Word"), (shut("brave"), "Jupiter, close Brave"),
     ({"action": "open", "app": "brave"}, "Jupiter, open current Brave screen"),
     (sound("volume +10", "increase the voice"), "Jupiter, increase the voice"), (sound("volume 100", "make the voice 100"), "Jupiter, make the voice 100"),
     (sound("volume 50", "make the videos voice to 50"), "Jupiter, make the videos voice to 50"), (sound("volume 50", "make the videos volume 50%"), "Jupiter, make the videos volume 50%"),
@@ -232,6 +236,17 @@ NAMED = [
     ({"action": "close", "app": "spotify"}, "Jupiter, close spot if I", "Jupiter, close Spotifi"),
     (task("close the popup in Brave", "brave"), "Jupiter, close the popup in Brave"),
 
+    # Quick things, all the fields (people_quick.txt has the many ways to say them)
+    (sound("seek 3600", "go to 1 hour in the video"), "Jupiter, go to 1 hour in the video"), (sound("seek -10", "go back 10 seconds on YouTube", "youtube"), "Jupiter, go back 10 seconds on YouTube."),
+    (sound("shuffle on", "turn on shuffle in Spotify", "spotify"), "Jupiter, turn on shuffle in Spotify"),
+    (page("down", "scroll down"), "Jupiter, scroll down.", "Okay Jupiter, can you scroll down"), (page("down", "scroll down a little", 0), "Jupiter, scroll down a little"),
+    (page("skip ad", "close the ad on YouTube", a="youtube"), "Jupiter, close the ad on YouTube"), (page("tab last", "go to the last tab"), "Jupiter, go to the last tab"),
+    ({**app("youtube"), "page": "shorts"}, "Jupiter, open YouTube Shorts", "Jupiter, YouTube Shorts."), (window("minimize", "brave"), "Jupiter, minimize Brave"), (window("minimize", "brave"), "Jupiter, minimize Hotstar"),
+    (window("desktop"), "Jupiter, show the desktop"), ({**full(False), "else": "minimize"}, "Jupiter, minimize it"), (laptop("brightness +20"), "Jupiter, increase the brightness"), (laptop("brightness 50"), "Jupiter, set the brightness to 50%."),
+    (camera("photo"), "Jupiter, take a picture"), (camera("record"), "Jupiter, start recording"), (camera("stop"), "Jupiter, stop recording"), ({**lyrics(), "off": True}, "Jupiter, close the lyrics"),
+    (sound("pause", "pause") | {"then": [laptop("time")]}, "Jupiter, pause and tell me the time"),
+    (None, "take a picture", "start recording", "scroll down", "I will start recording", "Jupiter is taking a picture"),
+
     # Without the AI: plain sums, "make it 10%" and the video watched last
     (total("run 73 into 24", "73*24"), "Jupiter, run 73 into 24"), (total("what is 23 times 24?", "23*24"), "Jupiter, what is 23 times 24?"),
     (total("open calculator and calculate 8x8", "8*8"), "Jupiter, open calculator and calculate 8x8."), (total("What's 1,200 divided by 4.5?", "1200/4.5"), "Jupiter, What's 1,200 divided by 4.5?"),
@@ -240,8 +255,8 @@ NAMED = [
     (total("calculate 5 plus 6 minus 3", "5+6-3"), "Jupiter, can you please calculate 5 plus 6 minus 3"), (total("do square root of 81", "81@"), "Jupiter, do square root of 81"),
     (total("work out 15 percent of 200", "15*200/100"), "Jupiter, work out 15 percent of 200"), (total("square of 12", "12*12"), "Jupiter, square of 12"), (task("calculate 20 percent off 500", "calculator"), "Jupiter, calculate 20 percent off 500"), (total("calculate 24/7", "24/7"), "Jupiter, calculate 24/7"),
     (task("calculate 5 plus 6 times 3", "calculator"), "Jupiter, calculate 5 plus 6 times 3"), (task("what is 9-11"), "Jupiter, what is 9-11"), (task("tell Rahul 5 plus 5 is 10", "whatsapp"), "Jupiter, tell Rahul 5 plus 5 is 10"),
-    (results("brave", "5 times 5"), "Jupiter, search for 5 times 5"), (sound("volume 10", "make it 10%"), "Jupiter, make it 10%"), (sound("volume 30", "set it to 30 percent"), "Jupiter, set it to 30 percent."),
-    (sound("volume 20", "ise 20% karo"), "Jupiter, ise 20% karo"), (task("make it 50"), "Jupiter, make it 50"),
+    (results("brave", "5 times 5"), "Jupiter, search for 5 times 5"), ({**sound("volume 10", "make it 10%"), "level": 10}, "Jupiter, make it 10%"), ({**sound("volume 30", "set it to 30 percent"), "level": 30}, "Jupiter, set it to 30 percent."),
+    ({**sound("volume 20", "ise 20% karo"), "level": 20}, "Jupiter, ise 20% karo"), (task("make it 50"), "Jupiter, make it 50"),
     *[({"action": "task", "task": x, "app": "youtube", "last": True}, f"Jupiter, {x}") for x in ("play the most recent video I was watching", "open the last video I watched", "play the video I was watching",
       "continue watching my last video", "play my last watched video", "jo video main dekh raha tha wo chalao")],
     (sound("previous", "play the previous video"), "Jupiter, play the previous video"),
@@ -287,7 +302,7 @@ NAMED = [
     (app("brave"), "Jupiter, open Brave.", "Jupiter. Open brave.", "Jupyter open Brave browser", "Jupiter, Jupiter, open Brave!", "Okay Jupiter, can you open Brave?", "जूपिटर, ओपन ब्रेव"),
     ({"action": "called"}, "Jupiter", "Jupiter.", "Jupyter!", "Hey Jupiter", "जुपिटर", "जुपितर।", "Jupiter, are you there?", "Jupiter, can you hear me?", "Jupiter, how are you?", "Hello Jupiter", "Jupiter, suno"),
     (NO, "Jupiter, stop.", "Jupiter ruko", "Jupiter, no"), (STOP, "Jupiter, stop listening", "Hey Jupiter, stop listening please"), (YES, "Jupiter, yes, do it.", "Jupiter, haan karo"),
-    (None, "Jupiter is scary", "Jupyter was fun", "Jupiter, close the window", "Jupiter, open the door", "Jupiter Ascending is not a good film", "Jupiter blah", "Jupiter, is it raining", "Jupiter, thank you.", "Thanks, Jupiter", "Jupiter, good job", "Jupyter from the plane"),
+    (None, "Jupiter is scary", "Jupyter was fun", "Jupiter, close the window", "Jupiter, open the door", "Jupiter Ascending is not a good film", "Jupiter blah", "Jupiter, is it alive", "Jupiter, thank you.", "Thanks, Jupiter", "Jupiter, good job", "Jupyter from the plane"),
 ]
 
 # Ordinary talk in the room, half-heard commands, and yes or no inside a sentence.

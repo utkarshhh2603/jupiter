@@ -365,6 +365,7 @@ try {
     Check 'a search opens a tab in your own Brave window' "$((Open-App -Id 'youtube' -Query 'lo-fi & more').Message) $($desk.Front) $($desk.Windows.Count - $script:had)" 'YouTube is open with the results. 30 0'
     Check 'with the words in the link' "$($started[0])" "$((Get-VaLaunch (Get-VaApp 'youtube')).Exe) https://www.youtube.com/results?search_query=lo-fi%20%26%20more"
     Check 'Jupiter sees it, and the other window with YouTube' "$(@(Get-AssistantWindows | Where-Object AppId -eq 'youtube').Count) $(Get-FrontApp)" '2 youtube'
+    $was = $desk.Windows["$($desk.Front)"].Title; $desk.Windows["$($desk.Front)"].Title = '(3) YouTube - Brave'; Check 'also with a number of notifications in its name' (Get-FrontApp) 'youtube'; $desk.Windows["$($desk.Front)"].Title = $was
     $desk.Windows['30'].Title = 'lo-fi & more - YouTube - Brave'; $desk.Front = 4
     Check 'without a search the open tab comes back' "$((Open-App -Id 'youtube').Message) $($desk.Front) $($started.Count)" 'YouTube is open. 30 1'
     $desk.Windows['30'].Title = 'Some news - Brave'
@@ -421,6 +422,11 @@ try {
     New-Window 48 'brave.exe' 'web.whatsapp.com' 'Chrome_WidgetWin_1'; [void](Add-VaOwned (Get-VaApp 'whatsappweb') $desk.Windows['48'] '' '' @())
     Check 'the window that Jupiter opened for it is closed, whatever its title' "$((Close-App -Id 'whatsappweb').Message) $($closed -join ',')" 'WhatsApp Web is closed. 48'
     $desk.Windows['45'].Title = 'Some news - Brave'; Check 'close this tab' "$((Close-App -Id 'tab').Message) $($pressed -join ',')" 'That tab is closed. Ctrl+87'
+    # With notifications YouTube's first page is called "(3) YouTube": also in front, also behind another tab.
+    foreach ($t in 'YouTube', '(3) YouTube', '(12) Cats - YouTube') { $desk.Windows['45'].Title = "$t - Brave"; $script:tabs['45'] = @(); $pressed.Clear(); Check "YouTube is closed: $t" "$((Close-App -Id 'youtube').Message) $($pressed -join ',')" 'YouTube is closed. Ctrl+87' }
+    $desk.Windows['45'].Title = 'Some news - Brave'; $script:tabs['45'] = 'Some news', '(3) YouTube'; $pressed.Clear(); Check 'also behind another tab' "$((Close-App -Id 'youtube').Message) $($pressed -join ',')" 'YouTube is closed. Ctrl+87'
+    $desk.Windows['45'].Title = 'Some news - Brave'; $script:tabs['45'] = 'How to use YouTube', '3 YouTube tips'; $pressed.Clear(); Check 'a page about YouTube is left alone' "$((Close-App -Id 'youtube').Message)|$($pressed.Count)" 'YouTube is not open in Brave.|0'
+    $script:tabs['45'] = @(); $desk.Windows['45'].Title = 'Some news - Brave'
     $desk.OnKey = $null
     # Videos
     function L($id, $more = '', $site = 'https://www.youtube.com/watch?v=') { [pscustomobject]@{ Name = $id; Link = "$site$id$more"; Element = $null } }
@@ -446,7 +452,9 @@ try {
     Check 'full screen: the button of the video' "$((Set-FullScreen).Message) $($desk.Front) $script:invoked $($pressed.Count)" 'It is in full screen now. 45 1 0'
     Check 'said twice it stays on' "$((Set-FullScreen).Message) $script:invoked" 'It is in full screen already. 1'
     Check 'remove full screen: Esc' "$((Set-FullScreen -Off).Message) $($pressed -join ',')" 'Full screen is off. 27'
+    Check 'it tells when there was nothing to leave, for "minimize it"' "$((Set-FullScreen -Off).Idle)" 'True'
     Check 'said twice nothing is pressed' "$((Set-FullScreen -Off).Message) $($pressed.Count)" 'It is not in full screen. 1'
+    $script:full['45'] = $true; $script:leaves = '27'; Check 'but not when it did leave' "$([bool](Set-FullScreen -Off).Idle)" 'False'
     $script:full['45'] = $true; $script:leaves = '122'; $pressed.Clear()
     Check 'a browser that was put there with F11 leaves too' "$((Set-FullScreen -Off).Ok) $($pressed -join ',')" 'True 27,122'
     $script:button = $null; $pressed.Clear()
@@ -459,6 +467,8 @@ try {
     Check 'lyrics: the button of Spotify' "$((Show-Lyrics).Message) $($desk.Front) $script:invoked" 'The lyrics are open in Spotify. 47 1'
     $script:button = B 'Lyrics' $true $true; Check 'open already: not pressed again' "$((Show-Lyrics).Ok) $script:invoked" 'True 1'
     $script:button = B 'Lyrics' $false; Check 'a song without lyrics' "$((Show-Lyrics).Message) $script:invoked" 'Spotify has no lyrics for this song. 1'
+    $script:button = B 'Lyrics' $true $true; Check 'close the lyrics: the same button' "$((Show-Lyrics -Off).Message) $script:invoked" 'The lyrics are closed. 2'
+    $script:button = B 'Lyrics'; Check 'closed already: not opened by mistake' "$((Show-Lyrics -Off).Message -replace ' If.*') $script:invoked" 'No lyrics are open in Spotify. 2'; $script:invoked = 1
     $script:AssistantDryRun = $true; Check 'a dry run presses nothing' "$((Show-Lyrics).Message) $((Set-FullScreen -Off).Message) $script:invoked" 'Would open the lyrics in Spotify. Would do: full screen off. 1'; $script:AssistantDryRun = $false
     $desk.OnKey = $null; $desk.Focus = 'Edit'; $desk.Windows.Remove('45'); $desk.Windows.Remove('47')
     $script:vaOwned.Clear(); $closed.Clear()

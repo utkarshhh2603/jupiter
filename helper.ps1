@@ -1,0 +1,436 @@
+# Timers, reminders, notes, files, the weather, routines, and the settings that are changed by voice. Loaded by assistant.ps1.
+# Kept in %LOCALAPPDATA%\VoiceAssistant, not in OneDrive: settings.json, notes.txt, and timers.json with the words of a reminder until it rang.
+# Those words, and the names of files, are never in the log, and never go to Gemini. Only the weather needs the internet.
+
+$script:helperHome = Join-Path $env:LOCALAPPDATA 'VoiceAssistant'
+function New-HelperResult([bool]$Ok, [string]$Message, [string]$Say, [string]$LogAs) { [pscustomobject]@{ Ok = $Ok; Message = $Message; Say = $Say; LogAs = $LogAs } }
+function Get-HelperNow { [DateTime]::Now }
+
+function Read-HelperFile([string]$Name) {
+    $f = Join-Path $script:helperHome $Name
+    if (Test-Path -LiteralPath $f) { try { $d = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json; $d } catch { } }   # by way of $d: otherwise a list comes out as one thing
+}
+# Written next to it first, so that a crash never leaves half a file.
+function Write-HelperFile([string]$Name, $Data) {
+    if ($script:AssistantDryRun) { return }
+    [void](New-Item -ItemType Directory -Force $script:helperHome)
+    $f = Join-Path $script:helperHome $Name
+    [IO.File]::WriteAllText("$f.new", (ConvertTo-Json -InputObject $Data -Depth 5), (New-Object Text.UTF8Encoding $false))
+    Move-Item -LiteralPath "$f.new" $f -Force
+}
+
+# ---- Settings ----
+$script:settings = $null
+function Get-Setting([string]$Name, $Default) {
+    if ($null -eq $script:settings) {
+        $script:settings = @{}
+        $s = Read-HelperFile 'settings.json'
+        if ($s) { foreach ($p in $s.PSObject.Properties) { $script:settings[$p.Name] = $p.Value } }
+    }
+    if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default }
+}
+function Set-Setting([string]$Name, $Value) { [void](Get-Setting $Name); $script:settings[$Name] = $Value; Write-HelperFile 'settings.json' $script:settings }
+function Set-AssistantSetting([string]$What, $Value) {
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would change the setting: $What $Value." }
+    switch ($What) {
+        'speak' {
+            if (-not $Value) { Stop-Speaking }
+            Set-Setting 'speak' ([bool]$Value)
+            if ($Value) { New-HelperResult $true 'I say answers aloud again.' 'I say answers aloud again.' }
+            else { New-HelperResult $true 'I only show answers now. To hear them again, say "Jupiter, speak again".' }
+        }
+        'follow' {
+            Set-Setting 'follow' ([bool]$Value)
+            if ($Value) { New-HelperResult $true 'For 8 seconds after a command, simple things such as "pause" or "louder" need no name.' 'Simple things need no name for 8 seconds.' }
+            else { New-HelperResult $true 'I always wait for my name now. To change it back: "Jupiter, you don''t need your name".' 'I always wait for my name now.' }
+        }
+        'autostart' {
+            Set-StartWithWindows ([bool]$Value)
+            if ($Value) { New-HelperResult $true 'I start with Windows now, so the microphone is on when you sign in. To stop that: "Jupiter, don''t start with Windows".' 'I start with Windows now.' }
+            else { New-HelperResult $true 'I do not start with Windows any more. Start me with "Start Jupiter".' 'I do not start with Windows any more.' }
+        }
+        'dot' {
+            Set-Setting 'dot' ([bool]$Value)
+            if ('Assistant.Dot' -as [type]) { [Assistant.Dot]::Visible = [bool]$Value }
+            if ($Value) { New-HelperResult $true 'The dot: grey ready, blue hearing, yellow thinking, green working, red no sound from the microphone.' 'The dot is back.' }
+            else { New-HelperResult $true 'The dot is hidden. To see it again: "Jupiter, show the dot".' }
+        }
+        default { New-HelperResult $false 'I do not know that setting.' }
+    }
+}
+
+# One shortcut in the Startup folder of this person, as if made by hand. No registry, no admin rights.
+$script:startupFolder = [Environment]::GetFolderPath('Startup')
+$script:startFile = Join-Path $PSScriptRoot 'Start Jupiter.cmd'
+function Set-StartWithWindows([bool]$On) {
+    $f = Join-Path $script:startupFolder 'Jupiter.lnk'
+    if (-not $On) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f }; return }
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($f)
+    $l.TargetPath = $script:startFile; $l.WorkingDirectory = Split-Path $script:startFile; $l.WindowStyle = 7; $l.Description = 'Starts Jupiter when you sign in'   # 7: as a button in the taskbar
+    $l.Save()
+}
+
+# ---- Timers, alarms, reminders ----
+$script:timers = $null       # Kind, Label, Due (ticks of local time), Set
+$script:ringing = $null      # Item, Since, Next (when the sound is played again), Box, Seconds
+$script:rang = $null         # the last one that rang, for "snooze"
+$LATE = 90                   # seconds: later than this it was missed, because the laptop slept or Jupiter was closed
+$RING = @{ timer = 40; alarm = 120; reminder = 0 }
+
+function Get-Timers {
+    if ($null -eq $script:timers) {
+        $script:timers = New-Object System.Collections.ArrayList
+        foreach ($t in @(Read-HelperFile 'timers.json')) { if ($t.Due) { [void]$script:timers.Add([pscustomobject]@{ Kind = [string]$t.Kind; Label = [string]$t.Label; Due = [long]$t.Due; Set = [long]$t.Set }) } }
+    }
+    , $script:timers
+}
+function Save-Timers { Write-HelperFile 'timers.json' @($script:timers.ToArray()) }
+
+# When it is due: a time from now, or a time of the day. Nothing when that time is over.
+function Get-DueTime($Cmd, [DateTime]$Now) {
+    if ($Cmd.seconds) { return $Now.AddSeconds([double]$Cmd.seconds) }
+    $day = [string]$Cmd.day
+    $hours = if ($Cmd.half -eq 'either') { ([int]$Cmd.h % 12), ([int]$Cmd.h % 12 + 12) } else { , [int]$Cmd.h }
+    $at = { param($Date, $Hour) $Date.Date.AddHours($Hour).AddMinutes([int]$Cmd.m) }
+    if ($day -in '', 'today') {
+        foreach ($d in 0..$(if ($day) { 0 } else { 1 })) {
+            foreach ($h in $hours) {
+                $t = & $at $Now.AddDays($d) $h
+                if ($t -le $Now) { continue }
+                # "Remind me at 3", said in the evening: not in the middle of the night, unless that is soon.
+                if ($Cmd.half -eq 'either' -and $Cmd.kind -eq 'reminder' -and $h -lt 6 -and ($t - $Now).TotalHours -gt 3) { continue }
+                return $t
+            }
+        }
+        return
+    }
+    # On another day "at 6" is the morning for an alarm. For a reminder: 7 to 11 in the morning, 12 to 6 later.
+    $h = if (@($hours).Count -eq 1) { $hours[0] } elseif ($Cmd.kind -eq 'alarm') { $hours[0] } elseif ($hours[0] -ge 7) { $hours[0] } else { $hours[1] }
+    if ($day -eq 'tomorrow') { return & $at $Now.AddDays(1) $h }
+    foreach ($d in 0..7) { $t = & $at $Now.AddDays($d) $h; if ("$($t.DayOfWeek)" -eq $day -and $t -gt $Now) { return $t } }
+}
+function Get-SpanText([double]$Seconds) {
+    $s = [int][math]::Round($Seconds); $parts = @()
+    foreach ($u in @(3600, 'hour'), @(60, 'minute'), @(1, 'second')) {
+        $n = [int][math]::Floor($s / $u[0]); $s -= $n * $u[0]
+        if ($n -and -not ($u[0] -eq 1 -and $Seconds -ge 600)) { $parts += "$n $($u[1])$(if ($n -ne 1) { 's' })" }
+    }
+    if ($parts) { $parts -join ' and ' } else { 'less than a second' }
+}
+function Get-DueText([DateTime]$Due, [DateTime]$Now) {
+    $c = [Globalization.CultureInfo]::GetCultureInfo('en-US')
+    $days = ($Due.Date - $Now.Date).Days
+    $day = if ($days -eq 0) { 'today' } elseif ($days -eq 1) { 'tomorrow' } elseif ($days -eq -1) { 'yesterday' } elseif ($days -gt 1 -and $days -lt 7) { "on $($Due.ToString('dddd', $c))" } else { "on $($Due.ToString('d MMMM', $c))" }
+    "$day at $($Due.ToString('h:mm tt', $c))"
+}
+function Get-TimerName($Item) { if ($Item.Label) { "$($Item.Kind) ($($Item.Label))" } else { $Item.Kind } }
+
+function Invoke-Timer($Cmd) {
+    $now = Get-HelperNow
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with the timer: $($Cmd.do) $($Cmd.kind)$(if ($Cmd.do -in 'start', 'snooze') { ", $(Get-DueText (Get-DueTime $Cmd $now.Date.AddHours(12)) $now.Date.AddHours(12))" })." '' "timer: $($Cmd.do)" }
+    $all = Get-Timers
+    switch ([string]$Cmd.do) {
+        'start' {
+            $due = Get-DueTime $Cmd $now
+            if (-not $due) { return New-HelperResult $false 'That time is over for today. Say "tomorrow" if you mean the next day.' }
+            if ($all.Count -ge 50) { return New-HelperResult $false 'There are 50 timers and reminders already. Cancel some first.' }
+            $item = [pscustomobject]@{ Kind = [string]$Cmd.kind; Label = [string]$Cmd.label; Due = $due.Ticks; Set = $now.Ticks }
+            [void]$all.Add($item); Save-Timers
+            $when = if ($Cmd.seconds) { "in $(Get-SpanText $Cmd.seconds)" } else { Get-DueText $due $now }
+            $text = switch ($item.Kind) {
+                'timer' { "$(if ($item.Label) { "The timer ($($item.Label))" } else { 'The timer' }) rings $when." }
+                'alarm' { "The alarm rings $when." }
+                default { "I will remind you $when." }
+            }
+            $quiet = $false; try { $v = Get-MediaVolume; $quiet = $v.Mute -or $v.Level -lt 5 } catch { }
+            $far = if ($item.Kind -eq 'alarm' -or ($due - $now).TotalMinutes -gt 30) { ' The laptop must stay awake, with me open.' }
+            $more = if ($quiet) { ' The sound of the laptop is off now, so you would not hear it.' }
+            $words = if ($item.Kind -eq 'reminder' -and $item.Label) { " Words: $($item.Label)." }
+            return New-HelperResult $true "$text$words$far$more" "$text$more" "$($item.Kind) set, $when (words not saved)"
+        }
+        'ask' { return New-HelperResult $false 'When shall I remind you? Say it once more with the time, for example: "Jupiter, remind me at 6 to call home".' 'When shall I remind you? Please say it once more, with the time.' }
+        'left' {
+            if (-not $all.Count) { return New-HelperResult $true 'No timer, alarm or reminder is set.' 'No timer, alarm or reminder is set.' }
+            $lines = @($all | Sort-Object Due | ForEach-Object {
+                $left = ([DateTime]$_.Due - $now).TotalSeconds
+                if ($_.Kind -eq 'timer') { "$(Get-TimerName $_): $(Get-SpanText ([math]::Max(0.0, $left))) left" } else { "$(Get-TimerName $_): $(Get-DueText ([DateTime]$_.Due) $now)" }
+            })
+            $say = (@($lines | Select-Object -First 3) -join '. ') -replace '[()]', ','
+            return New-HelperResult $true (($lines -join '; ') + '.') ("$say." + $(if ($lines.Count -gt 3) { " And $($lines.Count - 3) more on the screen." })) "$($lines.Count) timers and reminders listed (words not saved)"
+        }
+        'cancel' {
+            if ($script:ringing -and $script:ringing.Item.Kind -eq $Cmd.kind -and -not $Cmd.all) { [void](Stop-Ringing); return New-HelperResult $true "The $($Cmd.kind) is off." }
+            $mine = @($all | Where-Object { $_.Kind -eq $Cmd.kind } | Sort-Object Due)
+            if (-not $mine -and $Cmd.kind -in 'timer', 'alarm') { $mine = @($all | Where-Object { $_.Kind -in 'timer', 'alarm' } | Sort-Object Due) }   # people mix up the two words
+            if (-not $mine) { return New-HelperResult $false "No $($Cmd.kind) is set." }
+            if ($mine.Count -gt 1 -and -not $Cmd.all) {
+                $n = $mine.Count; $mine = @($mine[0])
+                $more = " $($n - 1) more $(if ($n -eq 2) { 'is' } else { 'are' }) set. For all of them say `"Jupiter, cancel all $($Cmd.kind)s`"."
+            }
+            foreach ($t in $mine) { $all.Remove($t) }; Save-Timers
+            if ($Cmd.all -and $mine.Count -gt 1) { return New-HelperResult $true "All $($mine.Count) $($Cmd.kind)s are cancelled." "All $($mine.Count) $($Cmd.kind)s are cancelled." }
+            $t = $mine[0]
+            $text = "The $($t.Kind) for $(if ($t.Kind -eq 'timer') { Get-SpanText (([DateTime]$t.Due - [DateTime]$t.Set).TotalSeconds) } else { (Get-DueText ([DateTime]$t.Due) $now) -replace '^(today|on) ', '' }) is cancelled."
+            return New-HelperResult $true "$text$more" $text
+        }
+        'snooze' {
+            $item = if ($script:ringing) { $script:ringing.Item } elseif ($script:rang -and ($now - $script:rang.At).TotalMinutes -lt 15) { $script:rang.Item }
+            if (-not $item) { return New-HelperResult $false 'Nothing has rung, so there is nothing to snooze.' }
+            [void](Stop-Ringing); $script:rang = $null
+            [void]$all.Add([pscustomobject]@{ Kind = $item.Kind; Label = $item.Label; Due = $now.AddSeconds([double]$Cmd.seconds).Ticks; Set = $now.Ticks }); Save-Timers
+            $text = "It rings again in $(Get-SpanText $Cmd.seconds)."
+            return New-HelperResult $true $text $text
+        }
+    }
+}
+
+function Start-RingSound([string]$Kind) {
+    $f = "$env:windir\Media\$(@{ timer = 'Alarm05.wav'; alarm = 'Alarm01.wav' }[$Kind])"
+    if ($Kind -ne 'reminder' -and (Test-Path $f)) { if (-not $script:ringer) { $script:ringer = New-Object Media.SoundPlayer }; $script:ringer.SoundLocation = $f; $script:ringer.Play() }
+    else { [Media.SystemSounds]::Exclamation.Play() }
+}
+function Stop-RingSound { if ($script:ringer) { $script:ringer.Stop() } }
+# $true when something was ringing.
+function Stop-Ringing {
+    if (-not $script:ringing) { return $false }
+    if ($script:ringing.Item.Kind -ne 'reminder') { try { Stop-RingSound } catch { } }
+    if ($script:ringing.Box) { $script:ringing.Box.Dispose() }
+    $script:ringing = $null; Set-Ringing $false
+    $true
+}
+# Called all the time: rings what is due. $Busy: the AI uses the screen now, so no window may come up.
+function Step-Timers([switch]$Busy) {
+    $now = Get-HelperNow
+    if ($r = $script:ringing) {
+        if (($now - $r.Since).TotalSeconds -ge $r.Seconds -or ($r.Box -and $r.Box.Gone)) { [void](Stop-Ringing) }   # a click closes the small window
+        elseif ($now -ge $r.Next) { Start-RingSound $r.Item.Kind; $r.Next = $now.AddSeconds(8) }   # with pauses, so that a "stop" can be heard
+        return
+    }
+    $all = Get-Timers
+    if (-not $all.Count) { return }
+    $item = @($all | Where-Object { $_.Due -le $now.Ticks } | Sort-Object Due)[0]
+    if (-not $item) { return }
+    $all.Remove($item); Save-Timers   # the words of a reminder go with it
+    $script:rang = @{ Item = $item; At = $now }
+    $due = [DateTime]$item.Due
+    $late = ($now - $due).TotalSeconds -gt $LATE
+    $title = "$($item.Kind.Substring(0, 1).ToUpper())$($item.Kind.Substring(1))$(if ($late) { ', missed' })"
+    $text = if ($item.Label) { $item.Label } elseif ($item.Kind -eq 'timer') { "$(Get-SpanText (($due - [DateTime]$item.Set).TotalSeconds)) are over." } else { "It is $($due.ToString('h:mm tt', [Globalization.CultureInfo]::GetCultureInfo('en-US')))." }
+    if ($late) { $text += "  ($(Get-DueText $due $now))" }
+    Write-Note "$title`: $text" 'Cyan' "$title (words not saved)"
+    $box = if (-not $Busy) { Show-Box $title $text $(if ($late) { 600 } else { 120 }) }
+    if ($late -or -not $RING[$item.Kind]) {
+        Start-RingSound 'reminder'
+        Invoke-Speech $(if ($late) { "You missed a $($item.Kind). $($item.Label)" } elseif ($item.Label) { "Reminder. $($item.Label)." } else { 'This is your reminder.' })
+        return
+    }
+    $script:ringing = @{ Item = $item; Since = $now; Next = $now.AddSeconds(8); Box = $box; Seconds = $RING[$item.Kind] }
+    Set-Ringing $true
+    Start-RingSound $item.Kind
+}
+
+# ---- Notes: one list, one line for each. notes-before.txt has the list from before it was cleared. ----
+function Get-NoteFile([switch]$Before) { Join-Path $script:helperHome $(if ($Before) { 'notes-before.txt' } else { 'notes.txt' }) }
+function Get-Notes([switch]$Before) { $f = Get-NoteFile -Before:$Before; if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllLines($f, [Text.Encoding]::UTF8) | Where-Object { $_.Trim() } } }
+function Set-Notes([string[]]$Lines) {
+    [void](New-Item -ItemType Directory -Force $script:helperHome)
+    [IO.File]::WriteAllLines((Get-NoteFile), $Lines, (New-Object Text.UTF8Encoding $true))   # with a mark, so that Notepad shows Hindi right
+}
+function Invoke-Note($Cmd) {
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with the list: $($Cmd.do)." }
+    $all = @(Get-Notes)
+    $count = { param($n) "$n thing$(if ($n -ne 1) { 's' })" }
+    switch ([string]$Cmd.do) {
+        'secret' { return New-HelperResult $false 'I do not write down passwords, PINs or card numbers. Please keep them in a password manager.' }
+        'add' {
+            $new = @($Cmd.items | Where-Object { $_ } | ForEach-Object { ([string]$_ -replace '\s+', ' ').Trim() })
+            if ($all.Count + $new.Count -gt 500) { return New-HelperResult $false 'Your list has 500 lines already. Remove some first.' }
+            Set-Notes ($all + $new)
+            return New-HelperResult $true "On your list now: $($new -join '; ')." 'It is on your list.' "$($new.Count) added to the list (words not saved)"
+        }
+        'show' {
+            if (-not $all) { return New-HelperResult $true 'Your list is empty.' 'Your list is empty.' }
+            $script:resultBox = Show-Box 'Your list' ((@($all | Select-Object -First 15) -join "`n") + $(if ($all.Count -gt 15) { "`n... and $($all.Count - 15) more" })) 20
+            $say = "$(& $count $all.Count) on your list. $(@($all | Select-Object -First 6) -join '. ').$(if ($all.Count -gt 6) { ' The rest is on the screen.' })"
+            return New-HelperResult $true "Your list: $($all -join '; ')." $say "the list: $(& $count $all.Count) (words not saved)"
+        }
+        'remove' {
+            $plain = { param($t) (" $($t.ToLowerInvariant() -replace "[^\w\u0900-\u097F]+", ' ') " -replace ' (the|a|an|my) ', ' ').Trim() }
+            $what = & $plain ([string]$Cmd.what)
+            $hit = @($all | Where-Object { (& $plain $_) -eq $what })
+            if (-not $hit) { $hit = @($all | Where-Object { " $(& $plain $_) ".Contains(" $what ") }) }
+            if (-not $what -or -not $hit) { return New-HelperResult $false 'I do not see that on your list.' }
+            if ($hit.Count -gt 1 -and @($hit | Select-Object -Unique).Count -gt 1) { return New-HelperResult $false "$($hit.Count) lines have that word: $($hit -join '; '). Say the whole line." "$($hit.Count) lines have that word. Please say the whole line." "$($hit.Count) lines fit (words not saved)" }
+            Copy-Item -LiteralPath (Get-NoteFile) (Get-NoteFile -Before) -Force
+            Set-Notes @($all | Where-Object { $_ -ne $hit[0] })
+            return New-HelperResult $true "Removed from your list: $($hit[0])." 'It is off your list.' '1 removed from the list (words not saved)'
+        }
+        'clear' {
+            if (-not $all) { return New-HelperResult $true 'Your list is empty already.' 'Your list is empty already.' }
+            Copy-Item -LiteralPath (Get-NoteFile) (Get-NoteFile -Before) -Force
+            Set-Notes @()
+            return New-HelperResult $true "Your list is empty now. To get the $(& $count $all.Count) back, say `"Jupiter, bring back my list`"." 'Your list is empty now.'
+        }
+        'restore' {
+            $old = @(Get-Notes -Before)
+            if (-not $old) { return New-HelperResult $false 'There is no older list.' }
+            Set-Notes @($old + @($all | Where-Object { $old -notcontains $_ }))
+            return New-HelperResult $true "Your list is back: $(& $count @(Get-Notes).Count)." "Your list is back."
+        }
+    }
+}
+
+# ---- Files: only their names are looked at. Nothing is changed, moved, deleted or sent. ----
+$FOLDERS = 'Desktop', 'Personal', 'Downloads', 'My Pictures', 'My Video', 'My Music'
+$OPENS = '.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.md', '.csv', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp', '.epub', '.mp3', '.wav', '.m4a', '.flac', '.ogg', '.mp4', '.mkv', '.mov', '.avi', '.webm'
+$KINDS = @{ pdf = , '.pdf'; document = '.doc', '.docx', '.odt', '.rtf', '.txt', '.md', '.pdf'; presentation = '.ppt', '.pptx', '.odp'; sheet = '.xls', '.xlsx', '.ods', '.csv'
+    picture = '.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.bmp'; video = '.mp4', '.mkv', '.mov', '.avi', '.webm'; song = '.mp3', '.wav', '.m4a', '.flac', '.ogg' }
+$SKIP = '^(\.|\$)|^(node_modules|site-packages|__pycache__|AppData|venv|env|voice-env)$'
+$script:found = $null        # what was found last, for "open the second one": Files, At
+
+function Get-SearchFolders {
+    $shell = New-Object -ComObject Shell.Application
+    @($FOLDERS | ForEach-Object { $f = $shell.NameSpace("shell:$_"); if ($f) { [string]$f.Self.Path } } | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
+}
+function Get-KnownFolder([string]$Name) { [string](New-Object -ComObject Shell.Application).NameSpace("shell:$Name").Self.Path }
+# Files and folders whose name has every word, the best first: exactly that name, then names that begin with it, then the newest.
+function Find-ByName([string]$Name, [string]$Kind, [string[]]$Folders, [double]$Seconds = 5) {
+    $plain = { param($t) (($t.ToLowerInvariant() -replace "[^a-z0-9\u0900-\u097F]+", ' ') -replace '(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])', ' ').Trim() }
+    $type = if ($Name -match '\.([a-z0-9]{2,4})$') { ".$($Matches[1])".ToLower() }
+    $want = & $plain ($Name -replace '\.[A-Za-z0-9]{2,4}$', '')
+    if (-not $want) { return }
+    $words = $want -split ' '
+    $clock = [Diagnostics.Stopwatch]::StartNew(); $seen = @{}; $hits = New-Object System.Collections.ArrayList
+    $queue = New-Object System.Collections.Queue; foreach ($f in $Folders) { $queue.Enqueue(@($f, 0)) }
+    while ($queue.Count -and $clock.Elapsed.TotalSeconds -lt $Seconds) {   # the nearest folders first
+        $dir, $deep = $queue.Dequeue()
+        if ($seen[$dir]) { continue }; $seen[$dir] = $true
+        try { $items = (New-Object IO.DirectoryInfo $dir).GetFileSystemInfos() } catch { continue }
+        foreach ($i in $items) {
+            if ($i.Attributes -band 6 -or $i.Name -match $SKIP) { continue }   # hidden or of the system
+            $isDir = $i -is [IO.DirectoryInfo]
+            if ($isDir -and $deep -lt 6) { $queue.Enqueue(@($i.FullName, ($deep + 1))) }
+            if ($isDir -ne ($Kind -eq 'folder')) { continue }
+            $ext = $i.Extension.ToLower()
+            if (-not $isDir -and ($type -and $ext -ne $type -or $Kind -and $KINDS[$Kind] -notcontains $ext -or $ext -in '.tmp', '.crdownload', '.part')) { continue }
+            $n = & $plain $(if ($isDir) { $i.Name } else { [IO.Path]::GetFileNameWithoutExtension($i.Name) })
+            $line = " $n "
+            $score = if ($n -eq $want) { 4 } elseif ($n.StartsWith("$want ")) { 3 } elseif ($line.Contains(" $want ")) { 2 } elseif (-not @($words | Where-Object { -not $line.Contains(" $_") })) { 1 } elseif ($n.Replace(' ', '').Contains($want.Replace(' ', '')) -and $want.Length -gt 3) { 1 } else { 0 }
+            if ($score) { [void]$hits.Add([pscustomobject]@{ Path = $i.FullName; Name = $i.Name; Score = $score; Time = $i.LastWriteTime; Folder = Split-Path $dir -Leaf }) }
+        }
+    }
+    $hits | Sort-Object @{ Expression = 'Score'; Descending = $true }, @{ Expression = 'Time'; Descending = $true } | Select-Object -First 30
+}
+function Start-FileProgram([string]$Path) { [void][Diagnostics.Process]::Start($Path) }
+function Show-InExplorer([string]$Path) { [void][Diagnostics.Process]::Start("$env:windir\explorer.exe", "/select,`"$Path`"") }
+# Opens documents, music and videos. Everything else is only shown in File Explorer: programs can do harm, and Photos shows private pictures.
+function Open-FoundFile($File, [switch]$OnlyShow) {
+    $isDir = Test-Path -LiteralPath $File.Path -PathType Container
+    if (-not $isDir -and -not (Test-Path -LiteralPath $File.Path)) { return New-HelperResult $false 'That file is not there any more.' }
+    $ok = -not $OnlyShow -and -not $isDir -and $OPENS -contains [IO.Path]::GetExtension($File.Path).ToLower()
+    if ($ok) { try { Start-FileProgram $File.Path; return New-HelperResult $true "I opened $($File.Name)." '' 'opened a file (name not saved)' } catch { } }   # no program for it: only shown
+    Show-InExplorer $File.Path
+    New-HelperResult $true "This is $($File.Name), in File Explorer.$(if (-not $OnlyShow -and -not $isDir) { ' I open only documents, music and videos myself.' })" '' 'showed a file (name not saved)'
+}
+function Invoke-File($Cmd) {
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with a file: $($Cmd.do)$(if ($Cmd.kind) { " $($Cmd.kind)" })." }
+    if ($Cmd.do -eq 'latest') {
+        $kind = [string]$Cmd.kind
+        $folder = Get-KnownFolder $(switch ($kind) { 'screenshot' { 'Screenshots' } 'photo' { 'Camera Roll' } default { 'Downloads' } })
+        $ends = if ($kind -and $kind -notin 'screenshot', 'photo') { $KINDS[$kind] }
+        $new = Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -notin '.tmp', '.crdownload', '.part', '.ini' -and (-not $ends -or $ends -contains $_.Extension.ToLower()) } |
+            Sort-Object { if ($_.CreationTime -gt $_.LastWriteTime) { $_.CreationTime } else { $_.LastWriteTime } } -Descending | Select-Object -First 1   # a download can keep the date it had on the internet
+        if (-not $new) { return New-HelperResult $false "I see no $(if ($kind) { $kind } else { 'file' }) there." }
+        return Open-FoundFile ([pscustomobject]@{ Path = $new.FullName; Name = $new.Name })
+    }
+    $hits = @(Find-ByName ([string]$Cmd.name) ([string]$Cmd.kind) (Get-SearchFolders))
+    if (-not $hits) { return New-HelperResult $false "I found no $(if ($Cmd.kind) { $Cmd.kind } else { 'file' }) with that name in your folders." }
+    $best = @($hits | Where-Object { $_.Score -eq $hits[0].Score })
+    if ($best.Count -eq 1 -and ($hits.Count -eq 1 -or $best[0].Score -ge 3)) { return Open-FoundFile $best[0] -OnlyShow:(-not $Cmd.open) }
+    $list = @($hits | Select-Object -First 5)
+    $script:found = @{ Files = $list; At = Get-HelperNow; Show = -not $Cmd.open }
+    $i = 0; $lines = @($list | ForEach-Object { $i++; "$i. $($_.Name)  (in $($_.Folder))" })
+    $script:resultBox = Show-Box 'Which file?' ($lines -join "`n") 40
+    New-HelperResult $true "I found $($hits.Count) that fit$(if ($hits.Count -gt 5) { ', the best 5 are' }): $($lines -join '; '). Say, for example: `"Jupiter, the second one`"." "I found $($hits.Count). Which one? Say my name and its number." "$($hits.Count) files fit (names not saved)"
+}
+# "The second one", soon after a list of files. $null when there was no list.
+function Open-FileNumber([int]$Number) {
+    $f = $script:found
+    if (-not $f -or ((Get-HelperNow) - $f.At).TotalSeconds -gt 90) { $script:found = $null; return }
+    if ($Number -gt $f.Files.Count) { return New-HelperResult $false "There are only $($f.Files.Count) in the list." }
+    $script:found = $null
+    Open-FoundFile $f.Files[$Number - 1]
+}
+
+# ---- Weather: Open-Meteo.com, free and without a key. It gets a place, and nothing else. ----
+$script:weather = @{}        # what was asked in the last 15 minutes
+function Get-WebJson([string]$Address) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $r = Invoke-WebRequest -Uri $Address -UseBasicParsing -TimeoutSec 7
+    [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json
+}
+function Find-City([string]$Name) {
+    $r = Get-WebJson "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=$([uri]::EscapeDataString($Name))"
+    $c = @($r.results)[0]
+    if ($c) { [pscustomobject]@{ Name = [string]$c.name; Where = (@($c.admin1, $c.country) | Where-Object { $_ -and $_ -ne $c.name }) -join ', '; Lat = [math]::Round([double]$c.latitude, 2); Lon = [math]::Round([double]$c.longitude, 2) } }
+}
+function Get-SkyText([int]$Code) {
+    switch ($Code) {
+        0 { 'clear' } 1 { 'mostly clear' } 2 { 'partly cloudy' } 3 { 'cloudy' }
+        { $_ -in 45, 48 } { 'foggy' } { $_ -in 51..57 } { 'light rain' } { $_ -in 61..67 } { 'rain' } { $_ -in 71..77 } { 'snow' } { $_ -in 80..82 } { 'showers' } { $_ -in 85, 86 } { 'snow showers' } { $_ -ge 95 } { 'thunderstorms' }
+        default { 'mixed' }
+    }
+}
+function Invoke-Weather($Cmd) {
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would tell the weather: $($Cmd.do)$(if ($Cmd.day) { " $($Cmd.day)" })." }
+    try {
+        if ($Cmd.do -eq 'city') {
+            $c = Find-City $Cmd.city
+            if (-not $c) { return New-HelperResult $false 'I do not know a city with that name. Please say it again, or a bigger city near it.' }
+            Set-Setting 'city' $c
+            return New-HelperResult $true "Your city is $($c.Name)$(if ($c.Where) { ", $($c.Where)" }). If that is wrong, say it with the country." "Your city is $($c.Name)." 'the city is set (not saved here)'
+        }
+        $c = if ($Cmd.city) { Find-City $Cmd.city } else { Get-Setting 'city' $null }
+        if (-not $c -and $Cmd.city) { return New-HelperResult $false 'I do not know a city with that name.' }
+        if (-not $c) { return New-HelperResult $false 'For which city? Say, for example: "Jupiter, my city is Pune". I send only the city to Open-Meteo, a free weather service.' 'For which city? Tell me your city once.' }
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $key = "$($c.Lat.ToString($inv)),$($c.Lon.ToString($inv))"
+        $w = $script:weather[$key]
+        if (-not $w -or ((Get-HelperNow) - $w.At).TotalMinutes -gt 15) {
+            $at = "latitude=$($c.Lat.ToString($inv))&longitude=$($c.Lon.ToString($inv))"
+            $data = Get-WebJson "https://api.open-meteo.com/v1/forecast?$at&current=temperature_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=8"
+            $w = @{ At = Get-HelperNow; Data = $data }; $script:weather[$key] = $w
+        }
+        $day = [string]$Cmd.day; $n = 0
+        $first = [DateTime]::ParseExact([string]$w.Data.daily.time[0], 'yyyy-MM-dd', $inv)   # today, there
+        if ($day -eq 'tomorrow') { $n = 1 } elseif ($day) { foreach ($i in 0..6) { if ("$($first.AddDays($i).DayOfWeek)" -eq $day) { $n = $i; break } } }
+        $d = $w.Data.daily; $now = $w.Data.current
+        $name = if ($n -eq 0) { 'today' } elseif ($n -eq 1) { 'tomorrow' } else { "on $($first.AddDays($n).DayOfWeek)" }
+        $low = [math]::Round([double]$d.temperature_2m_min[$n]); $high = [math]::Round([double]$d.temperature_2m_max[$n])
+        $rain = $d.precipitation_probability_max[$n]; $sky = Get-SkyText ([int]$d.weather_code[$n])
+        $text = if ($Cmd.do -eq 'rain') {
+            if ($n -eq 0 -and [double]$now.precipitation -gt 0) { "Yes, it is raining in $($c.Name) now." }
+            elseif ($null -eq $rain) { "I do not know the chance of rain. The forecast for $($c.Name) $name is: $sky." }
+            else { "$(if ($rain -ge 60) { 'Yes, probably' } elseif ($rain -ge 30) { 'Perhaps' } else { 'Probably not' }). The chance of rain in $($c.Name) $name is $rain percent." }
+        }
+        elseif ($n -eq 0) { "In $($c.Name) it is $([math]::Round([double]$now.temperature_2m)) degrees now, $(Get-SkyText ([int]$now.weather_code)). Today: $low to $high degrees$(if ($null -ne $rain) { ", $rain percent chance of rain" })." }
+        else { "In $($c.Name) $name`: $low to $high degrees, $sky$(if ($null -ne $rain) { ", $rain percent chance of rain" })." }
+        $script:resultBox = Show-Box 'Weather' "$text`n`nWeather data by Open-Meteo.com" 12
+        New-HelperResult $true "$text  (Open-Meteo.com)" $text 'the weather'
+    } catch { New-HelperResult $false 'I could not get the weather. Is the internet working?' }
+}
+
+# ---- Routines: my-routines.txt. voice_listen.py turns each step into a command (helpers.py), assistant.ps1 does them. ----
+function Start-Notepad([string]$Path) { [void][Diagnostics.Process]::Start("$env:windir\System32\notepad.exe", "`"$Path`"") }
+function Open-RoutineFile {
+    $f = Join-Path $script:helperHome 'my-routines.txt'
+    if (-not (Test-Path -LiteralPath $f)) {
+        [void](New-Item -ItemType Directory -Force $script:helperHome)
+        [IO.File]::WriteAllText($f, ((
+            '# Your routines. One on each line: its name, a colon, and then what you would say to Jupiter, with commas between.',
+            '# Then say, for example: "Jupiter, study mode". Lines that begin with # do nothing. Save the file, and it works at once.', '#',
+            '# study mode: open Notepad, play lofi on YouTube, volume 20',
+            '# good night: pause, brightness 10, lock the laptop', '') -join "`r`n"), (New-Object Text.UTF8Encoding $true))
+    }
+    Start-Notepad $f
+}

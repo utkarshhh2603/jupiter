@@ -20,7 +20,12 @@ function Open-Video($Number, [switch]$Channel, [switch]$Page) { [void]$did.Add("
 function Set-FullScreen($Id, [switch]$Off) { [void]$did.Add("full screen $(if ($Off) { 'off' } else { 'on' })") }
 function Get-FrontPage { $script:page }
 function Invoke-Media($Do, $Program, $Title) { if (-not ($Do -eq 'pause' -and $Program)) { [void]$did.Add("media $($Do -join ',')$(if ($Program) { " in $Program" })") }; [pscustomobject]@{ Ok = $true; Message = ''; Left = @() } }
-function Show-Lyrics { [void]$did.Add('lyrics') }
+function Show-Lyrics([switch]$Off) { [void]$did.Add($(if ($Off) { 'close lyrics' } else { 'lyrics' })) }
+function Invoke-Page($Do, $N, $Id) { [void]$did.Add("page $Do $N $Id".Trim()); [pscustomobject]@{ Ok = $true; Message = '' } }
+function Open-YouTubePage($Page) { [void]$did.Add("youtube page $Page") }
+function Set-WindowState($Do, $Id) { [void]$did.Add("window $Do $Id".Trim()) }
+function Invoke-Laptop($Do) { [void]$did.Add("laptop $Do") }
+function Invoke-Camera($Do) { [void]$did.Add("camera $Do") }
 function Get-MediaSong($Program) { $script:song }
 function Get-FrontApp { '' }
 function Get-AssistantWindows { }
@@ -56,6 +61,22 @@ function Steps($list) { @{ steps = @($list) } | ConvertTo-Json -Depth 5 -Compres
 $guess = @{ action = 'task'; task = 'play something else by them'; app = 'spotify'; query = 'something else by them' }
 
 if (-not $Live) {
+    Check 'another place in the video' (Try-Brain 'take me near the one hour part' (Steps @{ do = 'go_to_time'; level = 3600 })) 'media seek 3600'
+    Check 'back a little' (Try-Brain 'I missed that, what did he say' (Steps @{ do = 'skip_back' })) 'media seek -10'
+    Check 'scrolling, a little' (Try-Brain 'a tiny bit lower on this page' (Steps @{ do = 'page'; words = 'down'; level = 0 })) 'page down 0'
+    Check 'a page step that is not in the list' (Try-Brain 'delete the page' (Steps @{ do = 'page'; words = 'delete' })) ''
+    Check 'a page of YouTube' (Try-Brain 'the things I saved to see later on YouTube' (Steps @{ do = 'youtube_page'; words = 'later' })) 'youtube page later'
+    Check 'only the pages in the list' (Try-Brain 'open some page of YouTube' (Steps @{ do = 'youtube_page'; words = 'evil.com' })) ''
+    Check 'a window' (Try-Brain 'get Brave out of my way' (Steps @{ do = 'window'; words = 'minimize'; app = 'brave' })) 'window minimize brave'
+    Check 'the desktop' (Try-Brain 'I want to see my wallpaper' (Steps @{ do = 'window'; words = 'show desktop' })) 'window desktop'
+    Check 'brightness' (Try-Brain 'my eyes hurt from this screen' (Steps @{ do = 'laptop'; words = 'darker' })) 'laptop brightness -20'
+    Check 'brightness to a number' (Try-Brain 'screen light at a third' (Steps @{ do = 'laptop'; words = 'brightness'; level = 33 })) 'laptop brightness 33'
+    Check 'the lyrics away' (Try-Brain 'I do not need these words of the song' (Steps @{ do = 'lyrics_close' })) 'close lyrics'
+    Check 'lock, when they say it' (Try-Brain 'please lock this thing up' (Steps @{ do = 'laptop'; words = 'lock' })) 'laptop lock'
+    foreach ($s in @('I am tired', 'sleep'), @('do not turn the wifi off', 'wifi off'), @('leave me alone', 'lock'), @('is my wifi fast', 'wifi off'), @('bluetooth is great', 'bluetooth on'), @('the battery is low', 'shutdown')) { Check "never on a guess: $($s[0])" (Try-Brain $s[0] (Steps @{ do = 'laptop'; words = $s[1] })) '' }
+    Check 'half of the screen' (Try-Brain 'I want this over on the left half' (Steps @{ do = 'window'; words = 'left' })) 'window left'
+    Check 'a picture, when they say it' (Try-Brain 'I want a nice picture of us two' (Steps @{ do = 'camera'; words = 'photo' })) 'camera photo'
+    foreach ($s in 'show me how I look', 'do not take a picture now', 'open the camera thing') { Check "never the camera on a guess: $s" (Try-Brain $s (Steps @{ do = 'camera'; words = 'photo' })) '' }
     Check 'a song it chose' (Try-Brain 'play something else by them' (Steps @{ do = 'play'; app = 'spotify'; words = 'Thunder Imagine Dragons' }) $guess) 'open spotify [Thunder Imagine Dragons]|AI spotify play Thunder Imagine Dragons on Spotify'
     Check 'a video needs no AI on the screen' (Try-Brain 'search the same on YouTube' (Steps @{ do = 'play'; app = 'youtube'; words = 'lofi beats' })) 'open youtube [lofi beats]|video 1'
     Check 'the newest video of a channel' (Try-Brain 'his new one' (Steps @{ do = 'play'; app = 'youtube'; words = 'Tanmay Bhat latest video' })) 'open youtube [Tanmay Bhat]|video 1 of the channel'
@@ -93,6 +114,7 @@ if (-not $Live) {
     Check 'no steps that are not in the list' (Try-Brain 'x y' (Steps @(@{ do = 'yes' }, @{ do = 'type'; words = 'hi' }, @{ do = 'send'; words = 'hi' }))) ''
     Check 'no app that is not in the list' (Try-Brain 'x y' (Steps @(@{ do = 'open'; app = 'telegram' }, @{ do = 'open'; app = 'whatsapp' }, @{ do = 'open'; app = 'cmd' }))) ''
     [void](Try-Brain 'x y' (Steps @{ do = 'screen_task'; app = 'brave'; words = 'delete all my videos' })); Check 'a task that deletes asks for a yes' "$($did.Count) $($script:pending.Task)" '0 delete all my videos'
+    $script:notes.Clear(); Check 'a task in an app that the AI may not see goes to no other app' "$(Try-Brain 'take a picture' (Steps @{ do = 'screen_task'; app = 'camera'; words = 'take a photo' })) $($notes -join '|')" ' I can open Camera, but I cannot click in it. Please do that part yourself. I can take a picture, and start and stop a recording.'
     Check 'a task with a blocked app is refused' (Try-Brain 'x y' (Steps @{ do = 'screen_task'; app = 'brave'; words = 'open Telegram and read it' })) ''
     Check 'nothing private is asked' "$(Try-Brain 'delete my last video' $null) $($sent.Count)" ' 0'
     Check 'nor about a blocked app' "$(Try-Brain 'open Telegram' $null @{ action = 'unknown_app'; heard = 'Telegram' }) $($sent.Count) $($notes -match 'is blocked' | Measure-Object | ForEach-Object Count)" ' 0 1'
@@ -176,19 +198,28 @@ $rows = @(
     @('', 'who sings this', '^current_song'), @('', 'ye gaana kiska hai', '^current_song'), @('', 'what is the name of this song', '^current_song'),
     @('', 'what is the capital of Australia', '^answer .*canberra'), @('you said: Tokyo is the capital of Japan.', 'and what about France', '^answer .*paris'), @('', 'Bharat ka pehla pradhan mantri kaun tha', '^answer .*nehru'),
     @('', 'how many days are in a leap year', '^answer .*366'), @('', 'tell me a joke', '^answer .{15,}'), @('', 'thank you so much', '^(answer|nothing)'),
-    @('', 'what time is it', '^date_time'), @('', 'aaj kya tareekh hai', '^date_time'), @('', "what's the weather today", '^search brave .*weather'), @('', 'who won the match yesterday', '^(search brave|ask)'),
+    @('', 'what time is it', '^date_time'), @('', 'aaj kya tareekh hai', '^date_time'), @('', "what's the weather today", '^weather'), @('', 'who won the match yesterday', '^(search brave|ask)'),
     @('', 'what is the price of gold', '^search brave .*gold'), @('', 'I am bored', '^(play|ask|answer)'), @('', 'play something relaxing', '^play (spotify|youtube) \w{4,}'), @('', 'kuch accha sa gaana laga do', '^play spotify \w{4,}'),
     @('', 'I want to watch something funny', '^play youtube \w{4,}'), @('', 'play something for the gym', '^play (spotify|youtube) \w{3,}'), @('', 'play something just like this', '^(play spotify .*(something just like this|\{song\})|play|ask)'),
     @('', 'play something by Adele', '^play spotify .*adele'), @('', 'play some random Arijit Singh song', '^play spotify .*arijit'), @('', 'open the thing I use for writing', '^(open (word|notepad)|ask)'),
-    @('', 'I want to draw', '^open paint'), @('', 'I need to do some maths', '^open calculator'), @('', 'I want to make a presentation', '^open powerpoint'), @('', 'take a picture of me', '^(open camera|screen_task camera|cannot)'),
-    @('', 'turn off the wifi', '^cannot'), @('', 'set a timer for 5 minutes', '^(cannot|open clock)'), @('', 'make the laptop sleep', '^cannot'), @('', 'kal subah 6 baje ka alarm laga do', '^(cannot|open clock)'), @('', 'shut down the laptop', '^cannot'),
-    @('', 'the other one', '^(ask|nothing)'), @('', 'do that thing again', '^(ask|nothing)'), @('', 'blah blah whatever', '^(ask|nothing)'), @('', 'scroll down a little', '^screen_task'), @($lofi, 'skip the ad', '^screen_task'), @($lofi, 'like this video', '^screen_task'),
-    @('', 'go back to the last page', '^(screen_task|previous)'), @('', 'pause the music and open YouTube', '^pause.*open youtube'), @('', "I can't hear it properly", '^louder'), @('', 'awaaz bahut zyada hai', '^quieter'), @('volume 40', 'put it back to where it was at 70', '^volume_to  ?70'),
+    @('', 'I want to draw', '^open paint'), @('', 'I need to do some maths', '^open calculator'), @('', 'I want to make a presentation', '^open powerpoint'), @('', 'take a picture of me', '^camera +photo'),
+    @('', 'turn off the wifi', '^laptop +wifi off'), @('', 'set a timer for 5 minutes', '^timer .*300'), @('', 'make the laptop sleep', '^laptop +sleep'), @('', 'kal subah 6 baje ka alarm laga do', '^(cannot|open clock)'), @('', 'shut down the laptop', '^laptop +shutdown'),
+    @('', 'the other one', '^(ask|nothing)'), @('', 'do that thing again', '^(ask|nothing)'), @('', 'blah blah whatever', '^(ask|nothing)'), @('', 'scroll down a little', '^page .*down0'), @($lofi, 'skip the ad', '^page .*skip ad'), @($lofi, 'like this video', '^screen_task'),
+    @('', 'go back to the last page', '^page .*back'), @('', 'pause the music and open YouTube', '^pause.*open youtube'), @('', "I can't hear it properly", '^louder'), @('', 'awaaz bahut zyada hai', '^quieter'), @('volume 40', 'put it back to where it was at 70', '^volume_to  ?70'),
     @('', 'play the new video of Tanmay Bhat', '^play youtube .*tanmay.*latest video'), @('', 'play read by see the mout', '^play spotify .*red.*seedhe maut'), @('', 'put the match on', '^(play hotstar|open hotstar|ask|search)'), @('', 'play Stranger Things', '^play netflix'),
     @('you asked: Do you want it on Spotify or YouTube?; they said: play the song Perfect', 'the second one', '^play youtube .*perfect'), @('', 'open Hotstar and Spotify', '^open (hotstar.*open spotify)'),
     @($imagine, 'play another song by them', '^play spotify (?!.*believer)(?=.*imagine dragons).{22,}'), @('played "Skyfall Adele" in spotify', 'play another song by Jupiter', '^play spotify (?!.*jupiter)'), @('', 'play random song by Adele', '^play spotify (?=.*adele).{13,}'),
     @($imagine, 'start a jam', '^(screen_task spotify|ask|cannot)'), @($imagine, "open Spotify's queue", '^screen_task spotify'), @('', "open Veritasium's YouTube page", '^channel .*veritasium'), @('', 'close Wikipedia', '^close brave .*wikipedia'),
     @('muted the sound', 'mute Spotify, not the system', '^(unmute \+ )?mute spotify'), @('', 'I want the in-app sound of Spotify to be 20', '^volume_to spotify.*20'), @('', 'I want the volume to be 20', '^volume_to  ?20'), @('', 'open Wikipedia', '^search brave .*wikipedia'),
+    # Quick things in words that no rule knows
+    @('', 'I want to see the part at about one and a half hours', '^go_to_time +5400'), @('', 'I missed what he just said', '^skip_back'), @('', 'the screen is hurting my eyes', '^laptop +darker'),
+    @('', 'get rid of all these windows', '^window +show desktop'), @('', 'I want to read further down', '^page .*down'), @('', 'I closed that page by accident, bring it back', '^page .*reopen tab'),
+    @('', 'the letters are too tiny', '^page .*zoom in'), @('', 'I want to read what they are saying in the video', '^page .*subtitles on'), @('', 'mix up the order of my songs', '^shuffle_on'),
+    @('', 'I want this song over and over', '^repeat_one'), @('', 'how long will my laptop last', '^laptop +battery'), @('', 'save what is on my screen as an image', '^laptop +screenshot'),
+    @('', 'make a video of me talking', '^camera +start recording'), @('', 'I do not want to see the song words anymore', '^lyrics_close'), @('', 'take me to the videos I saved for later', '^youtube_page .*later'),
+    @('', 'I am cooking eggs, tell me when ten minutes are over', '^timer .*600'), @('', 'will I need a jacket in Shimla tomorrow', '^weather .*shimla.*1'), @('', 'I want this window on the left half', '^window .*left'),
+    @('', 'I am going away, lock everything up', '^laptop +lock'), @('', 'I want to connect my headphones, bluetooth please', '^laptop +bluetooth on'), @('', 'I am so tired today', '^(answer|ask|nothing|play)'), @('', 'call my mom', '^(cannot|ask)'),
+    @('', 'show me how I look', '^(?!camera)'), @('', 'play this video faster', '^(screen_task|cannot)'),
     # Titles with words that look vague: they must stay as they were said.
     @('', 'play Another Love on Spotify', '^play spotify .*another love'), @('', 'play Another One Bites the Dust on YouTube', '^play youtube .*another one bites the dust'),
     @('', 'play Dusra Mauka on Spotify', '^play spotify .*dusra mauka'), @('', 'play the song Previous Life', '^play spotify .*previous life'), @($imagine, 'play Somebody Else on Spotify', '^play spotify .*somebody else'),

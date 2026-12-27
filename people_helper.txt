@@ -1,0 +1,93 @@
+# Timers, reminders, notes, files, weather, routines and settings: helpers.py. "want :: said | said". "nothing" at the end: what must not be taken for one.
+timer 600 :: set a timer for 10 minutes | 10 minute timer | set a 10-minute timer | start a timer for ten minutes | please set a timer for 10 minutes | can you set a ten minute timer | 10 minute ka timer lagao | das minute ka timer laga do | timer lagao 10 minute ka | timer for 10 minutes | put a timer for 10 minutes | give me a 10 minute timer | count down 10 minutes
+timer 5400 :: set a timer for one and a half hours | timer for an hour and a half | dedh ghante ka timer lagao | set a timer for 1 hour 30 minutes | set a timer for 90 minutes
+timer 30 :: 30 second timer | set a timer for thirty seconds | tees second ka timer
+timer 720=pasta :: set a pasta timer for 12 minutes | set a 12 minute pasta timer | set a timer for 12 minutes for pasta
+alarm 7:00? :: wake me up at 7 | set an alarm for 7 | set an alarm at seven | alarm for 7 o'clock | set alarm 7 baje | mujhe 7 baje jagana
+alarm 7:00 :: wake me up at 7 in the morning | set an alarm for 7 a.m. | set an alarm for 7 AM | subah 7 baje ka alarm lagao | mujhe subah 7 baje utha dena | set an alarm for 7am
+alarm tomorrow 6:30 :: set an alarm for 6:30 tomorrow morning | wake me up tomorrow at 6.30 am | kal subah saade 6 baje ka alarm laga do
+alarm 1200 :: wake me up in 20 minutes | set an alarm for 20 minutes from now | 20 minute baad jaga dena
+reminder 18:00=call mom :: remind me at 6 pm to call mom | remind me to call mom at 6 PM | set a reminder for 6 p.m. to call mom | set a reminder to call mom at 6 in the evening | please remind me to call mom at 6pm
+reminder 600=check the rice :: remind me in 10 minutes to check the rice | remind me to check the rice in 10 minutes | remind me to check the rice after ten minutes
+reminder tomorrow 9:00=buy milk and eggs :: remind me tomorrow at 9 am to buy milk and eggs | remind me to buy milk and eggs tomorrow | remind me tomorrow morning to buy milk and eggs
+reminder 5:00?=open the door and play the song :: remind me to open the door and play the song at 5
+reminder monday 10:00?=the meeting :: remind me about the meeting on Monday at 10
+reminder 6:45?=leave :: remind me at quarter to 7 to leave
+reminder 12:00=eat :: remind me at noon to eat
+reminder today 20:00=watch 3 Idiots :: remind me to watch 3 Idiots tonight
+reminder 600=chai banani hai :: mujhe 10 minute baad yaad dilana ki chai banani hai
+reminder 18:00 :: mujhe shaam 6 baje yaad dilana | remind me at 6 pm
+reminder 9:00?=dawai lene :: mujhe 9 baje dawai lene ke liye yaad dilana
+timer ask=call mom :: remind me to call mom | set a reminder to call mom
+timer left :: how much time is left | how much time is left on the timer | how long is left | what are my reminders | show my alarms | timer mein kitna time bacha hai | check the timer | do I have any reminders | what timers do I have | when will the alarm ring
+timer cancel timer :: cancel the timer | stop the timer | timer band karo | delete my timer | turn the timer off
+timer cancel alarm :: cancel the alarm | turn off the alarm | alarm band karo | stop the alarm
+timer cancel reminders :: cancel all reminders | delete all my reminders | cancel my reminders
+timer snooze 300 :: snooze | snooze it | snooze the alarm | paanch minute aur
+timer snooze 600 :: snooze for 10 minutes
+set speak False :: be quiet | stop talking | don't talk | shut up | chup raho | voice off | don't speak anymore
+set speak True :: speak again | talk to me again | start talking | voice on | you can talk again
+open:clock :: open the timer | open clock | open the alarms
+timer 600 + ai:youtube=lofi :: set a timer for 10 minutes and play lofi on YouTube
+ai:spotify=Wake Me Up :: play Wake Me Up on Spotify | play the song Wake Me Up on Spotify
+ai:spotify=Remind Me :: play Remind Me on Spotify
+search:brave=how to set a timer :: search how to set a timer | search for how to set a timer
+write:remind me at 6 :: write remind me at 6
+ai:whatsapp :: tell Neha to wake me up at 7 | tell Neha to set an alarm for 7
+no :: stop | cancel
+lock :: lock the laptop | lock the screen | lock my computer | laptop lock karo | lock it
+sleep :: go to sleep | put the laptop to sleep | sleep mode | laptop ko sleep mode mein daalo
+shutdown :: shut down the laptop | turn off the computer | laptop band karo | shut down | switch off my laptop | laptop ko band kar do
+restart :: restart the laptop | reboot the computer | reboot | laptop restart karo
+wifi off :: turn off the Wi-Fi | Wi-Fi off | wifi band karo | turn the wifi off | disconnect the Wi-Fi
+wifi on :: turn on the Wi-Fi | wifi on karo | turn the Wi-Fi back on | connect to Wi-Fi
+bluetooth on :: turn on Bluetooth | Bluetooth on | bluetooth chalu karo
+bluetooth off :: turn off Bluetooth | bluetooth band karo
+wifi :: is the wifi on | is the internet working
+left brave + right notepad :: put Brave on the left and Notepad on the right | Brave ko left mein rakho aur Notepad ko right mein | open Brave and Notepad side by side | split screen Brave and Notepad | Brave on the left side, Notepad on the right side
+left brave :: put Brave on the left | move Brave to the left side of the screen | snap Brave to the left | Brave ko left mein karo
+right :: move this window to the right | put it on the right side | put this on the right
+front notepad :: switch to Notepad | bring Notepad to the front | Notepad saamne lao
+other :: switch window | go to the other window | next window | go back to the last window
+open:spotify :: switch to Spotify
+close:spotify :: shut down Spotify | turn off Spotify
+seek 0 :: restart the song
+ai:youtube=Left and Right :: play Left and Right on YouTube
+ai:spotify=Sleep :: play Sleep on Spotify
+write:lock the laptop :: write lock the laptop
+nothing :: turn left | I will sleep now | the wifi is slow today | he turned off the laptop | the door is locked | lock the door | restart my life | I left Brave on the table | which side is right | sleep well tonight | shut down the government
+note add=milk :: add milk to my list | put milk on my shopping list | write milk on my list
+note add=milk;eggs;bread :: add milk, eggs and bread to my list | add milk and eggs and bread to my shopping list
+note add=call the bank :: put call the bank on my to-do list | note down that call the bank | make a note to call the bank
+note show :: what's on my list | read my list | show me my list | what's on my to-do list | open my notes
+note remove=milk :: remove milk from my list | take milk off my list | cross milk off my list
+note clear :: clear my list | empty my shopping list
+note restore :: bring back my list
+pick:3 :: open the third file
+pick:2 :: open the second one | the second one | second file
+note secret :: note that my password is hello | note down my card number is 1234
+file latest :: open my latest download | open the last downloaded file | open the file I just downloaded | latest download kholo
+file latest pdf :: open my latest PDF download
+file latest screenshot :: open the last screenshot | show my latest screenshot
+file find=resume? :: find the file resume | find my resume file | where is the file resume
+file find=resume :: open the file resume | resume file kholo | open my resume file
+file find pdf=physics notes? :: where is my physics notes pdf | find the pdf physics notes
+file find folder=college? :: find the folder college
+folder:downloads :: open my downloads folder | open downloads | downloads folder kholo
+weather :: what's the weather | how's the weather today | aaj mausam kaisa hai | how hot is it | what's the temperature
+weather tomorrow :: weather tomorrow | what will the weather be tomorrow | what's the weather like tomorrow
+weather=Delhi :: what's the weather in Delhi | temperature in Delhi | Delhi ka mausam kaisa hai
+weather rain :: will it rain today | is it raining | do I need an umbrella | aaj barish hogi kya
+weather rain tomorrow=Mumbai :: will it rain tomorrow in Mumbai
+weather rain tomorrow :: will it rain tomorrow | kal barish hogi kya
+weather city=Pune :: my city is Pune | I live in Pune | set my city to Pune
+routine show :: show my routines | what are my routines | open my routines
+set follow False :: always need your name | only listen with your name | turn off follow ups
+set follow True :: you don't need your name | turn on follow ups
+set autostart False :: don't start with Windows | do not start with the laptop
+set autostart True :: start with Windows | start when the laptop starts
+set dot False :: hide the dot | turn off the dot
+set dot True :: show the dot
+ai:spotify=Will It Rain by Bruno Mars :: play Will It Rain by Bruno Mars
+write:add milk to my list :: write add milk to my list
+nothing :: I need a new list | he is on my list | it was raining yesterday | the weather was nice in Goa | I found the file | turn off the light | I live in a big house | he has a good routine | take notes in class | my city is beautiful

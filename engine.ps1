@@ -320,6 +320,7 @@ namespace EngineRun {
         readonly Thread thread;
         Box box;
         volatile string answer = "";
+        public bool Gone { get { return !thread.IsAlive; } }   // closed, by a click or because its time was over
         public string Answer { get { return answer; } }   // "yes" or "no" once a button was pressed
 
         public Note(string title, string text, int seconds, bool question) {
@@ -563,6 +564,7 @@ function Read-EngineEvents($Run) {
                 $box = Show-EngineNote "Jupiter asks, in $($Run.Title)" "It wants to $($e.what)." ($e.seconds + 5) -Question
                 $Run.Ask = @{ Id = [string]$e.id; At = Get-EngineTime; Box = $box }
                 try { [Media.SystemSounds]::Exclamation.Play() } catch { }
+                if (Get-Command Invoke-Speech -ErrorAction SilentlyContinue) { Invoke-Speech 'May I do that? Please read the question on the screen.' }   # never what it wants to send
             }
         }
     }

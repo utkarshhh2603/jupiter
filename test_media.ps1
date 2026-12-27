@@ -47,6 +47,42 @@ Check 'play while something plays' (Order 'play' '' $two) '|It is already playin
 Check 'continue in Brave' (Order 'play' 'brave' $two) 'Brave play|It plays again.|'
 Check 'next goes to the one that plays' (Order 'next' '' $two) 'SpotifyAB.SpotifyMusic!Spotify next|Next one.|'
 Check 'continue uses the last player' (Order 'play' '' @((P 'Brave' $false), (P 'Spotify' $false))) 'Brave play|It plays again.|'
+# A player that tells its place only now and then, with the real Get-MediaTime
+$script:told = [pscustomobject]@{ Position = [timespan]::FromSeconds(100); EndTime = [timespan]::FromSeconds(4000); LastUpdatedTime = [DateTimeOffset]::Now.AddSeconds(-20) }
+$script:status = 'Playing'; $script:asked = @(); $script:answers = $null
+$session = New-Object psobject
+$session | Add-Member ScriptMethod GetTimelineProperties { $script:told }
+$session | Add-Member ScriptMethod GetPlaybackInfo { [pscustomobject]@{ PlaybackStatus = $script:status; PlaybackRate = 1.0 } }
+$slow = [pscustomobject]@{ Name = 'Slow'; Playing = $true; Session = $session }
+function Set-MediaTime($Player, [double]$Seconds) { $script:asked += [math]::Round($Seconds); if ($null -ne $script:answers) { $script:told = [pscustomobject]@{ Position = [timespan]::FromSeconds($script:answers); EndTime = $script:told.EndTime; LastUpdatedTime = [DateTimeOffset]::Now.AddMilliseconds(5) } }; $true }
+Check 'the place now: what it told, and the time since then' ([math]::Round((Get-MediaTime $slow).At)) '120'
+$script:status = 'Paused'; Check 'paused, no time goes by' ([math]::Round((Get-MediaTime $slow).At)) '100'; $script:status = 'Playing'
+Check 'a jump it has not told yet is no mistake' (Move-Media $slow 'seek +30') 'Going to 2:30.'
+[void](Move-Media $slow 'seek +30')
+Check 'the next jump counts from the new place, not from the old one' "$($script:asked[0]) $($script:asked[1] -in 181, 182, 183)" '150 True'
+$script:answers = 600; Check 'told at once' (Move-Media $slow 'seek 600') 'Now at 10:00.'
+Check 'and what it tells counts again' ([math]::Round((Get-MediaTime $slow).At)) '600'
+$script:answers = 5; Check 'it told another place: it did not jump' "$(Move-Media $slow 'seek 900')" ''
+# Another place in the video, shuffle and repeat
+$script:time = [pscustomobject]@{ At = 100.0; Length = 4000.0 }; $script:stuck = $false
+function Get-MediaTime { $script:time }
+function Set-MediaTime($Player, [double]$Seconds) { $script:orders += "$($Player.Name) at $Seconds"; if (-not $script:stuck) { $script:time.At = $Seconds }; $true }
+function Test-MediaMove($Player, $What) { $What -match '^seek' -or $Player.Name -match 'Spotify' }
+function Set-MediaMode($Player, $What) { $script:orders += "$($Player.Name) $What"; -not $script:deaf }
+Check 'a clock never runs ahead' "$(Get-ClockText 59.7) $(Get-ClockText 3599.9)" '0:59 59:59'
+Check 'go to 1 hour' (Order 'seek 3600' '' $two) 'SpotifyAB.SpotifyMusic!Spotify at 3600|Now at 1:00:00.|'
+Check 'skip 30 seconds, in Brave' (Order 'seek +30' 'brave' $two) 'Brave at 3630|Now at 1:00:30.|'
+Check 'back' (Order 'seek -10' 'brave' $two) 'Brave at 3620|Now at 1:00:20.|'
+Check 'never past the end' (Order 'seek +900' 'brave' $two) 'Brave at 3998|Now at 1:06:38.|'
+Check 'longer than the video' (Order 'seek 7200' 'brave' $two) '|This is only 1:06:40 long, so I stayed where it was.|'
+Check 'from the beginning, and it plays again' (Order 'seek 0' 'brave' $two) 'Brave at 0,Brave play|From the beginning.|'
+Check 'never before the beginning' (Order 'seek -10' 'brave' $two) 'Brave at 0|Now at 0:00.|'
+$script:stuck = $true; Check 'a player that says yes and stays' (Order 'seek 600' 'brave' $two) 'Brave at 600||seek 600'; $script:stuck = $false
+Check 'nothing plays' (Order 'seek 600' '' @()) '||seek 600'
+$other = (P 'Brave' $true), (P 'Spotify' $false)
+Check 'shuffle goes to the player that can' (Order 'shuffle on' '' $other) 'Spotify shuffle on|Shuffle is on.|'
+Check 'repeat this song' (Order 'repeat one' 'Spotify' $other) 'Spotify repeat one|This one plays again and again now.|'
+Check 'nobody can repeat' (Order 'repeat one' 'brave' $other) '||repeat one'
 Check 'two orders' (Order 'play','volume +10' '' @(P 'Brave' $false)) 'Brave play|It plays again. The volume is 20.|'
 Check 'no player: left for the AI' (Order 'pause','volume 40' 'spotify' @(P 'Brave' $true)) '|The volume of That app is 40.|pause'
 $script:deaf = $true; Check 'a player that does not obey: left too' (Order 'next' '' $two) 'SpotifyAB.SpotifyMusic!Spotify next||next'

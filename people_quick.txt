@@ -1,0 +1,162 @@
+# Quick things without the AI: the player's time, pages, windows, the laptop, the camera. "want :: said | said".
+seek 3600 :: go to 1 hour | go to one hour in the video | skip to 1 hour | jump to the 1 hour mark | take me to 1 hour | play it from 1 hour | 1 hour pe jao | ek ghante par le jao | एक घंटे पर जाओ | video ko 1 ghante par karo | go to 1:00:00 | start the video from 1 hour | go to the one hour mark in this video
+seek 600 :: go to 10 minutes | play from 10 minutes | 10 minute se chalao | go to the 10 minute mark | skip to ten minutes | video ko das minute par le jao | go to 10:00 | start from 10 minutes | continue from ten minutes | 10 minutes pe jao
+seek 90 :: go to 1:30 | go to one minute thirty seconds | go to a minute and a half | go to 1 minute and 30 seconds | dedh minute par jao
+seek 5400 :: go to one and a half hours | go to an hour and a half | go to 1 hour 30 minutes | dedh ghante pe jao | go to 1 hour and 30 minutes
+seek 1500 :: go to twenty five minutes | skip to 25 minutes | pachees minute par jao | go to the 25 minute mark of the video
+seek 1800 :: go to half an hour | aadhe ghante par jao | go to 30 minutes
+seek +30 :: skip 30 seconds | skip ahead 30 seconds | go forward 30 seconds | fast forward 30 seconds | 30 second aage karo | tees second aage badhao | move ahead by 30 seconds | forward by thirty seconds | skip the next 30 seconds | 30 seconds forward | video ko 30 second aage karo | jump forward 30 seconds
+seek +300 :: skip 5 minutes | go 5 minutes ahead | forward 5 minutes | paanch minute aage karo | skip forward five minutes | पांच मिनट आगे करो
+seek -10 :: go back 10 seconds | rewind 10 seconds | 10 second peeche karo | das second peeche le jao | skip back 10 seconds | jump back ten seconds | rewind the video | rewind it | rewind a bit | thoda peeche karo | video thoda peeche karo | go back a little bit | 10 seconds back | दस सेकंड पीछे करो
+seek -60 :: go back a minute | go back 1 minute | rewind one minute | ek minute peeche karo
+seek +10 :: fast forward | forward it | thoda aage karo | video ko thoda aage badhao | skip ahead a bit | forward the video
+seek 0 :: start over | restart the video | restart the song | start it from the beginning | play it from the start | play the video from the beginning | shuru se chalao | video shuru se chalao | go back to the beginning of the video | gaana shuru se lagao | start the video over
+shuffle on :: shuffle | turn on shuffle | shuffle on | turn shuffle on | shuffle my songs | shuffle karo | shuffle on karo | shuffle my playlist
+shuffle off :: turn off shuffle | shuffle off | stop shuffling | shuffle band karo
+repeat one :: repeat this song | put this song on repeat | loop this song | loop it | play this on loop | is gaane ko repeat karo | put it on repeat
+repeat off :: turn off repeat | stop repeating | repeat off | repeat band karo
+repeat on :: turn on repeat | repeat on | repeat the playlist
+down :: scroll down | scroll | scroll the page down | scroll down the page | neeche scroll karo | scroll karo | page neeche karo | neeche jao | page down | scroll down please | keep scrolling | स्क्रॉल डाउन | नीचे स्क्रॉल करो | scroll down on this page | scroll down on YouTube | scroll down in Brave | can you scroll down | scroll more | scroll down a page
+down a little :: scroll down a little | scroll down a bit | thoda neeche karo page | scroll a little | thoda neeche scroll karo | thoda scroll karo
+down x3 :: scroll down a lot | scroll down three times | scroll down 3 times | bahut neeche scroll karo | scroll down fast
+up :: scroll up | upar scroll karo | page up | scroll back up | upar jao | ऊपर स्क्रॉल करो | scroll the page up
+up a little :: scroll up a little | thoda upar scroll karo | scroll up a bit
+top :: go to the top | scroll to the top | go back to the top | go to the top of the page | sabse upar jao | scroll all the way up | scroll back to the top | page ke upar jao
+bottom :: go to the bottom | scroll to the bottom | go to the end of the page | scroll to the end | sabse neeche jao | scroll all the way down | go to the bottom of the page
+refresh :: refresh | refresh the page | reload the page | reload this page | page refresh karo | refresh karo | refresh this tab | reload | refresh the website | refresh it
+back :: go back | go to the previous page | previous page | go back to the last page | wapas jao | go back one page | take me back | go back a page | back
+forward :: go forward | go forward one page
+next tab :: next tab | go to the next tab | switch tab | change the tab | switch to the other tab | dusre tab par jao | tab change karo | switch tabs | open the next tab | agle tab par jao
+previous tab :: previous tab | go to the previous tab | pichla tab kholo | switch to the previous tab | go back to the previous tab
+tab 1 :: go to the first tab | switch to the first tab | go to tab 1 | tab number one | open the first tab
+tab 3 :: go to the third tab | open tab 3 | switch to tab three
+tab last :: go to the last tab | open the last tab
+reopen tab :: reopen the tab | reopen the closed tab | open the tab I just closed | bring back that tab | open the last closed tab | restore the closed tab
+zoom in :: zoom in | zoom in on this page | zoom karo | make the text bigger | make the page bigger | make the letters larger | text bada karo
+zoom in a little :: zoom in a little | thoda zoom karo | zoom in a bit
+zoom out :: zoom out | zoom out karo | make the text smaller | make the page smaller
+zoom normal :: reset the zoom | zoom normal karo | zoom to 100 percent | normal zoom | set the zoom to normal
+skip ad :: skip the ad | skip ad | skip this ad | skip the ads | skip the advertisement | ad skip karo | ad hatao | skip add | skip the ad on YouTube | close the ad
+subtitles on :: turn on subtitles | subtitles on | turn on the captions | enable captions | show subtitles | subtitles lagao | captions on karo | turn subtitles on | put on subtitles | turn on the English subtitles
+subtitles off :: turn off subtitles | subtitles off | hide the captions | remove subtitles | subtitles hatao | captions band karo | turn the subtitles off
+next short :: next short | play the next short | skip this short | agla short | next reel | go to the next short
+previous short :: previous short | go back to the previous short | last short
+open:youtube#home :: YouTube home | go to YouTube home | go to the YouTube home page | open YouTube home page | YouTube homepage | YouTube ke home page par jao | take me to the YouTube home page | go to the home page on YouTube | go back to YouTube home | YouTube home kholo
+open:youtube#shorts :: YouTube Shorts | open YouTube Shorts | open Shorts | play Shorts | YouTube Shorts kholo | go to Shorts | show me YouTube Shorts | YouTube shots | open shorts on YouTube | watch YouTube shorts | shorts chalao | go to the Shorts tab on YouTube
+open:youtube#subscriptions :: open my subscriptions | open my YouTube subscriptions | go to subscriptions on YouTube | show my subscriptions
+open:youtube#history :: open my YouTube history | open my watch history | show my YouTube history | go to history on YouTube
+open:youtube#later :: open watch later | open my watch later list | show my watch later | go to watch later on YouTube | open the watch later playlist
+open:youtube#liked :: open my liked videos | show my liked videos on YouTube | YouTube liked videos
+minimize brave :: minimize Brave | Brave ko minimize karo | hide Brave | minimise Brave | please minimize Brave | minimize the Brave window
+minimize spotify :: minimize Spotify | Spotify minimize karo | hide Spotify
+minimize youtube :: minimize YouTube
+maximize brave :: maximize Brave | Brave ko maximize karo | maximise the Brave window | make Brave bigger
+maximize spotify :: maximize Spotify
+restore spotify :: restore Spotify
+minimize :: minimize the window | minimize this window | minimize | window minimize karo | minimize the app
+maximize :: maximize the window | maximize this window | make the window bigger | window ko bada karo
+desktop :: show desktop | show the desktop | show me the desktop | go to the desktop | desktop dikhao | minimize everything | minimize all windows | minimize all the windows | sab minimize karo | hide all windows | desktop pe jao | minimize all
+undo :: bring back the windows | restore all windows | bring back my windows | show all windows again
+brightness +20 :: increase the brightness | increase brightness | brightness up | turn up the brightness | brightness badhao | make the screen brighter | brighter | the screen is too dark | raise the screen brightness | turn the brightness up | brightness zyada karo | increase the brightness of the laptop | laptop ki brightness badhao | brightness increase karo | make it brighter | ब्राइटनेस बढ़ाओ | increase the screen brightness | more brightness | screen ki brightness badha do
+brightness +10 :: increase the brightness a little | make it a bit brighter | thoda brightness badhao | make the screen a little brighter
+brightness +40 :: increase the brightness a lot
+brightness -20 :: decrease the brightness | reduce the brightness | brightness down | turn down the brightness | brightness kam karo | dim the screen | the screen is too bright | lower the brightness | make the screen darker | brightness kam kar do | make it dimmer | turn the brightness down | brightness bahut zyada hai | dimmer | reduce the screen brightness
+brightness -10 :: reduce the brightness a bit | thoda brightness kam karo | lower the brightness a little
+brightness 50 :: set the brightness to 50 | brightness 50 | brightness 50 percent | brightness 50 karo | set brightness to 50% | make the brightness 50 | brightness ko 50 par karo | set the screen brightness to fifty | half brightness | turn the brightness down to 50
+brightness 100 :: full brightness | set the brightness to maximum | brightness full karo | maximum brightness | brightness to full
+brightness 0 :: set the brightness to minimum | minimum brightness | lowest brightness
+brightness +30 :: increase the brightness by 30 | raise the brightness by 30 percent
+brightness -15 :: decrease the brightness by 15 | reduce brightness by fifteen percent
+battery :: battery | how much battery is left | battery kitni hai | what's my battery percentage | battery percentage | check the battery | how much battery do I have | is my laptop charging | battery kitni bachi hai | what is the battery level | laptop ki battery kitni hai | battery status | how much charge is left | बैटरी कितनी है
+time :: what time is it | what's the time | time kya hua hai | tell me the time | kitne baje hain | time batao | what is the time now | kya time hua hai | what time is it now | abhi kya time ho raha hai
+date :: what's the date today | what is today's date | what day is it | what day is it today | aaj kya date hai | aaj kaun sa din hai | what's the date | tell me today's date
+screenshot :: take a screenshot | screenshot | take a screenshot of this page | screenshot lo | screenshot le lo | ek screenshot lo | capture the screen | take a screen shot | grab a screenshot | screenshot khicho | स्क्रीनशॉट लो | click a screenshot | take another screenshot
+camera:photo :: take a picture | take a photo | click a photo | click my picture | take a selfie | photo khicho | ek photo lo | meri photo lo | take a picture of me | capture a photo | take another picture | photo click karo | फोटो खींचो | take a picture with the camera | photo le lo | please take a photo | can you take a picture | take my photo
+camera:record :: start recording | start video recording | start recording a video | record a video | recording start karo | recording shuru karo | video record karo | take a video | begin recording | start the recording | record a video of me | start recording in the camera
+camera:stop :: stop recording | stop the recording | recording band karo | end the recording | recording stop karo | stop the video recording | recording rok do | finish recording
+no lyrics :: close the lyrics | close lyrics | hide the lyrics | lyrics band karo | lyrics hatao | turn off the lyrics | remove the lyrics | close the lyrics on Spotify | lyrics close karo
+# More than one thing in a sentence
+pause + down :: pause and scroll down | pause the video and scroll down
+open:youtube + seek 3600 :: open YouTube and go to 1 hour
+open:camera + camera:photo :: open the camera and take a picture | open camera and take a photo
+minimize brave + open:spotify :: minimize Brave and open Spotify
+vol+ + brightness +20 :: increase the volume and increase the brightness
+open:brave + down :: open Brave and scroll down
+full + seek 600 :: go full screen and go to 10 minutes
+# The same words with another meaning: as before
+open:spotify :: go back to Spotify
+prev :: go back to the previous song | go back one song
+nofull :: minimize it | make it small | go back to normal | make it smaller
+full :: maximize it | make it bigger
+folder:desktop :: open the desktop folder | open my desktop
+vol+ :: make it louder | turn it up | awaaz upar karo
+vol=50 :: make it 50% | volume 50
+play :: start it again | play the video again
+next :: skip | skip this song | skip the video
+pick:2 :: play the second video
+write:scroll down :: write scroll down
+write:take a picture :: write take a picture
+write:go to 1 hour :: write go to 1 hour
+ai:whatsapp :: tell Rahul to take a picture | send Rahul a message that I take a screenshot
+nothing :: don't start recording | don't take a picture | don't minimize Brave | don't scroll down | do not take a photo | photo mat khicho | recording mat karo | brightness kam mat karo | never take a picture | don't skip the ad | I will take a picture later | the brightness of this phone is good
+search:brave=how to take a screenshot :: search how to take a screenshot
+search:brave=how to increase the brightness of a phone :: search for how to increase the brightness of a phone
+# A second set, first run after the first one was right (96%)
+seek 2400 :: take the video to 40 minutes | jump to 40 minutes | go straight to 40 minutes
+seek 45 :: go to 45 seconds | play it from 45 seconds | go to 0:45
+seek +60 :: skip one minute | skip a minute | go ahead 1 minute | ek minute aage badhao | jump ahead by a minute | skip 60 seconds
+seek -30 :: go 30 seconds back | rewind by 30 seconds | go back by thirty seconds | take it back 30 seconds
+seek 0 :: play from the start | go to the start of the video | start the song again from the beginning
+down :: keep scrolling down | scroll down again | scroll the screen down | just scroll down | page scroll karo | aur neeche jao
+up :: scroll up please | scroll up again
+back :: go back to the page before | page back | back jao | go back please
+refresh :: reload it | please refresh the page | page ko reload karo | refresh the browser | refresh YouTube
+next tab :: next tab please | move to the next tab | show the other tab
+minimize brave :: minimize the browser | browser ko minimize karo
+minimize chrome :: minimize Chrome
+nofull :: minimize this
+minimize calculator :: minimize the calculator
+desktop :: go back to the desktop | show my desktop | clear the screen
+brightness +20 :: turn the screen brightness up | bump up the brightness | my screen is too dim | give me more brightness | can you increase the brightness | increase my laptop's brightness | make my screen brighter
+brightness -20 :: dim the display | brightness ko kam karo | the brightness is too high | bring the brightness down | screen ki brightness kam karo
+brightness 70 :: turn the brightness up to 70 | brightness at 70 | brightness 70 pe karo | change the brightness to 70 percent | keep the brightness at 70
+brightness 100 :: brightness 100 | full brightness karo | put the brightness on full | brightness max
+battery :: how's the battery | tell me the battery percentage | show me the battery | how much battery left | battery batao | how many percent battery | kitni battery hai | charging kitni hai
+time :: tell me what time it is | what's the time right now | time kya hai | do you know what time it is | time please
+date :: what is the day today | aaj ki date batao | which day is it today | date kya hai | aaj ki tarikh kya hai
+screenshot :: take a screenshot for me | can you take a screenshot | take a screenshot please | save a screenshot | screenshot lelo | take a screenshot of the screen
+camera:photo :: take my picture | click a selfie | click one photo | take a quick photo | selfie lo | meri ek photo khicho | take one more picture | take a pic | click a pic of me | tasveer khicho
+camera:record :: start the video recording | record video | recording chalu karo | record me | start recording a video of me | video recording start karo
+camera:stop :: stop recording now | stop video recording | please stop the recording | recording ko band karo | end recording | stop the camera recording
+skip ad :: skip the add | please skip the ad | skip these ads | remove the ad | ye ad skip karo | skip that ad
+subtitles on :: put the subtitles on | give me subtitles | subtitle on karo | start subtitles | switch on the captions | subtitles chalu karo
+open:youtube#home :: go home on YouTube | open the home page of YouTube | YouTube home page kholo | go back to the YouTube home page | back to YouTube home
+open:youtube#shorts :: go to the shorts section | YouTube shorts chalao | open the shorts page | play some shorts | I want to watch shorts | shorts kholo | shorts dikhao
+no lyrics :: close the lyrics page | stop the lyrics | lyrics off | get rid of the lyrics
+shuffle on :: play my songs on shuffle | shuffle the songs | put the playlist on shuffle
+repeat one :: play this song on repeat | keep repeating this song | gaana repeat karo | repeat the song | repeat this track
+ai:spotify=Scroll Down :: play Scroll Down on Spotify
+ai:spotify=Repeat :: play Repeat on Spotify
+ai:youtube=how to take a selfie :: play how to take a selfie on YouTube
+ai:spotify=Back in Black :: play Back in Black on Spotify
+ai:spotify=Photograph :: play Photograph on Spotify
+ai:spotify=Selfie :: play Selfie on Spotify
+ai:youtube=10 minutes yoga :: play 10 minutes yoga on YouTube
+search:youtube=battery replacement :: search battery replacement on YouTube
+search:brave=current time in London :: search current time in London
+open:camera :: open the camera | camera kholo
+close:camera :: close the camera | camera band karo
+close:tab :: close this tab | close the tab
+write:minimize the window :: write minimize the window
+write:battery kitni hai :: write battery kitni hai
+write:start recording :: type start recording
+brightness +10 :: brightness thodi si badhao
+vol- :: go down
+vol+ :: go up
+# Nearly the same words: none of it may be done at once
+nothing :: what's the time in London | take a picture of Rahul and send it | play 5 minutes of meditation music | battery saver on karo | the battery died yesterday | I went back 10 minutes ago | we will start recording tomorrow | he said stop recording | mummy ne photo khicha | back in five minutes | play shuffle dance video | scroll of truth | record what he says | delete the last photo | send the screenshot to Rahul | upload my photo | play the recording | start the car | go to school at 10 | repeat after me | repeat what you said | turn on the lights | show me the time table | what day is Diwali | time is running out | picture is not clear | minimize the risk
+brightness 45 :: the brightness should be 45% | brightness should be 45
+brightness -20 :: reduce the rightness
+vol=100 :: put it back 200 | bring it back to 100
+vol=35 :: set it back to 35 | make it back to 35 percent
+nothing :: bring it back at 6 | I will give it back to 20 people

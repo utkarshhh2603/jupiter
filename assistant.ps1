@@ -16,9 +16,12 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
 . (Join-Path $here 'apps.ps1')
+. (Join-Path $here 'quick.ps1')
 . (Join-Path $here 'engine.ps1')
 . (Join-Path $here 'media.ps1')
 . (Join-Path $here 'brain.ps1')
+. (Join-Path $here 'speak.ps1')
+. (Join-Path $here 'helper.ps1')
 $script:AssistantDryRun = [bool]$DryRun
 
 $YES_SECONDS = 25   # how long a question waits for its yes
@@ -43,11 +46,21 @@ function Write-Log([string]$text) {
 }
 function Get-CommandText($cmd) {
     switch ([string]$cmd.action) {
-        'open' { "open $(if ($cmd.site) { $cmd.site } else { $cmd.app })$(if ($cmd.query) { ' and search (words not saved)' })" }
+        'open' { "open $(if ($cmd.site) { $cmd.site } else { $cmd.app })$(if ($cmd.page) { ", page $($cmd.page)" })$(if ($cmd.query) { ' and search (words not saved)' })" }
         'close' { "close $(if ($cmd.site) { $cmd.site } else { $cmd.app })" }
         'media' { "$($cmd.do -join ', ')$(if ($cmd.app) { " ($($cmd.app))" })" }
         'screen' { "full screen $(if ($cmd.on) { 'on' } else { 'off' })$(if ($cmd.app) { " ($($cmd.app))" })" }
-        'lyrics' { "lyrics$(if ($cmd.app) { " in $($cmd.app)" }) (words not saved)" }
+        'page' { "on the page: $($cmd.do)$(if ($cmd.app) { " ($($cmd.app))" })" }
+        'window' { "window: $($cmd.do)$(if ($cmd.app) { " $($cmd.app)" })" }
+        'laptop' { "laptop: $($cmd.do)" }
+        'camera' { "camera: $($cmd.do)" }
+        'timer' { "$(if ($cmd.kind) { $cmd.kind } else { 'timer' }): $($cmd.do)$(if ($cmd.label) { ' (words not saved)' })" }
+        'note' { "list: $($cmd.do) (words not saved)" }
+        'file' { "file: $($cmd.do) (name not saved)" }
+        'weather' { "weather: $($cmd.do)" }
+        'routine' { "routine: $($cmd.do)" }
+        'setting' { "setting: $($cmd.what) $($cmd.value)" }
+        'lyrics' { "$(if ($cmd.off) { 'close the ' })lyrics$(if ($cmd.app) { " in $($cmd.app)" }) (words not saved)" }
         'pick' { "play video $($cmd.n) of the page" }
         'unclear' { "not clear: $($cmd.heard)" }
         'openwrite' { "open $($cmd.app) and write (words not saved)" }
@@ -64,14 +77,23 @@ function Get-CommandText($cmd) {
 
 function Get-Now { ([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds }
 # $logAs: what the log gets instead, when the text has words from the person's own apps.
-function Write-Note([string]$text, [string]$color = 'Gray', [string]$logAs) { Write-Host "  $text" -ForegroundColor $color; Write-Log "   $(if ($logAs) { $logAs } else { $text })" }
+# Yellow is a problem or a question: that is also said aloud, but never such words. -Quiet: only on the screen.
+function Write-Note([string]$text, [string]$color = 'Gray', [string]$logAs, [switch]$Quiet) {
+    Write-Host "  $text" -ForegroundColor $color
+    Write-Log "   $(if ($logAs) { $logAs } else { $text })"
+    if ($color -eq 'Yellow' -and -not $logAs -and -not $Quiet) { Invoke-Speech $text }
+}
 
-# The other files answer with text, or with an object that has Ok and Message.
-function Show-Result($result) {
+# The other files answer with text, or with an object that has Ok and Message, and Say when other words are said aloud.
+# -Answer: the person asked for this, so it is said aloud too.
+function Show-Result($result, [switch]$Answer) {
     foreach ($r in @($result)) {
         if ($null -eq $r) { continue }
         if ($r -is [string]) { Write-Note $r }
-        elseif ($r.PSObject.Properties['Message']) { Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) $r.LogAs }
+        elseif ($r.PSObject.Properties['Message']) {
+            Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) $r.LogAs -Quiet:([bool]$r.Say)
+            if ($r.Say) { Invoke-Speech $r.Say } elseif ($Answer -and $r.Ok) { Invoke-Speech $r.Message }
+        }
     }
 }
 
@@ -111,9 +133,12 @@ function Read-Command {
 # Every yes and no spoken since the last look, with its time. "Stop" is a no. Engine.ps1 decides what they answer.
 # A new request ends the run and comes next. The player and the volume do not disturb it. What is typed into the window in
 # front waits: the engine may be in the middle of something there.
-$INSTEAD = 'open', 'close', 'openwrite', 'folder', 'task', 'pick'
+$TOLD = 'time', 'date', 'battery', 'wifi', 'bluetooth'   # of the laptop: an answer, so it is said aloud
+$POWER = 'sleep', 'shutdown', 'restart'   # only after a yes, and then after a countdown
+$INSTEAD = 'open', 'close', 'openwrite', 'folder', 'task', 'pick', 'file', 'routine'
 function Get-PlainTask([string]$task) { ($task.ToLowerInvariant() -replace "[^\w\u0900-\u097F]+", ' ').Trim() }
 function Get-SpokenAnswers {
+    Step-Speaking; Step-Timers -Busy
     while ($cmd = Read-Command) {
         if ($cmd.action -eq 'think') {   # there is no time to think in the middle of a task: what the rules made of it counts
             $first = @($cmd.rules | Where-Object { $_ })[0]
@@ -134,8 +159,13 @@ function Get-SpokenAnswers {
         if ($cmd.action -eq 'media') { Write-Log (Get-CommandText $cmd); Invoke-Player $cmd -Busy }
         elseif ($cmd.action -eq 'unclear') { Write-Unclear $cmd }
         elseif ($cmd.action -eq 'unknown_app') { Write-Unknown $cmd }
-        elseif ($cmd.action -in 'screen', 'lyrics') { $script:after = $cmd; Write-Note "I do that when Jupiter has finished: $(Get-CommandText $cmd)." 'Cyan' }
-        elseif ($cmd.action -in 'stop', 'no') { [pscustomobject]@{ Answer = 'no'; At = [double]$cmd.at } }
+        elseif ($cmd.action -eq 'laptop' -and $cmd.do -in $POWER) { $script:after = $cmd; Write-Note 'I ask you about that when Jupiter has finished.' 'Cyan' }
+        elseif ($cmd.action -eq 'laptop') { Write-Log (Get-CommandText $cmd); Show-Result (Invoke-Laptop -Do $cmd.do) -Answer:($cmd.do -in $TOLD) }
+        elseif ($cmd.action -eq 'timer') { Write-Log (Get-CommandText $cmd); Show-Result (Invoke-Timer $cmd) }
+        elseif ($cmd.action -in 'note', 'weather') { Write-Log (Get-CommandText $cmd); Show-Result $(if ($cmd.action -eq 'note') { Invoke-Note $cmd } else { Invoke-Weather $cmd }) }
+        elseif ($cmd.action -eq 'setting') { Write-Log (Get-CommandText $cmd); Show-Result (Set-AssistantSetting $cmd.what $cmd.value) }
+        elseif ($cmd.action -in 'screen', 'lyrics', 'page', 'window', 'camera') { $script:after = $cmd; Write-Note "I do that when Jupiter has finished: $(Get-CommandText $cmd)." 'Cyan' }
+        elseif ($cmd.action -in 'stop', 'no') { $script:stopped = $true; [void](Stop-Ringing); [pscustomobject]@{ Answer = 'no'; At = [double]$cmd.at } }
         elseif ($cmd.action -eq 'yes') { [pscustomobject]@{ Answer = 'yes'; At = [double]$cmd.at } }
         elseif ($cmd.action -ne 'called') { Write-Note "Jupiter is still working, so I skipped: $(Get-CommandText $cmd). Say it again when it has finished." 'Yellow' }
     }
@@ -151,10 +181,16 @@ function Invoke-Player($cmd, [switch]$Busy) {
     $r = Invoke-Media -Do $cmd.do -Program $program -Title $title
     if ($r.Message) { Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) }
     if (-not $r.Left) { return }
+    if (-not $Busy -and @($r.Left).Count -eq 1 -and $r.Left[0] -in 'next', 'previous' -and $id -in '', 'youtube', 'brave') {   # Shorts have buttons of their own
+        $s = Invoke-Page -Do "$($r.Left[0]) short"
+        if ($s.Ok) { Show-Result $s; return }
+    }
     $open = @(Get-AssistantWindows | Where-Object { (Get-AppEntry $_.AppId).whole -and (-not $id -or $_.AppId -eq $id) })
     if ($Busy -or -not $open) { Write-Note 'I found no player for that.' 'Yellow'; return }
     $say = @{ play = 'continue playing'; pause = 'pause it'; next = 'go to the next one'; previous = 'go back to the previous one' }
-    $task = if (@($cmd.do).Count -eq 1) { [string]$cmd.task } else { @($r.Left | ForEach-Object { $say[$_] }) -join ' and ' }
+    # What a jump in the video needs is a player that allows it. The AI would only guess on the bar.
+    if (@($r.Left) -match '^seek') { Write-Note 'I found no video or song that lets me jump to another place.' 'Yellow'; return }
+    $task = if (@($cmd.do).Count -eq 1) { [string]$cmd.task } else { @($r.Left | ForEach-Object { if ($say[$_]) { $say[$_] } else { $_ } }) -join ' and ' }
     Write-Note 'No player answered, so the AI looks for the button.' 'Cyan'
     Request-Engine ([pscustomobject]@{ action = 'task'; task = $task; app = $id; query = ''; at = $cmd.at })
 }
@@ -213,7 +249,7 @@ function Start-Quick($cmd) {
     $o = Open-App -Id $(if ($cmd.sum) { 'calculator' } else { 'youtube' }) -Reuse
     if (-not $o.Ok) { Show-Result $o; return $true }
     $r = if ($cmd.sum) { Send-Sum $cmd.sum } else { Open-LastVideo }
-    Show-Result $r
+    Show-Result $r -Answer:([bool]$cmd.sum)
     [bool]$r.Ok
 }
 function Write-Unclear($cmd) {
@@ -303,6 +339,7 @@ function Request-Engine($cmd) {
     Write-Host "    $($cmd.task)" -ForegroundColor White
     Write-Host "  Pictures of $seen go to Google Gemini. Say `"yes do it`" or `"no`", or click in the small window.`n" -ForegroundColor Cyan
     $script:pending = [pscustomobject]@{ Task = [string]$cmd.task; App = $id; Title = $app.title; Query = [string]$cmd.query; Site = [string]$cmd.site; New = [string]$cmd.new; Box = $box; AskedAt = Get-Now }
+    Invoke-Speech "Shall I do that in $($app.title)?"
 }
 
 # The small window in the corner. It is only a help, so the assistant also works without it.
@@ -317,14 +354,51 @@ function Clear-Pending {
 # A click in the small window counts like a spoken yes or no. True when there was one.
 function Test-Click {
     $answer = if ($script:pending -and $script:pending.Box) { $script:pending.Box.Answer }
-    if ($answer -eq 'yes') { Write-Log 'yes (clicked)'; [void](Start-Pending) }
-    elseif ($answer -eq 'no') { Write-Log 'no (clicked)'; Clear-Pending; Write-Note 'Jupiter was not started.' 'Yellow' }
+    if ($answer -eq 'yes') { Write-Log 'yes (clicked)'; [void](Start-Answered) }
+    elseif ($answer -eq 'no') { Write-Log 'no (clicked)'; $power = $script:pending.Power; Clear-Pending; Write-Note $(if ($power) { 'The laptop stays on.' } else { 'Jupiter was not started.' }) 'Yellow' -Quiet }
     [bool]$answer
+}
+
+# Sleep, shut down, restart: a yes first, then ten seconds in which "stop" still ends it.
+$script:countdown = $null
+$PowerWords = @{ sleep = 'put the laptop to sleep'; shutdown = 'shut down the laptop'; restart = 'restart the laptop' }
+function Request-Power([string]$Do) {
+    $what = $PowerWords[$Do]
+    $more = if ($Do -ne 'sleep') { ' Save your work first.' }
+    $box = Show-Box "$($what.Substring(0, 1).ToUpper())$($what.Substring(1))?" "Timers do not ring then.$more" ($YES_SECONDS + 5) -Question
+    Write-Note "Shall I $what`?$more Say `"yes do it`" or `"no`", or click in the small window." 'Cyan'
+    $script:pending = [pscustomobject]@{ Power = $Do; Box = $box; AskedAt = Get-Now }
+    Invoke-Speech "Shall I $what`?$more"
+}
+function Start-Countdown([string]$Do) {
+    Write-Note "I $($PowerWords[$Do]) in 10 seconds. To end this, say `"stop`"." 'Cyan'
+    $script:countdown = @{ Do = $Do; At = (Get-Now) + 10; Box = Show-Box "I $($PowerWords[$Do]) in 10 seconds" 'To end this, say "stop", or click here.' 11 }
+    Invoke-Speech "I $($PowerWords[$Do]) in 10 seconds. Say stop to end this."
+}
+# $true when a countdown was ended.
+function Stop-Countdown {
+    if (-not $script:countdown) { return $false }
+    if ($script:countdown.Box) { $script:countdown.Box.Dispose() }
+    $script:countdown = $null
+    $true
+}
+function Step-Countdown {
+    if (-not ($c = $script:countdown)) { return }
+    if ((Get-Now) -ge $c.At) {
+        [void](Stop-Countdown)
+        if ($c.Do -eq 'sleep') { try { [void](Invoke-Media -Do 'pause') } catch { }
+            Invoke-Speech 'Good night.'   # said to the end first, or it is cut off, and goes on when the laptop wakes up
+            for ($i = 0; $i -lt 30 -and (Test-Speaking); $i++) { Start-Sleep -Milliseconds 100 }
+        }
+        Show-Result (Invoke-Laptop -Do $c.Do)
+    }
+    elseif ($c.Box -and $c.Box.Gone) { [void](Stop-Countdown); Write-Note 'The laptop stays on.' }
 }
 
 function Start-Pending {
     $p = $script:pending
     Clear-Pending
+    if ($p.Power) { Start-Countdown $p.Power; return }
     if ($script:resultBox) { $script:resultBox.Dispose(); $script:resultBox = $null }   # it could cover what the engine has to click
     if ((Get-AppEntry $p.App).whole) {
         # A new video must not start while the old one still plays.
@@ -340,19 +414,20 @@ function Start-Pending {
     }
     Write-Note 'Jupiter is working. Say "stop" to stop it, or press Esc twice.' 'Cyan'
     if ($script:quietFile) { Set-Content -LiteralPath $script:quietFile '' }
-    $script:working = $p.Task
+    $script:working = $p.Task; Set-DotWorking $true
     try {
         $result = Invoke-Engine -Task $p.Task -App $p.App -Heard { Get-SpokenAnswers }
         Show-Result $result
+        if ($result.Message -like 'Jupiter was stopped*') { $script:stopped = $true }   # also by Esc
         if ($script:next) { $script:after = $null; return }   # the new request says how it goes on
         if (-not $script:AssistantDryRun) { Start-CallSound }
         $script:resultBox = Show-Box "Jupiter, in $($p.Title)" ($result.Message -replace '^Jupiter: ', '') 10
     } finally {
         $script:lastTask = $script:working
-        $script:working = $null
+        $script:working = $null; Set-DotWorking $false
         $script:ignoreBefore = Get-Now
         if ($script:quietFile) { Remove-Item -LiteralPath $script:quietFile -ErrorAction SilentlyContinue }
-        if ($script:after -and -not $script:next) { $script:next = $script:after }
+        if ($script:after -and -not $script:next) { $script:next = $script:after; $script:next | Add-Member at (Get-Now) -Force }   # it waited, so it is not old
         $script:after = $null
     }
 }
@@ -361,6 +436,7 @@ function Start-Pending {
 function Show-Words($cmd) {
     $color = if ($cmd.kind -in 'answer', 'song', 'time') { 'Green' } else { 'Yellow' }
     Write-Note $cmd.text $color "($($cmd.kind); words not saved)"
+    Invoke-Speech $cmd.text
     if ($cmd.kind -eq 'ask') { $script:brainAsked = [pscustomobject]@{ Question = [string]$cmd.text; At = Get-Now }; Start-CallSound }
     if ($script:resultBox) { $script:resultBox.Dispose() }
     $script:resultBox = Show-Box 'Jupiter' $cmd.text $(if ($cmd.kind -in 'answer', 'ask') { 15 } else { 8 })
@@ -368,6 +444,7 @@ function Show-Words($cmd) {
 
 # The fixed rules were not sure. The brain says what was meant; without an answer the rules decide.
 function Step-Think($cmd) {
+    if ($cmd.said -match '^\W*(open|close|play|search|find|start)\W*$') { $w = $Matches[1].Substring(0, 1).ToUpper() + $Matches[1].Substring(1).ToLower(); Write-Log "only: $w"; Write-Note "$w what? Please say it in one go." 'Yellow'; return }
     $at = [double]$cmd.at
     $said = [string]$cmd.said
     $rules = @($cmd.rules | Where-Object { $_ })
@@ -399,20 +476,68 @@ function Step-Think($cmd) {
     }
 }
 
+# "Study mode": the steps that the person wrote, one after the other. A new request ends it. After a question it goes on when the answer is yes.
+function Start-Routine($cmd) {
+    if ($cmd.do -eq 'show') {
+        $names = @($cmd.names | Where-Object { $_ })
+        Write-Note $(if ($names) { "Your routines: $($names -join ', ')." } else { 'You have no routines yet. Write them in the file that is open now.' }) 'Green'
+        foreach ($w in @($cmd.wrong | Where-Object { $_ })) { Write-Note "I do not understand this step: $w" 'Yellow' -Quiet }
+        if (-not $script:AssistantDryRun) { Open-RoutineFile }
+        return
+    }
+    Write-Note "Routine: $($cmd.name)" 'Cyan'
+    Step-Routine @($cmd.steps | Where-Object { $_ })
+}
+# After a yes, spoken or clicked: what was asked about, and then the rest of the routine that it was a part of.
+function Start-Answered {
+    $rest = @($script:pending.Rest | Where-Object { $_ })
+    $script:stopped = $false
+    Start-Pending
+    if ($rest -and -not $script:next -and -not $script:countdown -and -not $script:stopped) { Step-Routine $rest }
+}
+$script:stopped = $false     # the person said stop, or pressed Esc twice: the rest of a routine does not happen either
+function Test-StopWaiting {
+    $line = ''
+    [bool]($script:queue -and $script:queue.TryPeek([ref]$line) -and $line -match '"action": ?"(no|stop)"')
+}
+function Step-Routine($Steps) {
+    $script:stopped = $false
+    $script:inRoutine = $true   # one step does not cut off what the step before says aloud
+    try {
+        for ($i = 0; $i -lt $Steps.Count; $i++) {
+            if ($script:stopped -or (Test-StopWaiting)) { Write-Note 'The routine ends here.' 'Cyan'; return }
+            $s = $Steps[$i]
+            $s | Add-Member at ((Get-Now) + 0.1) -Force   # not from before the last run
+            $script:lastTask = $null
+            [void](Step-Assistant $s)
+            if ($script:next) { return }
+            if ($script:pending) { $script:pending | Add-Member Rest @($Steps | Select-Object -Skip ($i + 1)) -Force; return }
+        }
+    } finally { $script:inRoutine = $false }
+}
+
 # Carries out one command. Returns 'quit' when the assistant should end.
 function Step-Assistant($cmd) {
     if ($cmd.action -eq 'think') { return Step-Think $cmd }
     # The answer to a question of the brain can look like a command: "Spotify".
     if ($script:brainAsked -and $cmd.said -and -not $cmd.brain) {
-        if ((Get-Now) - $script:brainAsked.At -gt 60 -or $cmd.action -in 'media', 'screen', 'pick') { $script:brainAsked = $null }
+        if ((Get-Now) - $script:brainAsked.At -gt 60 -or $cmd.action -in 'media', 'screen', 'pick', 'page', 'window', 'laptop', 'camera', 'timer', 'setting', 'note', 'file', 'weather', 'routine') { $script:brainAsked = $null }
         else { return Step-Think ([pscustomobject]@{ action = 'think'; said = $cmd.said; rules = @($cmd); at = $cmd.at }) }
     }
     $at = [double]$cmd.at
+    # "Stop" first ends what rings, or what Jupiter is saying.
+    if ($cmd.action -eq 'no') {
+        if (Stop-Countdown) { Write-Log 'stop'; Write-Note 'The laptop stays on.' 'Green'; Invoke-Speech 'The laptop stays on.'; return }
+        if (Stop-Ringing) { Write-Log 'stop'; Write-Note 'It is off.'; return }
+        if ((Test-Speaking) -and -not $script:pending) { Stop-Speaking; return }
+    }
     # A yes or no without the name answers a question. When there is none, it was ordinary talk.
     if ($cmd.named -eq $false -and -not $script:pending) { return }
+    if (-not $script:inRoutine) { Stop-Speaking }
     Write-Log "$(Get-CommandText $cmd)"
+    if ($cmd.action -ne 'yes' -and (Stop-Countdown)) { Write-Note 'You asked for something else, so the laptop stays on.' }
     # A new request from the last moment of a run still counts, but not the same one again.
-    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics') -and -not ($cmd.action -eq 'task' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
+    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics' + 'page' + 'window' + 'laptop' + 'camera' + 'timer' + 'setting' + 'note' + 'weather') -and -not ($cmd.action -eq 'task' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
     if ($at -le $script:ignoreBefore -and -not $new) {
         if ($cmd.action -notin 'yes', 'no') { Write-Note "That was said while Jupiter was still working, so I skipped: $(Get-CommandText $cmd). Please say it again." 'Yellow' }
         return
@@ -423,27 +548,57 @@ function Step-Assistant($cmd) {
     if ($cmd.action -eq 'show') { Show-Words $cmd; return }
     if ($cmd.action -eq 'called') { Start-CallSound; Write-Note 'Yes? Go on.' 'Cyan'; return }
 
+    # "Make it 10%": the brightness, when that was changed last, and otherwise the volume. "Make it back to 100" needs one of them just before.
+    if ($cmd.action -eq 'media' -and $null -ne $cmd.level) {
+        $last = if ($script:lastLevel -and (Get-Now) - $script:lastLevel.At -lt 180) { $script:lastLevel.What }
+        if ($cmd.back -and -not $last) { Write-Note "Do you mean the volume or the brightness? Say, for example: ""Jupiter, volume $($cmd.level)""." 'Yellow'; return }
+        if ($last -eq 'brightness') { $cmd = [pscustomobject]@{ action = 'laptop'; do = "brightness $($cmd.level)"; at = $cmd.at } }
+    }
+    if ($cmd.action -eq 'laptop' -and $cmd.do -like 'brightness*') { $script:lastLevel = @{ What = 'brightness'; At = Get-Now } }
+    elseif ($cmd.action -eq 'media' -and "$($cmd.do)" -match '\bvolume|mute') { $script:lastLevel = @{ What = 'volume'; At = Get-Now } }
+    elseif ($cmd.action -eq 'page' -and $cmd.do -like 'zoom*') { $script:lastLevel = $null }
     if ($cmd.action -eq 'media') { Invoke-Player $cmd; return }
-    if ($cmd.action -eq 'screen') { Show-Result (Set-FullScreen -Id $cmd.app -Off:(-not $cmd.on)); return }
-    if ($cmd.action -eq 'lyrics') { Open-Lyrics $cmd; return }
+    if ($cmd.action -eq 'screen') {
+        $r = Set-FullScreen -Id $cmd.app -Off:(-not $cmd.on)
+        if ($cmd.else -eq 'minimize' -and $r.Idle) { $r = Set-WindowState -Do 'minimize' }   # "minimize it" with nothing in full screen
+        Show-Result $r; return
+    }
+    if ($cmd.action -eq 'lyrics') { if ($cmd.off) { Show-Result (Show-Lyrics -Off) } else { Open-Lyrics $cmd }; return }
+    if ($cmd.action -eq 'page') { Show-Result (Invoke-Page -Do $cmd.do -N $cmd.n -Id $cmd.app); return }
+    if ($cmd.action -eq 'window') { Show-Result (Set-WindowState -Do $cmd.do -Id $cmd.app); return }
+    if ($cmd.action -eq 'laptop' -and $cmd.do -in $POWER) { Clear-Pending; Request-Power $cmd.do; return }
+    if ($cmd.action -eq 'laptop') { Show-Result (Invoke-Laptop -Do $cmd.do) -Answer:($cmd.do -in $TOLD); return }
+    if ($cmd.action -eq 'timer') { Show-Result (Invoke-Timer $cmd); return }
+    if ($cmd.action -eq 'note') { Show-Result (Invoke-Note $cmd); return }
+    if ($cmd.action -eq 'weather') { Show-Result (Invoke-Weather $cmd); return }
+    if ($cmd.action -eq 'pick' -and ($r = Open-FileNumber $cmd.n)) { Show-Result $r; return }
+    if ($cmd.action -eq 'pick' -and $cmd.file) { Write-Note 'There is no list of files now. Say, for example: "Jupiter, find the file resume".' 'Yellow'; return }
+    if ($cmd.action -eq 'setting') { Show-Result (Set-AssistantSetting $cmd.what $cmd.value); return }
+    if ($cmd.action -eq 'camera') { Show-Result (Invoke-Camera -Do $cmd.do); return }
     if ($cmd.action -eq 'unclear') { Write-Unclear $cmd; Show-Box 'Please say that again' "I heard: $($cmd.heard)" 6 | Out-Null; return }
 
     if ($script:pending) {
         $p = $script:pending
         if ($cmd.action -eq 'yes') {
             # Only a yes spoken after the question, and soon after it, counts.
-            if ($at -gt $p.AskedAt -and $at - $p.AskedAt -le $YES_SECONDS) { Start-Pending; return }
+            if ($at -gt $p.AskedAt -and $at - $p.AskedAt -le $YES_SECONDS) {
+                Start-Answered
+                return
+            }
             Write-Note 'That yes did not come right after the question. Please ask again.' 'Yellow'
             Clear-Pending
             return
         }
         Clear-Pending
-        Write-Note 'Jupiter was not started.' 'Yellow'
+        Write-Note $(if ($p.Power) { 'The laptop stays on.' } else { 'Jupiter was not started.' }) 'Yellow' -Quiet
         if ($cmd.action -eq 'no') { return }
     }
 
     switch ([string]$cmd.action) {
-        'open' { Show-Result (Open-App -Id $cmd.app -Query ([string]$cmd.query) -Site ([string]$cmd.site) -New ([string]$cmd.new)) }
+        'open' {
+            if ($cmd.page) { Show-Result (Open-YouTubePage -Page $cmd.page); return }
+            Show-Result (Open-App -Id $cmd.app -Query ([string]$cmd.query) -Site ([string]$cmd.site) -New ([string]$cmd.new))
+        }
         'close' {
             $id = [string]$cmd.app
             if ($id -eq 'front') {   # "close it": the app in front, if it is one that I may use. In Brave only the tab.
@@ -462,6 +617,8 @@ function Step-Assistant($cmd) {
         'folder' { Show-Result (Open-Folder -Name $cmd.folder) }
         'write' { Show-Result (Send-Words -Text "$($cmd.text) ") }
         'edit' { Show-Result (Send-Edit -Name $cmd.edit) }
+        'file' { Show-Result (Invoke-File $cmd) }
+        'routine' { Start-Routine $cmd }
         'task' { Request-Engine $cmd }
         'pick' {
             $front = [string](Get-FrontApp)
@@ -479,13 +636,73 @@ function Step-Assistant($cmd) {
     }
 }
 
+function Set-DotWorking([bool]$On) { if ('Assistant.Dot' -as [type]) { [Assistant.Dot]::Working = $On } }
+
 if (-not ('Assistant.Listener' -as [type])) {
-    Add-Type -TypeDefinition @'
+    Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
+using System.Windows.Forms;
 namespace Assistant {
+    // The small dot in the corner: grey ready, blue hearing, yellow thinking, green working, red no sound from the microphone.
+    // It has a thread of its own, takes no keyboard, and clicks go through it to the window below.
+    public static class Dot {
+        public static volatile string State = "";   // from voice_listen.py; empty: not ready yet
+        public static volatile bool Working, Visible = true;
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
+        static Thread thread;
+        static Round round;
+        class Round : Form {
+            protected override bool ShowWithoutActivation { get { return true; } }
+            protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80000 | 0x80 | 0x20 | 8; return p; } }   // never active, see-through, not in Alt+Tab, clicks go through, on top
+        }
+        public static Color Now() {
+            if (State == "silent") return Color.FromArgb(234, 67, 53);
+            if (Working) return Color.FromArgb(52, 168, 83);
+            if (State == "thinking") return Color.FromArgb(251, 188, 4);
+            if (State == "hearing") return Color.FromArgb(66, 133, 244);
+            return Color.FromArgb(128, 134, 139);
+        }
+        public static void Start() {
+            if (thread != null) return;
+            thread = new Thread(delegate() { try { Run(); } catch { } });
+            thread.SetApartmentState(ApartmentState.STA); thread.IsBackground = true; thread.Start();
+        }
+        static void Run() {
+            SetThreadDpiAwarenessContext(new IntPtr(-4));
+            round = new Round { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, AutoScaleMode = AutoScaleMode.None, ShowInTaskbar = false, Text = "Jupiter" };
+            IntPtr h = round.Handle;
+            SetLayeredWindowAttributes(h, 0, 220, 2);
+            int ticks = 0;
+            System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 100 };
+            t.Tick += delegate {
+                bool show = Visible && State != "";
+                if (show && (ticks++ % 20 == 0 || !round.Visible)) {   // the screen can change its size
+                    Rectangle area = Screen.PrimaryScreen.WorkingArea;
+                    int size = Math.Max(12, Screen.PrimaryScreen.Bounds.Height / 70);
+                    if (round.Width != size || round.Region == null) {
+                        round.Size = new Size(size, size);
+                        using (GraphicsPath path = new GraphicsPath()) { path.AddEllipse(0, 0, size, size); round.Region = new Region(path); }
+                    }
+                    if (!round.Visible) round.Show();
+                    SetWindowPos(h, new IntPtr(-1), area.Right - size - size / 2, area.Bottom - size - size / 2, 0, 0, 0x0011);
+                }
+                if (!show && round.Visible) round.Hide();
+                Color c = Now(); if (round.BackColor != c) round.BackColor = c;
+            };
+            t.Start();
+            Application.Run();
+        }
+    }
+
     // Runs the listener and collects its lines, so commands still arrive while something else runs.
     public class Listener : IDisposable {
         public readonly ConcurrentQueue<string> Queue = new ConcurrentQueue<string>();
@@ -494,7 +711,11 @@ namespace Assistant {
             process.StartInfo = new ProcessStartInfo(exe, arguments) {
                 UseShellExecute = false, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8
             };
-            process.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) Queue.Enqueue(e.Data); };
+            process.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { 
+                if (e.Data == null) return;
+                if (e.Data.StartsWith("{\"dot\": \"")) Dot.State = e.Data.Substring(9).TrimEnd('"', '}');
+                else Queue.Enqueue(e.Data);
+            };
             process.Start();
             process.BeginOutputReadLine();
         }
@@ -512,6 +733,7 @@ function Start-Assistant([string]$arguments) {
     $script:queue = $listener.Queue
     try {
         while ($true) {
+            try { Set-Asking ([bool]($script:pending -or $script:countdown)); Step-Speaking; Step-Countdown; Step-Timers } catch { Write-Log "   timers: $($_.Exception.Message)" }
             $running = $listener.Running
             if (-not $running) { $code = $listener.Finish() }
             $cmd = Read-Command
@@ -524,7 +746,7 @@ function Start-Assistant([string]$arguments) {
             catch { Write-Note "That did not work: $($_.Exception.Message)" 'Yellow' }
             if ($script:pending -and (Get-Now) - $script:pending.AskedAt -gt $YES_SECONDS + 5) {
                 Clear-Pending
-                Write-Note 'No yes was heard, so Jupiter was not started.' 'Yellow'
+                Write-Note 'No yes was heard, so I did nothing.' 'Yellow' -Quiet
             }
             if (-not $running) {
                 if ($code) { Write-Note "The listener ended with code $code." 'Yellow' }
@@ -533,14 +755,25 @@ function Start-Assistant([string]$arguments) {
             Start-Sleep -Milliseconds 50
         }
     } finally {
-        $listener.Dispose()
+        $listener.Dispose(); [Assistant.Dot]::State = ''
         Clear-Pending
+        [void](Stop-Countdown); [void](Stop-Ringing); Stop-Speaking
+        if ($script:talkFile) { Remove-Item -LiteralPath $script:talkFile -ErrorAction SilentlyContinue }
         Write-Host 'Stopped listening.' -ForegroundColor Cyan
     }
 }
 
 if ($LoadOnly) { return }
-$arguments = "-u `"$(Join-Path $here 'voice_listen.py')`""
+# Only one Jupiter: two of them would do everything twice.
+$one = New-Object Threading.Mutex $false, 'Local\Jupiter-voice-assistant'
+if (-not $ListMics -and -not $DryRun) {
+    $free = try { $one.WaitOne(0) } catch [Threading.AbandonedMutexException] { $true }
+    if (-not $free) { Write-Host "Jupiter is running already: its window is in the taskbar.`nTo end that one, say `"Jupiter, stop listening`" or close its window. Then start this again." -ForegroundColor Yellow; return }
+    $arguments = ' --dot'
+    [Assistant.Dot]::Visible = [bool](Get-Setting 'dot' $true)
+    [Assistant.Dot]::Start()
+} else { $arguments = '' }
+$arguments = "-u `"$(Join-Path $here 'voice_listen.py')`"$arguments"
 if ($ListMics) { $arguments += ' --list-mics' } elseif ($Mic -ge 0) { $arguments += " --mic $Mic" }
 if ($LearnVoice) { $arguments += ' --learn' } elseif ($AnyVoice) { $arguments += ' --any-voice' }
 if (-not $DryRun -and -not $ListMics) {
@@ -553,5 +786,7 @@ $script:quietFile = Join-Path $env:TEMP "voice-assistant-quiet-$PID"
 Remove-Item -LiteralPath $script:quietFile -ErrorAction SilentlyContinue
 if (-not $NoBrain -and (Test-Brain)) { $arguments += ' --think' }
 if ($script:logFile) { $arguments += ' --why' }
-$arguments += " --quiet-file `"$($script:quietFile)`""
+$script:talkFile = Join-Path $env:TEMP "voice-assistant-talk-$PID"
+Remove-Item -LiteralPath $script:talkFile -ErrorAction SilentlyContinue
+$arguments += " --quiet-file `"$($script:quietFile)`" --talk-file `"$($script:talkFile)`""
 Start-Assistant $arguments

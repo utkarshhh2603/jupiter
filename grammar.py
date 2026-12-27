@@ -223,6 +223,36 @@ fullscreen: full-screen फुलस्क्रीन
 full: फुल
 screen: स्क्रीन
 lyrics: lyric लिरिक्स
+scroll: स्क्रॉल स्क्रोल
+neeche: neechey niche nichey नीचे निचे
+upar: uper oopar ऊपर उपर
+aage: aagey aagay आगे
+peeche: piche pichhe peechhe पीछे
+ghante: ghanta ghantey घंटा घंटे घण्टा घण्टे
+minute: minat minit मिनट मिनिट
+second: sekand सेकंड सेकेंड सेकण्ड सेकन्ड
+teen: तीन
+paanch: panch पांच पाँच
+khicho: kheecho khincho kheencho khichho खींचो खीचो
+khich: kheech khinch kheench खींच खीच
+lo: लो
+le: ले
+photo: फोटो
+picture: पिक्चर
+screenshot: स्क्रीनशॉट
+brightness: rightness britness brighness ब्राइटनेस ब्राईटनेस
+battery: बैटरी
+time: टाइम
+recording: रिकॉर्डिंग रिकार्डिंग
+refresh: रिफ्रेश
+minimize: minimise मिनिमाइज
+maximize: maximise मैक्सिमाइज
+forward: फॉरवर्ड
+kitna: कितना
+kitni: कितनी
+kitne: कितने
+baje: बजे
+kya: क्या
 """
 CANON = {}
 for _line in SPELLINGS.strip().splitlines():
@@ -770,10 +800,10 @@ PLAYER_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in 
     ("volume -{}", rf"(?:decrease|reduce|lower|turn down) {SOUND} by {NUMBER}"),
     ("volume +10", rf"(?:increase|raise|boost|(?:turn|pump|crank|bring|push|speak|bump) up) {LOUD}{BIT}|(?:turn|crank|bring|push|pump) {LOUD}{BIT} up{BIT}|make {LOUD}{BIT} (?:louder|higher|loud)|{STATE} {TOO} (?:low|quiet|soft|kam)(?: hai)?"
                    rf"|(?:give mein )?more {SOUND}|{SOME}(?:ise )?tez {KARO}|i (?:cant|cannot|can not|can (?:barely|hardly)) hear(?: {IT}| anything)?|{SOUND} (?:nahi aa (?:rahi|raha)|{BIT[:-1]}? ?kam)(?: hai)?|{SOME}{SOUND}{BIT} (?:badhao|badha do|(?:increase|tez|zyada) {KARO})|(?:turn |put )?{SOUND}{BIT} (?:up|high|higher)(?: {KARO})?|(?:make {THAT} |a bit |a little )*louder"
-                   rf"|{SOUND}{BIT} (?:badhao|badha do|(?:increase|tez|zyada) {KARO})"),
+                   rf"|{SOUND}{BIT} (?:badhao|badha do|(?:increase|tez|zyada|upar) {KARO})"),
     ("volume -10", rf"{TOO} loud(?: hai)?|(?:decrease|reduce|lower|drop|(?:turn|bring) down) {LOUD}{BIT}|(?:turn|bring) {LOUD}{BIT} down{BIT}|make {LOUD}{BIT} (?:quieter|softer|lower)|{STATE} {TOO} (?:loud|high|tez|zyada)(?: hai)?"
                    rf"|{SOUND} (?:zyada|tez) hai|{SOME}{SOUND}{BIT} (?:kam|decrease|dheemi) {KARO}|(?:turn |put )?{SOUND}{BIT} (?:down|low|lower)(?: {KARO})?|(?:make {THAT} |a bit |a little )*(?:quieter|softer)"
-                   rf"|{SOUND}{BIT} (?:kam|decrease|dheemi) {KARO}"),
+                   rf"|{SOUND}{BIT} (?:kam|decrease|dheemi|neeche) {KARO}"),
     ("unmute", rf"(?:unmute|un mute)(?: {KARO}|{ANY})|hear {SOUND}(?: again| back)?|(?:turn|put|switch)(?: back)? on {SOUND}|(?:turn |put |switch )?{SOUND}(?: back)? on|{SOUND}(?: (?:wapas|phir se))? chalu {KARO}|{ISE} unmute {KARO}"),
     ("mute", rf"silence|(?:{ISE}|{MY}{OWNED}(?: ko)?) mute {KARO}|mute(?: {KARO}|{ANY})|(?:turn|switch) off {SOUND}|(?:turn |switch )?{SOUND} off|{SOUND} band {KARO}"),
     ("next", rf"(?:(?:go|skip|move) to|play|give mein) (?:the )?next(?: (?:song|gaana|track|video|episode|one))?|change {MY}(?:song|gaana|track|video|music)|{MY}(?:song|gaana|video) (?:change {KARO}|badlo|badlo do)|next wala (?:song|gaana|video)|(?:dusra|agli) (?:song|gaana)(?: {BAJAO})?|agli(?: wala)? {BAJAO}|(?:play |give mein )?(?:another|a different|some other) (?:song|gaana|track|video|one)|(?:{THING} is \w+ )?skip (?:{IT}|(?:this|that|the) one)|(?:next|skip)(?: {IT})?|(?:play |skip to )?{MY}(?:next|agli) (?:song|gaana|track|video|episode|one)(?: {BAJAO})?"),
@@ -866,7 +896,8 @@ def screen_command(p, names, i, j):
     off = bool(FULL_OFF.fullmatch(said))
     if not off and not FULL_ON.fullmatch(said) or entry and (not entry.get("whole") or entry.get("chat")):
         return None
-    return {"action": "screen", "on": not off, "app": entry["id"] if entry else ""}
+    done = {"action": "screen", "on": not off, "app": entry["id"] if entry else ""}
+    return {**done, "else": "minimize"} if re.fullmatch(rf"minimi[sz]e {THAT}{END}", said) else done  # "minimize it", when nothing is in full screen
 
 
 SHOW = rf"(?:{OPEN}|show(?: mein)?|find(?: mein)?|get(?: mein)?|see|display|read|what (?:are|is)|i want(?: to see)?|give mein|bring up|pull up|turn on|search(?: for)?|look up)"
@@ -1089,8 +1120,8 @@ WATCHED = re.compile(
     rf"|(?:jo )?video (?:jo )?(?:mein|main) dekh (?:raha|rahi) (?:tha|thi)(?: (?:wo|wahi|use))?(?: (?:phir se|wapas))? (?:chalao|chala do|lagao|laga do|{KHOLO}){END}")
 
 
-# "make it 10%", said after "volume 100". Only with "percent": "make it 20" can be about the size of letters.
-PERCENT = re.compile(rf"(?:(?:make|set|put|turn|keep|bring|change) {THAT} (?:(?:up |down )?to |at |on )?|(?:ise|isko|ye|isse) )(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}) ?(?:%|percent|per cent|pratishat)(?: (?:par|pe|tak))?(?: {KARO}| kar do)?", re.I)
+# "make it 10%", said after "volume 100" or "brightness 100" (assistant.ps1 knows which). Only with "percent" or "back": "make it 20" can be about the size of letters.
+PERCENT = re.compile(rf"(?:(?:make|set|put|turn|keep|bring|change) {THAT} (?:(?:up |down )?to |at |on )?|(?:ise|isko|ye|isse) )(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}) ?(?:%|percent|per cent|pratishat)(?: (?:par|pe|tak))?(?: {KARO}| kar do)?|(?:make|set|put|turn|bring|change) (?:it|that|this) back (?:to )?(?P<back>\d{{1,3}})(?: ?(?:%|percent))?", re.I)
 
 
 def at_once(text, names):
@@ -1098,8 +1129,9 @@ def at_once(text, names):
     said = polite(Phrase(without_name(tidy(text, names))))
     whole = said.original(0, len(said.words))
     if m := PERCENT.fullmatch(whole.strip(" .!")):
-        n = m["n"].lower()
-        return {"action": "media", "do": [f"volume {min(100, int(n) if n.isdigit() else NUMBERS[n])}"], "app": "", "task": whole[:LONGEST]}
+        n = (m["n"] or m["back"]).lower()  # "back 200" is "back to 100"
+        n = min(100, int(n) if n.isdigit() else NUMBERS[n])
+        return {"action": "media", "do": [f"volume {n}"], "app": "", "task": whole[:LONGEST], "level": n, **({"back": True} if m["back"] else {})}
     if "calculator" in names.by_id and (keys := a_sum(whole)):
         return {"action": "task", "task": whole[:LONGEST], "app": "calculator", "sum": keys}
     if "youtube" in names.by_id and WATCHED.fullmatch(" ".join(said.canon)):
@@ -1119,7 +1151,7 @@ def in_new_tab(text, names, called):
     """The command of "play X on YouTube in a new tab", or None when no new tab was asked for."""
     said = polite(Phrase(without_name(text)))
     whole = " ".join(said.canon)
-    if OWN_WORDS.match(whole):  # "tell Neha to open it in a new tab"
+    if OWN_WORDS.match(whole) or quick_command(said, names):  # "tell Neha to open it in a new tab", "dusre tab par jao"
         return None
     if "brave" in names.by_id and (m := ONLY_NEW_TAB.fullmatch(whole)):
         return {"action": "open", "app": "brave", "new": m["what"] or m["what2"]}
@@ -1140,8 +1172,11 @@ def in_new_tab(text, names, called):
 def command(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
-    if (called or name_end(Phrase(text))) and (quick := at_once(text, names)):
-        return quick
+    if called or name_end(Phrase(text)):
+        if done := helpers.helper_command(without_name(text), names):  # timers, reminders, settings
+            return done
+        if quick := at_once(text, names):
+            return quick
     if (called or name_end(Phrase(text))) and (new := in_new_tab(text, names, called)):
         return new
     done = find_command(text, names, called)
@@ -1153,11 +1188,11 @@ def command(text, names, called=False):
 
 def on_site(done, names):
     if done and (browser := names.sites.get(done.get("app"))):
-        done = {**done, "app": browser} | ({} if done["action"] in ("media", "screen") else {"site": done["app"]})
+        done = {**done, "app": browser} | ({} if done["action"] in ("media", "screen", "page", "window") else {"site": done["app"]})
     return done
 
 
-AT_ONCE = ("open", "close", "media", "screen", "lyrics", "pick", "folder")
+AT_ONCE = ("open", "close", "media", "screen", "lyrics", "pick", "folder", "page", "window", "laptop", "camera", "timer", "setting", "note", "file", "weather")
 
 
 def several(text, names, whole):
@@ -1183,7 +1218,7 @@ def several(text, names, whole):
         if steps and entry and "id" in entry and steps[-1]["action"] in ("open", "close") and not steps[-1].get("query"):
             x = {"action": steps[-1]["action"], "app": entry["id"]}
         else:
-            x = find_command(part, names, True)
+            x = helpers.helper_command(part, names) or find_command(part, names, True)
         if not x or x["action"] not in AT_ONCE + ("task",):
             return None
         if x["action"] == "open" and x.get("query") and steps:
@@ -1192,7 +1227,7 @@ def several(text, names, whole):
             # The AI only plays something here. First: then only the player, the screen and the lyrics may follow. Last: not right after "open".
             if not x.get("query") or steps and (b != len(p.words) or steps[-1]["action"] == "open"):
                 return None
-        elif steps and steps[0]["action"] == "task" and (x["action"] not in ("media", "screen", "lyrics") or b - a < 2):
+        elif steps and steps[0]["action"] == "task" and (x["action"] not in ("media", "screen", "lyrics", "window", "laptop") or b - a < 2):
             return None  # "play Stop and Pause" is a title
         steps.append(x)
     return steps
@@ -1456,6 +1491,214 @@ def hindi_ending(text):
     return f"{NAME}, {site}{said}" if front else None
 
 
+# ---- Quick things: done at once, without the AI. Every sentence must fit as a whole, so one more word leaves it to the rules below. ----
+
+COUNTS = {**UNITS, **TENS, **{w: n for n, words in {
+    1: "a an ek", 2: "do", 3: "teen", 4: "char chaar", 5: "paanch panch", 6: "chhe che", 7: "saat", 8: "aath", 9: "nau", 10: "das", 15: "pandrah", 20: "bees", 25: "pachees",
+    30: "tees", 40: "chalis", 45: "paintalis", 50: "pachas", 60: "saath", 0.5: "half aadha aadhe aadhi", 1.5: "dedh", 2.5: "dhai adhai"}.items() for w in words.split()}}
+HOURS, MINUTES, SECONDS = "hours?|hrs?|ghant[ae]|ghanton", "minutes?|mins?|minat", "seconds?|secs?|sekand"
+COUNTED = rf"(?:\d{{1,4}}|(?:{'|'.join(TENS)}) (?:{'|'.join(list(UNITS)[1:10])})|(?:a |an )?half(?: an?)?|{'|'.join(sorted(COUNTS, key=len, reverse=True))})(?: and a half)?"
+ONE_TIME = rf"{COUNTED} (?:{HOURS}|{MINUTES}|{SECONDS})(?: and a half)?"
+TIME = rf"(?:{ONE_TIME}(?: (?:and |aur )?{ONE_TIME}){{0,2}})"
+ONE_TIME_PARTS = re.compile(rf"(?P<n>{COUNTED}) (?:(?P<h>{HOURS})|(?P<m>{MINUTES})|(?P<s>{SECONDS}))(?P<half> and a half)?\b")
+CLOCK = re.compile(r"\b(\d{1,3}):(\d\d)(?::(\d\d))?\b")  # "go to 1:20:30"
+
+
+def seconds(said):
+    """ "1 hour and 20 minutes" is 4800, "dedh ghante" is 5400."""
+    total = 0
+    for m in ONE_TIME_PARTS.finditer(said):
+        n = m["n"]
+        half = 0.5 if m["half"] or n.endswith(" and a half") else 0
+        words = n.replace(" and a half", "").split()
+        n = 0.5 if "half" in words else sum(int(w) if w.isdigit() else COUNTS[w] for w in words)
+        total += (n + half) * (3600 if m["h"] else 60 if m["m"] else 1)
+    return round(total)
+
+
+AHEAD, BACK = r"(?:ahead|forward|forwards|aage|further)", r"(?:back|backward|backwards|behind|peeche|piche|pichhe)"
+IN_IT = rf"(?: (?:in|of|on|into) {IT})?"
+MOVED = rf"(?: (?:{KARO}|jao|chalo|badhao|badha do|le jao|le chalo|bhagao|bhaga do))?"
+WHOLE_START = rf"(?:the )?(?:very )?(?:start|beginning|starting|shuru)"
+SEEK_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("seek {}", rf"(?:go|skip|jump|move|seek|forward|fast forward|rewind|start|play|continue|take|put|bring|set|run)(?: {IT}| mein)?(?: (?:ahead|forward|back|directly|straight|again))? (?:to|at|from|on|till|until)(?: the)? {TIME}(?: (?:mark|point|onwards))?{IN_IT}"),
+    ("seek {}", rf"(?:{IT} (?:ko )?)?{TIME}(?: (?:mark|wala|wale))? (?:par|se|mein|tak)(?: {IT})? (?:jao|chalo|{KARO}|le jao|le chalo|{BAJAO}|play|start {KARO}|shuru {KARO}|chalu {KARO})"),
+    ("seek {}", rf"skip (?:the )?(?:first|starting) {TIME}{IN_IT}"),
+    ("seek +{}", rf"(?:skip|forward|fast forward)(?: {IT})?(?: {AHEAD})?(?: (?:by|for))?(?: the)?(?: next)? {TIME}(?: {AHEAD})?{IN_IT}"),
+    ("seek +{}", rf"(?:go|jump|move|seek|take|bring)(?: {IT})? {AHEAD}(?: (?:by|for))? {TIME}{IN_IT}|(?:(?:go|jump|move|take)(?: {IT})? )?(?:{IT} (?:ko )?)?{TIME} {AHEAD}{MOVED}{IN_IT}|(?:{IT} (?:ko )?)?{TIME} (?:skip|forward) {KARO}"),
+    ("seek -{}", rf"(?:rewind(?: {IT})?|(?:go|skip|jump|move|seek|take|bring)(?: {IT})? {BACK})(?: (?:by|for))?(?: the last)? {TIME}{IN_IT}|(?:(?:go|jump|move|skip|take)(?: {IT})? )?(?:{IT} (?:ko )?)?{TIME} {BACK}{MOVED}{IN_IT}|(?:{IT} (?:ko )?)?{TIME} rewind {KARO}"),
+    ("seek +10", rf"(?:fast )?forward(?: {IT})?(?: {KARO})?{BIT}|(?:skip|move|jump) (?:{IT} )?{AHEAD}{BIT}{IN_IT}|{SOME}(?:{IT} (?:ko )?)?{SOME}(?:aage|forward) (?:{KARO}|badhao|badha do|bhagao|bhaga do|le jao)"),
+    ("seek -10", rf"rewind(?: {IT})?(?: {KARO})?{BIT}|(?:skip|move|jump) (?:{IT} )?{BACK}{BIT}{IN_IT}|go back(?: (?:a )?(?:bit|little|little bit)){IN_IT}|{SOME}(?:{IT} (?:ko )?)?{SOME}(?:peeche|piche|pichhe) (?:{KARO}|le jao)"),
+    ("seek 0", rf"start over|restart {THING}|start {IT} (?:over|again )?(?:over|from {WHOLE_START})(?: again)?|play (?:{IT} )?(?:again )?from {WHOLE_START}(?: again)?|from {WHOLE_START}|(?:go|skip|jump)(?: back)? to {WHOLE_START}(?: of {IT})?"
+               rf"|(?:{IT} (?:ko )?)?(?:phir se |wapas )?(?:shuru|starting|beginning) se (?:{BAJAO}|play|(?:start|play|chalu|shuru) {KARO})"),
+    ("shuffle off", rf"(?:turn|switch) off (?:the )?shuffle|(?:turn |switch )?(?:the )?shuffle off|(?:stop|disable|no) shuff(?:le|ling)|shuffle (?:band|off) {KARO}"),
+    ("shuffle on", rf"(?:(?:turn|switch|put) on |enable |start )?(?:the )?shuffle(?: mode)?(?: on)?|(?:turn |switch |put )(?:the )?shuffle on|shuffle (?:{IT}|{KARO}|play|{MY}(?:songs|music|playlist))|shuffle (?:on|chalu) {KARO}|(?:play|put) (?:{IT}|{MY}(?:playlist|album)) on shuffle"),
+    ("repeat off", rf"(?:turn|switch) off (?:the )?(?:repeat|loop)|(?:turn |switch )?(?:the )?(?:repeat|loop) off|(?:stop|disable|no) (?:repeat|repeating|loop|looping)(?: {IT})?|(?:repeat|loop) (?:band|off) {KARO}"),
+    ("repeat one", rf"(?:keep )?(?:repeat|loop|repeating|looping) (?:{THING}|(?:this|the) one)|loop {THAT}|(?:put|play|keep) {IT} (?:on|in) (?:a )?(?:repeat|loop)|(?:iss? )?{THING} (?:ko )?(?:repeat|loop) (?:{KARO}|(?:par|mein) (?:{BAJAO}|{KARO}|dalo|daal do))|(?:keep )?playing {THING} again and again"),
+    ("repeat on", rf"(?:turn|switch|put) on (?:the )?(?:repeat|loop)|(?:turn |switch )(?:the )?(?:repeat|loop) on|(?:repeat|loop) on|(?:repeat|loop) (?:on|chalu) {KARO}|repeat (?:all|{MY}(?:playlist|album))"),
+]]
+
+
+def player_extra(said):
+    """ "go to 1 hour 20 minutes", "skip 30 seconds", "shuffle": one more order for the player, or None."""
+    for what, pattern in SEEK_RULES:
+        if pattern.fullmatch(said):
+            return what.format(seconds(said))
+    return None
+
+
+PAGE_NAME = r"(?:(?:the|this|that|my|current|web|ye|iss) )*(?:page|webpage|screen|website|site|tab|feed|list|comments?|results?|chat)"
+ON_THE_PAGE = rf"(?: (?:on|in|of) (?:{PAGE_NAME}|{THAT}))?"
+DOWN, UP = r"(?:down|downwards?|neeche|niche|nichey)", r"(?:up|upwards?|upar|uper|oopar)"
+MUCH = r"(?:(?: (?:a|an|the|thoda|zara|little|bit|slightly|more|again|further|lot|bahut|zyada|aur|one|once|twice|page|pages|times?|fast|quickly|please|two|three|four|five|six|\d))*)"
+LESS = r"(?:(?:(?:thoda|zara|aur|bahut|zyada|a bit|a little|sa) )*)"
+SCROLL = r"(?:scroll|scrolling|swipe|scrawl|scrol|scrool|stroll)"  # how Whisper writes it when it is not clear
+TOP, BOTTOM = r"(?:very )?(?:top|start|beginning)", r"(?:very )?(?:bottom|end)"
+LAST_TAB = r"(?:tab|page)"
+AD = r"(?:(?:the|this|that|these|ye) )?(?:ads?|add|adds|advert|adverts|advertisements?|advertising)"
+CC = r"(?:(?:the|english|hindi) )*(?:subtitles?|sub titles?|captions?|closed captions?|cc)"
+SHORT = r"(?:short|shorts|shot|reel)"
+WHICH = r"(?:(?:the|a|this) )?"
+PAGE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("top", rf"(?:{SCROLL}|go|jump|move|take mein)(?: back)?(?: all the way)?(?: {UP})?(?: back)? to (?:the )?{TOP}(?: of {PAGE_NAME})|{SCROLL}(?: back)?(?: all the way)?(?: {UP})?(?: to)? (?:the )?{TOP}|(?:go|jump|move|take mein)(?: back)?(?: all the way)?(?: {UP})? to (?:the )?(?:very )?top|{SCROLL} all the way {UP}"
+            rf"|(?:page (?:ke )?sabse|page ke|sabse) {UP}(?: (?:jao|chalo|{KARO}|{SCROLL} {KARO}))"),
+    ("bottom", rf"(?:{SCROLL}|go|jump|move|take mein)(?: back)?(?: all the way)?(?: {DOWN})? to (?:the )?{BOTTOM}(?: of {PAGE_NAME})|{SCROLL}(?: all the way)?(?: {DOWN})?(?: to)? (?:the )?{BOTTOM}|(?:go|jump|move|take mein)(?: all the way)?(?: {DOWN})? to (?:the )?(?:very )?bottom|{SCROLL} all the way {DOWN}"
+               rf"|(?:page (?:ke )?sabse|page ke|sabse) (?:{DOWN}|end mein|last mein)(?: (?:jao|chalo|{KARO}|{SCROLL} {KARO}))"),
+    ("up", rf"(?:keep )?{SCROLL}(?: {PAGE_NAME}| it)?(?: back)? {UP}{MUCH}{ON_THE_PAGE}|page up|{SCROLL} back|(?:page (?:ko )?)?{LESS}{UP} (?:{SCROLL} {KARO}|jao)|{SCROLL} {KARO} {UP}|page (?:ko )?{LESS}{UP} {KARO}|{LESS}{UP} {KARO} page"),
+    ("down", rf"(?:keep )?{SCROLL}(?: {PAGE_NAME}| it)?(?: {DOWN})?{MUCH}{ON_THE_PAGE}|page down|{SCROLL} (?:karo|kar do|karte raho)|(?:page (?:ko )?)?{LESS}{DOWN} (?:{SCROLL} {KARO}|jao)|{SCROLL} {KARO} {DOWN}|page (?:ko )?{LESS}(?:{DOWN} |{SCROLL} ){KARO}|{LESS}{DOWN} {KARO} page|{LESS}{SCROLL} {KARO}"),
+    ("refresh", rf"(?:refresh|reload)(?: (?:{PAGE_NAME}|{THAT}|everything))?(?: again)?|{PAGE_NAME} (?:ko )?(?:refresh|reload) {KARO}|(?:refresh|reload) {KARO}"),
+    ("back", rf"(?:go |take mein )?back|page back|(?:go )?back to the page before|go back(?: (?:one|a))? page|(?:go |take mein )?(?:back )?to (?:the )?(?:previous|last) (?:page|screen)|(?:previous|pichla) page(?: par jao)?|{BACK} jao|wapas jao|back (?:jao|{KARO})"),
+    ("forward", r"go forward(?: (?:one|a) page)?|(?:one )?page forward"),
+    ("next tab", rf"(?:(?:go|switch|move|change) to |open |show(?: mein)? )?(?:the |my )?(?:next|other|agli|dusra|dusre|doosre) tab(?: (?:par jao|{KHOLO}|dikhao))?|(?:change|switch)(?: the)? tabs?|tab (?:change {KARO}|badlo|badlo do)"),
+    ("previous tab", rf"(?:(?:go|switch|move|change)(?: back)? to |open |show(?: mein)? )?(?:the |my )?(?:previous|pichla) tab(?: (?:par jao|{KHOLO}|dikhao))?"),
+    ("tab {}", rf"(?:(?:go|switch|move|change) to |open |show(?: mein)? )(?:the |my )?(?P<nth>first|second|third|fourth|fifth|last) tab|(?:(?:go|switch|move) to |open )?tab(?: number)? (?P<nr>\d|one|two|three|four|five)(?: (?:par jao|{KHOLO}))?|(?P<nth2>pehla|teesra|chautha|aakhri) tab (?:par jao|{KHOLO})"),
+    ("reopen tab", rf"(?:re ?open|restore|bring back)(?: (?:the|my|that|last|closed|previous))* tab(?: (?:again|i (?:just )?closed|that i (?:just )?closed))?|open (?:the |my )?(?:last )?closed tab(?: again)?|open the tab (?:that )?i (?:just )?closed|undo close tab|band (?:kiya hua|wala) tab (?:wapas )?{KHOLO}"),
+    ("zoom in", rf"zoom in{MUCH}{ON_THE_PAGE}|{LESS}zoom(?: in)? {KARO}|make {MY}(?:text|page|letters|words|font|writing) (?:big|bigger|larger){BIT}|(?:text|letters|font|page) (?:ko )?bada {KARO}"),
+    ("zoom out", rf"zoom out{MUCH}{ON_THE_PAGE}|{LESS}zoom out {KARO}|make {MY}(?:text|page|letters|words|font|writing) (?:small|smaller){BIT}|(?:text|letters|font|page) (?:ko )?chota {KARO}"),
+    ("zoom normal", rf"(?:reset|normal|remove) (?:the )?zoom|zoom (?:back )?to (?:normal|100(?: percent)?)|zoom (?:normal|reset|hundred|100)(?: {KARO})?|(?:set |put )(?:the )?zoom to (?:normal|100(?: percent)?)"),
+    ("skip ad", rf"(?:skip|close|remove|cut) {AD}|{AD} (?:ko )?(?:skip {KARO}|hatao|hata do|band {KARO})"),
+    ("subtitles on", rf"(?:(?:turn|switch|put) on|enable|show(?: mein)?|start|add|give mein) {CC}|(?:turn |switch |put )?{CC} on|{CC} (?:(?:on|chalu|start) {KARO}|lagao|laga do|dikhao)"),
+    ("subtitles off", rf"(?:(?:turn|switch) off|disable|hide|stop|remove|close) {CC}|(?:turn |switch )?{CC} off|{CC} (?:(?:off|band) {KARO}|hatao|hata do)"),
+    ("next short", rf"(?:(?:play|show(?: mein)?|go to|open|skip to) )?{WHICH}(?:next|agli|dusra|dusre) {SHORT}(?: (?:{BAJAO}|dikhao))?|skip (?:the |this ){SHORT}|{SHORT} (?:change {KARO}|badlo)"),
+    ("previous short", rf"(?:(?:play|show(?: mein)?|go(?: back)? to|open) )?{WHICH}(?:previous|last|pichla) {SHORT}(?: (?:{BAJAO}|dikhao))?"),
+]]
+
+YOUTUBE_PAGES = [(page, re.compile(rf"(?:(?:{OPEN}|go(?: back)? to|go(?= home)|back to|take mein(?: back)? to|switch to|show(?: mein)?|play|watch|visit|bring up) )?(?:(?:the|my|on|of|some|ka|ki|ke|page) )*(?:{words})(?: (?:page|feed|section|tab|videos|list|playlist))?(?: (?:on|of|in))?"
+                                   rf"(?: (?:{KHOLO}|dikhao|dikha do|{BAJAO}|par jao|par chalo))?{END}")) for page, words in [
+    ("home", "home|homepage|home screen"), ("shorts", "shorts|short|shots"), ("subscriptions", "subscriptions?|subscribed(?: channels)?"), ("history", "history|watch history"),
+    ("later", "watch later"), ("liked", "liked")]]
+# Without "YouTube" only what nothing else is called.
+ONLY_YOUTUBE = re.compile(rf"(?:.* )?(?:shorts|watch later|liked videos|subscriptions|(?:my|youtube) watch history)(?: .*)?")
+
+WINDOW = r"(?:(?:the|this|that|my|current|ye|iss) )*(?:window|app)"
+EVERY = r"(?:all(?: of)?(?: (?:the|my|open))*(?: (?:windows|apps))?|everything|every window|sab(?: kuch)?(?: windows| apps)?|(?:the |my )?windows)"
+WINDOW_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("desktop", rf"(?:minimi[sz]e|hide) {EVERY}|{EVERY} (?:ko )?minimi[sz]e {KARO}|(?:show(?: mein)?|(?:go|take mein)(?: back)? to|switch to) (?:the |my )?desktop|clear {MY}screen|desktop (?:dikhao|dikha do|par jao|par chalo)"),
+    ("undo", rf"(?:bring back|restore|show(?: mein)?|un ?minimi[sz]e) {EVERY}(?: (?:again|back))?|bring {EVERY} back"),
+    ("minimize", rf"(?:minimi[sz]e|hide|put away) (?:{WINDOW})|{WINDOW} (?:ko )?(?:minimi[sz]e|hide) {KARO}|minimi[sz]e(?: {KARO})?"),
+    ("maximize", rf"(?:maximi[sz]e|enlarge) {WINDOW}|make {WINDOW} (?:big|bigger|larger|full size)|{WINDOW} (?:ko )?(?:maximi[sz]e|bada) {KARO}"),
+    ("restore", rf"(?:restore|un ?minimi[sz]e|un ?maximi[sz]e) {WINDOW}|make {WINDOW} (?:small|smaller|normal)"),
+]]
+# With an app in the sentence, only these words may be left.
+APP_WINDOW = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("minimize", rf"(?:minimi[sz]e|hide|put away)(?: {WINDOW})?|(?:ko )?(?:minimi[sz]e|hide) {KARO}"),
+    ("maximize", rf"maximi[sz]e(?: {WINDOW})?|(?:ko )?maximi[sz]e {KARO}|make (?:{WINDOW} )?(?:big|bigger|larger)"),
+    ("restore", rf"(?:restore|un ?minimi[sz]e|un ?maximi[sz]e)(?: {WINDOW})?"),
+]]
+
+BRIGHT = r"(?:(?:the|my|this|your|screen|display|laptop|computer|monitor|laptops|screens|ka|ki|ke) )*brightness(?: (?:of|on) (?:(?:the|my|this) )*(?:screen|display|laptop|computer|monitor))?(?: ko)?"
+LIT = r"(?:(?:the|my|this|laptop) )*(?:screen|display|monitor|laptop)"
+AMOUNT = rf"(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}|minimum|lowest|highest)(?: (?:percent|per cent|pratishat))?"
+BY = r"(?: (?:a|bit|little|lot|more|thoda|bahut|aur|zyada|slightly|again|further))*"
+LAPTOP_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("brightness {}", rf"(?:(?:set|put|turn|change|make|keep|bring|take|increase|raise|decrease|reduce|lower)(?: up| down)? )?{BRIGHT}(?: up| down)?(?: (?:should|must|has to|needs to) be)?(?: (?:to|at|on|par))?(?: the)? {AMOUNT}(?: (?:par|tak))?(?: {KARO})?|(?:full|maximum|highest|minimum|lowest|half) brightness(?: {KARO})?"),
+    ("brightness +{}", rf"(?:increase|raise|turn up|boost) {BRIGHT} by {AMOUNT}"), ("brightness -{}", rf"(?:decrease|reduce|lower|turn down|dim) {BRIGHT} by {AMOUNT}"),
+    ("brightness +", rf"(?:increase|raise|boost|(?:turn|bring|put|bump) up|up) {BRIGHT}{BY}|(?:turn|bring|put) {BRIGHT}{BY} up{BY}|make {BRIGHT}{BIT} (?:higher|more)|{BRIGHT}{BIT} (?:up|higher)|{BRIGHT} (?:is )?{TOO} (?:low|kam)(?: hai)?|(?:thoda |aur |zara )*{BRIGHT}(?: si| sa)?{BIT}(?: si| sa)? (?:badhao|badha do|(?:increase|tez|zyada|up) {KARO})"
+                     rf"|(?:make {LIT}|make {THAT}|a bit|a little|make)?{BIT} ?brighter|(?:brighten|light up) {LIT}|{LIT} (?:is )?{TOO} (?:dark|dim|dull)(?: hai)?|(?:give mein )?more {BRIGHT}"),
+    ("brightness -", rf"(?:decrease|reduce|lower|drop|dim|(?:turn|bring|put) down) {BRIGHT}{BY}|(?:turn|bring|put) {BRIGHT}{BY} down{BY}|make {BRIGHT}{BIT} (?:lower|less)|{BRIGHT}{BIT} (?:down|lower)|{BRIGHT} (?:is )?{TOO} (?:high|zyada|much|tez)(?: hai)?|(?:thoda |aur |zara )*{BRIGHT}{BIT} (?:kam|decrease|ghatao|down|dheemi)(?: {KARO})?"
+                     rf"|(?:make {LIT}|make {THAT}|make)?{BIT} ?(?:dimmer|darker)|(?:dim|darken) {LIT}|{LIT} (?:is )?{TOO} bright(?: hai)?|less {BRIGHT}"),
+    ("battery", r"(?:how (?:much|many)|kitna|kitni) (?:percent|percentage|charge|charging|battery)(?: battery)?(?: (?:is left|left|hai|bachi hai|do i have))?|(?:(?:how much|whats|what is|check|tell mein|show(?: mein)?|how is|hows) )?(?:(?:the|my|laptop|laptops|ka|ki|current) )*(?:battery|charge)(?: (?:percentage|percent|level|status|life|charge|is|left|remaining|do|i|have|now|the|laptop|in|my|there|on))*|(?:(?:laptop|computer) (?:ka |ki |mein )?)?(?:battery|charge|charging) (?:kitna|kitni|kya)(?: (?:hai|bachi|bacha|percent|hui|hua|left))*"
+                r"|(?:laptop|computer) (?:mein |ka |ki )?(?:battery|charge) (?:batao|bata do)|battery (?:batao|bata do)|is (?:it|(?:the |my )?(?:laptop|computer|battery)) charging"),
+    ("time", rf"(?:tell mein )?(?:whats|what is) the time(?: (?:right )?now)?|(?:(?:tell mein|do you know) )?what time (?:is it|it is)(?: (?:right )?now)?|time|(?:tell mein|show mein|check) the time|(?:abhi )?(?:kya|kitna) time (?:hua|ho raha|ho gaya)(?: hai)?|(?:abhi )?time (?:kya|kitna)(?: (?:hua|ho raha|ho gaya))?(?: hai)?(?: abhi)?|(?:abhi )?kitne baje(?: (?:hai|hain))?|(?:time|samay) (?:batao|bata do)|the time"),
+    ("date", r"(?:tell mein )?(?:whats|what is) (?:the |todays )*(?:date|day)(?: (?:today|of today|now))?|(?:what|which) (?:day|date) is (?:it|today)(?: today)?|(?:tell mein )?(?:todays|the) date|aaj (?:ki |ka )?(?:(?:kya|kaun sa|kaun si|kaunsa|kaunsi) )?(?:date|tareekh|tarikh|din)(?: (?:kya|kaun sa|kaun si|kaunsa))?(?: hai)?|(?:aaj ki )?date (?:batao|bata do)|(?:aaj )?(?:ki )?(?:date|tarikh|tareekh) kya hai"),
+    ("screenshot", rf"(?:(?:take|capture|click|grab|get|make|save) )?(?:(?:a|an|the|ek|another|one|my) )*(?:screen ?shots?|screen shots?|screen capture)(?: (?:of (?:{PAGE_NAME}|{THAT}|{WINDOW}|{LIT})|lo|le lo|lelo|khicho|kheecho|khich do|nikalo|click {KARO}|{KARO}|for mein))?|capture {LIT}"),
+]]
+
+PHOTO = r"(?:photo|picture|pic|selfie|photograph|snap|tasveer|pics|photos|pictures)"
+CAMERA_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("photo", rf"(?:take|click|capture|shoot) (?:(?:a|an|one|my|our|another|ek|the|quick|more) )*{PHOTO}(?: of (?:mein|us|myself|ourselves))?|(?:(?:ek|meri|mera|hamari|aur) )*{PHOTO} (?:lo|le lo|lelo|khicho|kheecho|khich do|kheech do|kheechdo|khinch do|khincho|nikalo|(?:click|capture) {KARO})"),
+    ("stop", r"(?:stop|end|finish)(?: (?:the|this|video|my|camera))* recording(?: (?:the|this|video|now))*|(?:video |camera )*recording (?:ko )?(?:(?:band|stop|khatam|end) (?:karo|kar do)|roko|rok do)|stop (?:the )?video recording"),
+    ("record", rf"(?:start|begin)(?: (?:the|a|my|video|camera))* recording(?: (?:a|the|my|video|mein|now))*(?: of (?:mein|us|myself))?|(?:record|take|shoot|capture) (?:(?:a|an|the|one|another|my|ek|quick) )*video(?: of (?:mein|us|myself))?|record mein|(?:(?:ek|meri|mera) )*video (?:record {KARO}|recording (?:start|chalu|shuru|on) {KARO})|(?:video |camera )*recording (?:start|chalu|shuru|on) {KARO}"),
+]]
+
+
+def how_much(said):
+    """How far to scroll or to zoom: 0 a little, 1 as usual, 3 a lot, or the number that was said."""
+    if n := next((int(w) if w.isdigit() else UNITS[w] for w in said - {"one"} if w.isdigit() or w in UNITS), 0):
+        return max(1, min(9, n))
+    if "twice" in said:
+        return 2
+    if {"lot", "bahut", "zyada", "fast", "quickly"} & said:
+        return 3
+    return 0 if {"little", "bit", "thoda", "slightly", "zara"} & said else 1
+
+
+def quick_command(p, names):
+    """The player's time, pages, windows, the laptop and the camera. None when the sentence has any other word."""
+    if m := CLOCK.search(p.text):  # "1:20:30" is hours, "1:20" is minutes
+        a, b, c = m.groups()
+        p = Phrase(p.text[: m.start()] + (f"{a} hours {int(b)} minutes {int(c)} seconds" if c else f"{a} minutes {int(b)} seconds") + p.text[m.end() :])
+    whole = p.original(0, len(p.words))[:LONGEST]
+    said = " ".join(p.canon)
+    found = without_app(p, names, 0, len(p.words))
+    entry = found[1] if found else None
+    rest = " ".join(found[0].canon) if entry else said
+    usable = not entry or entry.get("whole") and not entry.get("chat") or entry["launch"]["kind"] == "browser"
+    where = entry["id"] if entry else ""
+
+    if usable and (do := player_extra(rest)):
+        return {"action": "media", "do": [do], "app": where, "task": whole}
+    if not entry or where in ("youtube", "brave"):
+        for page, pattern in YOUTUBE_PAGES:
+            if pattern.fullmatch(rest) and (where == "youtube" and rest != "watch" or not entry and ONLY_YOUTUBE.fullmatch(said)):
+                return {"action": "open", "app": "youtube", "page": page}
+    for what, pattern in PAGE_RULES:
+        for words in dict.fromkeys((said, rest)) if usable else (said,):
+            if not (m := pattern.fullmatch(words)):
+                continue
+            g = m.groupdict()
+            if "{}" in what:
+                nth = g["nth"] or g["nth2"] or g["nr"]
+                what = what.format("last" if nth in ("last", "aakhri") else ORDER.get(nth) or COUNT.get(nth) or nth)
+            return {"action": "page", "do": what, "n": how_much({*words.split()}) if what in ("up", "down", "zoom in", "zoom out") else 1, "app": where if words is rest else "", "task": whole}
+    for what, pattern in WINDOW_RULES:
+        if pattern.fullmatch(said):
+            return {"action": "window", "do": what, "app": ""}
+    if entry:
+        for what, pattern in APP_WINDOW:
+            if pattern.fullmatch(rest):
+                return {"action": "window", "do": what, "app": where}
+    for what, pattern in LAPTOP_RULES:
+        if m := pattern.fullmatch(said):
+            n = m.groupdict().get("n")
+            if "{}" in what:
+                n = n or said.split()[0]
+                what = what.format(0 if n in ("minimum", "lowest") else min(100, int(n) if n.isdigit() else NUMBERS.get(n, 100)))
+            elif what[-1] in "+-":
+                what += {0: "10", 3: "40"}.get(how_much({*said.split()} - {"zyada", *(["bahut"] if what[-1] == "-" else [])}), "20")
+            return {"action": "laptop", "do": what}
+    if not entry or where == "camera":
+        for what, pattern in CAMERA_RULES:
+            if pattern.fullmatch(rest) or pattern.fullmatch(said):
+                return {"action": "camera", "do": what}
+    if (not entry or where == "spotify") and LYRICS_OFF.fullmatch(rest):
+        return {"action": "lyrics", "app": "", "song": "", "query": "", "off": True}
+    return None
+
+
+LYRICS_OFF = re.compile(rf"(?:close|hide|remove|get rid of|(?:turn|switch) off|exit|stop) {MY}lyrics(?: (?:page|screen|view))?{END}|{MY}lyrics (?:off|(?:band|close|off|hide) {KARO}|hatao|hata do){END}")
+
+
 def find_command(text, names, called):
     if called or name_end(Phrase(text)):
         text = tidy(text, names)
@@ -1533,6 +1776,8 @@ def find_exact(text, names, called):
             return {"action": "no"}
     hindi_this = re.match(r"iss? (?:gaana|song|video|tab|page|website) ", c)  # "is gaane ke lyrics" is Hindi, not a question
     if hindi_this and (done := close_inside(p, names, 0, len(p.words))):
+        return done
+    if done := quick_command(p, names):
         return done
     if done := online_search(p, names, 0, len(p.words)) or go_command(p, names, 0, len(p.words)):
         return done
@@ -1734,7 +1979,7 @@ PRIVATE = re.compile(
     r"\b(?:whats ?app|messages?|msgs?|sms|dms?|chats?|send|sent|reply|text|e-?mails?|mails?|gmail|write|type(?! of\b)|typing|dictate|say|saying|post|comment|share(?! price)|"
     r"pass ?words?|pass ?code|otp|pin|cvv|(?:credit|debit|atm|card) (?:card|number)|bank\w*|upi|buy|order|purchase|pay|payment|book (?:a|an|the|me|my)|delete|remove|erase|cancel|"
     r"(?:un)?subscribe|(?:un)?follow|submit|sign|log ?in|upload|transfer|donate|likh\w*|bhej\w*|bol(?:o|na|do|de)?|kharid\w*|hata\w*|mita\w*)\b"
-    r"|\b(?:inform|notify|remind\w*|congratulate|apologi[sz]e|invite|ring|call(?! (?:it|this|that)\b)|wish (?!i\b|to\b)\w+|note|kaho|kehna|keh do|kehdo|let (?!me\b|us\b)\w+)\b"
+    r"|\b(?:inform|notify|remind\w*|yaad (?:dila|kara|kar|rakh)\w*|my (?:\w+ )?(?:list|notes?)|(?:meri|mere) (?:list|notes?)|congratulate|apologi[sz]e|invite|ring|call(?! (?:it|this|that)\b)|wish (?!i\b|to\b)\w+|note|kaho|kehna|keh do|kehdo|let (?!me\b|us\b)\w+)\b"
     r"|\b(?:tell|ask) (?!me\b|us\b)|\bko\b.*\bbata\w*"
     r"|लिख|भेज|बोल|मैसेज|मेसेज|व्हाट्सएप|वॉट्सऐप|वाट्सएप|पासवर्ड|ओटीपी|खरीद|ख़रीद|हटा|मिटा|डिलीट|ऑर्डर|(?:^| )को .*बता", re.I)
 # Words that point at something said before, or leave the choice open.
@@ -1775,7 +2020,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?")
         return ("", False) if told else (said, True)  # one word can be the answer to its question
     steps = [command, *command.get("then", [])]
-    if any(s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
+    if any(helpers.private(s) or s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
         return "", False
     return said, any(unsure(s, known) for s in steps)
 
@@ -1788,3 +2033,6 @@ def unsure(step, known):
     if a in ("open", "lyrics"):
         return points_back(step.get("song") or query, known)
     return a in ("unclear", "unknown_app")
+
+
+import helpers  # noqa: E402  it uses the names above

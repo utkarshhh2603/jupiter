@@ -85,6 +85,66 @@ function Send-MediaOrder($Player, [string]$What) {
     $false
 }
 
+# Where the player is now, in seconds, and how long the video or song is. Windows tells the place only from the last change, so the
+# time since then is added.
+# Some players tell their place only every 5 seconds. After a jump that is not told yet, it is counted from where the jump went.
+$script:mediaJump = $null
+function Get-MediaTime($Player) {
+    $t = $Player.Session.GetTimelineProperties()
+    $i = $Player.Session.GetPlaybackInfo()
+    $at = $t.Position.TotalSeconds; $length = $t.EndTime.TotalSeconds
+    if ("$($i.PlaybackStatus)" -eq 'Playing') {
+        $since = ([DateTimeOffset]::Now - $t.LastUpdatedTime).TotalSeconds
+        if ($since -gt 0 -and $since -lt 86400) { $at += $since * $(if ($i.PlaybackRate) { $i.PlaybackRate } else { 1 }) }
+    }
+    $j = $script:mediaJump
+    if ($j -and $j.Name -eq $Player.Name -and $t.LastUpdatedTime -lt $j.When) { $at = $j.To + $(if ("$($i.PlaybackStatus)" -eq 'Playing') { ([DateTimeOffset]::Now - $j.When).TotalSeconds } else { 0 }) }
+    if ($length -gt 0) { $at = [math]::Min($at, $length) }
+    [pscustomobject]@{ At = $at; Length = $length; Told = $t.LastUpdatedTime }
+}
+function Set-MediaTime($Player, [double]$Seconds) { Wait-Media ($Player.Session.TryChangePlaybackPositionAsync([long]($Seconds * 10000000))) ([bool]) }
+# What a player lets others do: seek, shuffle, repeat.
+function Test-MediaMove($Player, [string]$What) {
+    $can = $Player.Session.GetPlaybackInfo().Controls
+    [bool]$(switch -Regex ($What) { '^seek' { $can.IsPlaybackPositionEnabled } '^shuffle' { $can.IsShuffleEnabled } '^repeat' { $can.IsRepeatEnabled } })
+}
+function Set-MediaMode($Player, [string]$What) {
+    if ($What -match '^shuffle (on|off)$') { return Wait-Media ($Player.Session.TryChangeShuffleActiveAsync($Matches[1] -eq 'on')) ([bool]) }
+    $mode = [Windows.Media.MediaPlaybackAutoRepeatMode, Windows.Media, ContentType = WindowsRuntime]
+    Wait-Media ($Player.Session.TryChangeAutoRepeatModeAsync([enum]::Parse($mode, @{ 'repeat off' = 'None'; 'repeat one' = 'Track'; 'repeat on' = 'List' }[$What]))) ([bool])
+}
+function Get-ClockText([double]$Seconds) {
+    $s = [int][math]::Floor([math]::Max([double]0, $Seconds))
+    if ($s -ge 3600) { '{0}:{1:00}:{2:00}' -f [math]::Floor($s / 3600), ([math]::Floor($s / 60) % 60), ($s % 60) } else { '{0}:{1:00}' -f [math]::Floor($s / 60), ($s % 60) }
+}
+# "seek 3600", "seek +30", "seek -10", "shuffle on", "repeat one". What to tell the person, or nothing when the player did not do it.
+function Move-Media($Player, [string]$What) {
+    if ($What -notmatch '^seek ([+-]?)(\d+)$') {
+        if (-not (Set-MediaMode $Player $What)) { return }
+        return @{ 'shuffle on' = 'Shuffle is on.'; 'shuffle off' = 'Shuffle is off.'; 'repeat one' = 'This one plays again and again now.'; 'repeat on' = 'Repeat is on.'; 'repeat off' = 'Repeat is off.' }[$What]
+    }
+    $sign = $Matches[1]; $to = [double]$Matches[2]
+    $now = Get-MediaTime $Player
+    if (-not $sign -and $now.Length -gt 0 -and $to -ge $now.Length) { return "This is only $(Get-ClockText $now.Length) long, so I stayed where it was." }
+    if ($sign) { $to = if ($sign -eq '-') { $now.At - $to } else { $now.At + $to } }
+    if ($now.Length -gt 0) { $to = [math]::Min($to, $now.Length - 2) }
+    $to = [math]::Max([double]0, [double]$to)
+    $script:mediaJump = $null; $when = [DateTimeOffset]::Now
+    if (-not (Set-MediaTime $Player $to)) { return }
+    if ($What -eq 'seek 0' -and -not $Player.Playing) { [void](Send-MediaOrder $Player 'play') }
+    $clock = [Diagnostics.Stopwatch]::StartNew()   # some say yes and do nothing
+    do {
+        $now = Get-MediaTime $Player
+        if ([math]::Abs($now.At - $to) -lt 4) { return $(if ($What -eq 'seek 0') { 'From the beginning.' } else { "Now at $(Get-ClockText $to)." }) }
+        Start-Sleep -Milliseconds 100
+    } while ($clock.ElapsedMilliseconds -lt 1500)
+    # It said yes and has not told its place since then: it goes there. When it did tell, and it is another place, it did not jump.
+    if ($now.Told -and $now.Told -lt $when) {
+        $script:mediaJump = @{ Name = $Player.Name; To = $to; When = $when }
+        if ($What -eq 'seek 0') { 'Going to the beginning.' } else { "Going to $(Get-ClockText $to)." }
+    }
+}
+
 function Initialize-MediaVolume {
     if ('VoiceMedia.Volume' -as [type]) { return }
     Add-Type -TypeDefinition @'
@@ -206,6 +266,12 @@ function Invoke-Media {
             }
             elseif ($what -eq 'mute') { Set-MediaMute $true; $told += 'The sound of the laptop is off.' }
             elseif ($what -eq 'unmute') { Set-MediaMute $false; foreach ($p in @($script:appsOff.Keys)) { [void](Set-AppSound 'unmute' $p $script:appsOff[$p]); $script:appsOff.Remove($p) }; $told += "The sound of the laptop is on, volume $((Get-MediaVolume).Level)." }
+            elseif ($what -match '^(seek|shuffle|repeat) ') {
+                $all = @(Get-MediaPlayers | Where-Object { (-not $Program -or $_.Name -match $Program) -and (Test-MediaMove $_ $what) })
+                $player = @(@($all | Where-Object { $_.Playing }) + $all)[0]
+                $say = if ($player) { Move-Media $player $what }
+                if ($say) { $told += $say } else { $left += $what }
+            }
             else {
                 $players = @(Get-MediaPlayers | Where-Object { -not $Program -or $_.Name -match $Program })
                 $wanted = @($players | Where-Object { $_.Playing -ne ($what -eq 'play') })   # to pause: one that plays. To play: one that does not
