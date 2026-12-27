@@ -55,6 +55,24 @@ function Set-AssistantSetting([string]$What, $Value) {
             if ($Value) { New-HelperResult $true 'The dot: grey ready, blue hearing, yellow thinking, green working, red no sound from the microphone.' 'The dot is back.' }
             else { New-HelperResult $true 'The dot is hidden. To see it again: "Jupiter, show the dot".' }
         }
+        'voice' {
+            $title = { param($v) $v.Substring(0, 1).ToUpper() + $v.Substring(1) }
+            $now = Get-HumanVoice
+            $all = "$(@($VOICES | Select-Object -SkipLast 1 | ForEach-Object { & $title $_ }) -join ', ') or $(& $title $VOICES[-1])"
+            if ($Value -eq 'next') { $Value = $VOICES[([array]::IndexOf($VOICES, [string]$now) + 1) % $VOICES.Count] }
+            if ($Value -eq 'list') { return New-HelperResult $true "I can speak as $all. Say, for example: `"Jupiter, change your voice to Heart`". For the old one: `"Jupiter, use your old voice`"." "I can speak as $all." }
+            if ($Value -eq 'windows') { Set-Setting 'voice' ''; Stop-HumanVoice; return New-HelperResult $true 'This is my old voice.' 'This is my old voice.' }
+            if ($Value -notin $VOICES) { return New-HelperResult $false "I do not have that voice. I can speak as $all." }
+            if (-not (Test-HumanVoice)) { return New-HelperResult $false 'The human voices are not installed. Run setup.ps1 once more.' 'The human voices are not installed.' }
+            $script:humanBroken = $false; Set-Setting 'voice' ([string]$Value)
+            return New-HelperResult $true "My voice is $(& $title $Value) now. To change it: `"Jupiter, next voice`", or `"use your old voice`"." "Hello, I am $(& $title $Value). This is how I sound now."
+        }
+        'name' {
+            $name = ([string]$Value -replace '[^\w\u0900-\u097F .-]', '').Trim()
+            if (-not $name) { return New-HelperResult $false 'I did not get your name. Please say it again.' }
+            Set-Setting 'name' $name
+            New-HelperResult $true "I will call you $name." "I will call you $name." 'the name is set (not saved here)'
+        }
         default { New-HelperResult $false 'I do not know that setting.' }
     }
 }
@@ -125,9 +143,46 @@ function Get-DueText([DateTime]$Due, [DateTime]$Now) {
 }
 function Get-TimerName($Item) { if ($Item.Label) { "$($Item.Kind) ($($Item.Label))" } else { $Item.Kind } }
 
+# The stopwatch: Began (nothing while it stands still) and what was counted before.
+$script:watch = $null
+function Invoke-Stopwatch([string]$Do, [DateTime]$Now) {
+    $w = $script:watch
+    $seconds = if ($w) { $w.Before + $(if ($w.Began) { ($Now - $w.Began).TotalSeconds } else { 0 }) }
+    $text = if ($w) { Get-SpanText $seconds }
+    switch ($Do) {
+        'watch start' {
+            if ($w -and $w.Began) { return New-HelperResult $true "The stopwatch runs already: $text." }
+            $script:watch = @{ Began = $Now; Before = [double]$seconds }
+            return New-HelperResult $true $(if ($w) { "The stopwatch goes on from $text. To begin at zero, say `"Jupiter, reset the stopwatch`"." } else { 'The stopwatch runs.' }) $(if ($w) { "It goes on from $text." } else { 'The stopwatch runs.' })
+        }
+        'watch reset' { if ($w -and $w.Began) { $script:watch = @{ Began = $Now; Before = 0.0 }; return New-HelperResult $true 'The stopwatch begins again at zero.' }; $script:watch = $null; return New-HelperResult $true 'The stopwatch is at zero.' }
+    }
+    if (-not $w) { return New-HelperResult $false 'No stopwatch runs. Say "Jupiter, start the stopwatch".' 'No stopwatch runs.' }
+    if ($Do -eq 'watch stop') { $script:watch = @{ Began = $null; Before = [double]$seconds }; return New-HelperResult $true "Stopped at $text." }
+    New-HelperResult $true "$text$(if (-not $w.Began) { ', and it stands still' })."
+}
+
+# "Good morning": the time, the weather, what rings today and the list.
+function Get-Briefing {
+    if ($script:AssistantDryRun) { return New-HelperResult $true 'Would tell about the day.' }
+    $now = Get-HelperNow; $c = [Globalization.CultureInfo]::GetCultureInfo('en-US')
+    $name = Get-Setting 'name' ''
+    $hello = if ($now.Hour -ge 4 -and $now.Hour -lt 12) { 'Good morning' } elseif ($now.Hour -ge 12 -and $now.Hour -lt 17) { 'Good afternoon' } else { 'Good evening' }
+    $parts = @("$hello$(if ($name) { ", $name" }). It is $($now.ToString('h:mm tt', $c)) on $($now.ToString('dddd, d MMMM', $c)).")
+    if (Get-Setting 'city' $null) { $w = Invoke-Weather ([pscustomobject]@{ do = 'show'; day = ''; city = '' }); if ($w.Ok) { $parts += $w.Say } }
+    $today = @(Get-Timers | Where-Object { ([DateTime][long]$_.Due).Date -eq $now.Date } | Sort-Object { [long]$_.Due })
+    if ($today) { $parts += "$($today.Count) thing$(if ($today.Count -ne 1) { 's' }) today: $(@($today | Select-Object -First 3 | ForEach-Object { "$(Get-TimerName $_) at $(([DateTime][long]$_.Due).ToString('h:mm tt', $c))" }) -join ', ')." }
+    $n = @(Get-Notes).Count
+    if ($n) { $parts += "$n thing$(if ($n -ne 1) { 's' }) on your list." }
+    try { $b = Get-Battery; if ($b -and $b.BatteryStatus -eq 1 -and $b.EstimatedChargeRemaining -le 30) { $parts += "The battery is at $($b.EstimatedChargeRemaining) percent: please plug in the charger." } } catch { }
+    $script:resultBox = Show-Box $hello (($parts -join "`n") + $(if (Get-Setting 'city' $null) { "`n`nWeather data by Open-Meteo.com" })) 20
+    New-HelperResult $true ($parts -join ' ') ($parts -join ' ') 'the briefing (words not saved)' | Add-Member Long $true -PassThru
+}
+
 function Invoke-Timer($Cmd) {
     $now = Get-HelperNow
     if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with the timer: $($Cmd.do) $($Cmd.kind)$(if ($Cmd.do -in 'start', 'snooze') { ", $(Get-DueText (Get-DueTime $Cmd $now.Date.AddHours(12)) $now.Date.AddHours(12))" })." '' "timer: $($Cmd.do)" }
+    if ($Cmd.do -like 'watch *') { return Invoke-Stopwatch $Cmd.do $now }
     $all = Get-Timers
     switch ([string]$Cmd.do) {
         'start' {
@@ -265,6 +320,13 @@ function Invoke-Note($Cmd) {
             Set-Notes @($all | Where-Object { $_ -ne $hit[0] })
             return New-HelperResult $true "Removed from your list: $($hit[0])." 'It is off your list.' '1 removed from the list (words not saved)'
         }
+        'about' {   # the lines that have every word of it
+            $words = @(([string]$Cmd.what).ToLowerInvariant() -split "[^\w\u0900-\u097F]+" | Where-Object { $_ -and $_ -notin 'the', 'a', 'an', 'my', 'of', 'to' } | ForEach-Object { if ($_.Length -gt 3) { $_ -replace 's$', '' } else { $_ } })
+            $hit = @($all | Where-Object { $line = $_.ToLowerInvariant(); $words -and -not @($words | Where-Object { $line -notmatch "(?<!\w)$([regex]::Escape($_))" }) })
+            if (-not $hit) { return New-HelperResult $false 'You have not told me anything about that. To save something, say "Jupiter, remember that ...".' 'You have not told me anything about that.' }
+            $script:resultBox = Show-Box 'What you told me' (@($hit | Select-Object -Last 8) -join "`n") 15
+            return New-HelperResult $true "You told me: $($hit -join '; ')." "You told me: $(@($hit | Select-Object -Last 3) -join '. ')." "$($hit.Count) lines found (words not saved)"
+        }
         'clear' {
             if (-not $all) { return New-HelperResult $true 'Your list is empty already.' 'Your list is empty already.' }
             Copy-Item -LiteralPath (Get-NoteFile) (Get-NoteFile -Before) -Force
@@ -312,7 +374,7 @@ function Find-ByName([string]$Name, [string]$Kind, [string[]]$Folders, [double]$
             if ($isDir -and $deep -lt 6) { $queue.Enqueue(@($i.FullName, ($deep + 1))) }
             if ($isDir -ne ($Kind -eq 'folder')) { continue }
             $ext = $i.Extension.ToLower()
-            if (-not $isDir -and ($type -and $ext -ne $type -or $Kind -and $KINDS[$Kind] -notcontains $ext -or $ext -in '.tmp', '.crdownload', '.part')) { continue }
+            if (-not $isDir -and (($type -and $ext -ne $type) -or ($Kind -and $KINDS[$Kind] -notcontains $ext) -or $ext -in '.tmp', '.crdownload', '.part')) { continue }
             $n = & $plain $(if ($isDir) { $i.Name } else { [IO.Path]::GetFileNameWithoutExtension($i.Name) })
             $line = " $n "
             $score = if ($n -eq $want) { 4 } elseif ($n.StartsWith("$want ")) { 3 } elseif ($line.Contains(" $want ")) { 2 } elseif (-not @($words | Where-Object { -not $line.Contains(" $_") })) { 1 } elseif ($n.Replace(' ', '').Contains($want.Replace(' ', '')) -and $want.Length -gt 3) { 1 } else { 0 }
@@ -421,16 +483,80 @@ function Invoke-Weather($Cmd) {
 }
 
 # ---- Routines: my-routines.txt. voice_listen.py turns each step into a command (helpers.py), assistant.ps1 does them. ----
+# ---- Teaching by voice. helpers.py understands "when I say movie time, open Hotstar"; the lines go into the file of routines. ----
+$ROUTINE_HEAD = @('# Your routines. One on each line: its name, a colon, and then what you would say to Jupiter, with commas between.',
+    '# Then say, for example: "Jupiter, study mode". Lines that begin with # do nothing. Save the file, and it works at once.',
+    '# Another word for something has "=" between: hot shot = Hotstar', '#',
+    '# study mode: open Notepad, play lofi on YouTube, volume 20',
+    '# good night: pause, brightness 10, lock the laptop', '')
+function Get-RoutineFile([switch]$Before) { Join-Path $script:helperHome $(if ($Before) { 'my-routines-before.txt' } else { 'my-routines.txt' }) }
+function Get-RoutineLines([switch]$Before) { $f = Get-RoutineFile -Before:$Before; if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllLines($f, [Text.Encoding]::UTF8) } elseif (-not $Before) { $ROUTINE_HEAD } }
+function Set-RoutineLines([string[]]$Lines) {
+    [void](New-Item -ItemType Directory -Force $script:helperHome)
+    $f = Get-RoutineFile
+    if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f (Get-RoutineFile -Before) -Force }
+    [IO.File]::WriteAllLines("$f.new", $Lines, (New-Object Text.UTF8Encoding $true))
+    Move-Item -LiteralPath "$f.new" $f -Force
+}
+function Get-PlainName([string]$Text) { $Text.ToLowerInvariant() -replace '[^\w\u0900-\u097F]+', '' }
+# The name and the meaning of one line, or nothing for a comment.
+function Read-RoutineLine([string]$Line) {
+    if ($Line -match '^\s*([^#:=][^:=]*?)\s*([:=])\s*(.+?)\s*$') { [pscustomobject]@{ Name = $Matches[1]; Same = $Matches[2] -eq '='; Does = $Matches[3]; Line = $Line } }
+}
+function Invoke-Learn($Cmd) {
+    if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with what I learn: $($Cmd.do)." }
+    $example = 'Say it in one go, for example: "Jupiter, when I say movie time, open Hotstar and set the volume to 60".'
+    $name = ([string]$Cmd.name -replace '[:=#\r\n]+', ' ' -replace '\s+', ' ').Trim(); $text = ([string]$Cmd.text -replace '[\r\n]+', ' ').Trim()
+    $lines = @(Get-RoutineLines); $all = @($lines | ForEach-Object { Read-RoutineLine $_ })
+    switch ([string]$Cmd.do) {
+        'how' { return New-HelperResult $true "Yes, teach me. $example" 'Yes, teach me. Say it in one go: when I say this, do that.' }
+        'unclear' { return New-HelperResult $false "I did not get what to do then. $example" 'I did not get what to do then. Please say it in one go.' }
+        'step' { return New-HelperResult $false 'I cannot learn that: pictures, recordings and answers like yes or no only work when you say them yourself.' '' 'not learned (words not saved)' }
+        'secret' { return New-HelperResult $false 'I do not learn passwords, PINs or card numbers. Please keep them in a password manager.' }
+        'taken' { return New-HelperResult $false "`"$name`" does something already, so I did not learn it. Please choose another name." 'That does something already. Please choose another name.' 'not learned: the name is taken (words not saved)' }
+        { $_ -in 'add', 'alias' } {
+            if (-not $name -or -not $text) { return New-HelperResult $false "I did not get that. $example" 'I did not get that. Please say it in one go.' }
+            if ($all.Count -ge 150) { return New-HelperResult $false 'I know 150 things from you already. Let me forget some first.' }
+            $old = @($all | Where-Object { (Get-PlainName $_.Name) -eq (Get-PlainName $name) })
+            $new = if ($Cmd.do -eq 'alias') { "$name = $text" } else { "$($name): $text" }
+            Set-RoutineLines (@($lines | Where-Object { $old.Line -notcontains $_ }) + $new)
+            $does = if ($Cmd.do -eq 'alias') { "you mean $text" } else { "I do this: $text" }
+            return New-HelperResult $true "$(if ($old) { 'Changed' } else { 'Learned' }). When you say `"$name`", $does." "$(if ($old) { 'I have changed that.' } else { 'I have learned that.' })" "$($Cmd.do) learned (words not saved)"
+        }
+        'show' {
+            if (-not $all) { return New-HelperResult $true "You have not taught me anything yet. $example" 'You have not taught me anything yet.' }
+            $count = "$($all.Count) thing$(if ($all.Count -ne 1) { 's' })"
+            $script:resultBox = Show-Box 'What you taught me' ((@($all | Select-Object -First 15 | ForEach-Object { "$($_.Name)$(if ($_.Same) { ' = ' } else { ': ' })$($_.Does)" }) -join "`n") + $(if ($all.Count -gt 15) { "`n... and $($all.Count - 15) more: My routines.cmd" })) 20
+            return New-HelperResult $true "You taught me $($count): $(@($all | ForEach-Object { $_.Name }) -join '; ')." "You taught me $count. $(@($all | Select-Object -First 6 | ForEach-Object { $_.Name }) -join '. ').$(if ($all.Count -gt 6) { ' The rest is on the screen.' })" "what it learned: $count (words not saved)"
+        }
+        'forget' {
+            $hit = @($all | Where-Object { (Get-PlainName $_.Name) -eq (Get-PlainName $name) })
+            if (-not $hit) { return New-HelperResult $false "You have not taught me `"$name`"." 'You have not taught me that.' 'nothing to forget (words not saved)' }
+            Set-RoutineLines @($lines | Where-Object { $hit.Line -notcontains $_ })
+            return New-HelperResult $true "Forgotten: $($hit[0].Name)." 'I have forgotten that.' '1 forgotten (words not saved)'
+        }
+        'clear' {
+            if (-not $all) { return New-HelperResult $true 'You have not taught me anything yet.' 'You have not taught me anything yet.' }
+            Set-RoutineLines @($lines | Where-Object { $all.Line -notcontains $_ })
+            return New-HelperResult $true "I have forgotten all $($all.Count). To get them back, say `"Jupiter, bring back what I taught you`"." 'I have forgotten everything you taught me.'
+        }
+        'restore' {
+            $before = @(Get-RoutineLines -Before | Where-Object { Read-RoutineLine $_ })
+            if (-not $before) { return New-HelperResult $false 'There is nothing to bring back.' }
+            $have = @($all | ForEach-Object { Get-PlainName $_.Name })
+            $back = @($before | Where-Object { $have -notcontains (Get-PlainName (Read-RoutineLine $_).Name) })
+            if ($back) { Set-RoutineLines ($lines + $back) }
+            return New-HelperResult $true "$($back.Count) back. I know $($all.Count + $back.Count) from you now." 'I know them again.'
+        }
+    }
+}
+
 function Start-Notepad([string]$Path) { [void][Diagnostics.Process]::Start("$env:windir\System32\notepad.exe", "`"$Path`"") }
 function Open-RoutineFile {
     $f = Join-Path $script:helperHome 'my-routines.txt'
     if (-not (Test-Path -LiteralPath $f)) {
         [void](New-Item -ItemType Directory -Force $script:helperHome)
-        [IO.File]::WriteAllText($f, ((
-            '# Your routines. One on each line: its name, a colon, and then what you would say to Jupiter, with commas between.',
-            '# Then say, for example: "Jupiter, study mode". Lines that begin with # do nothing. Save the file, and it works at once.', '#',
-            '# study mode: open Notepad, play lofi on YouTube, volume 20',
-            '# good night: pause, brightness 10, lock the laptop', '') -join "`r`n"), (New-Object Text.UTF8Encoding $true))
+        [IO.File]::WriteAllLines($f, $ROUTINE_HEAD, (New-Object Text.UTF8Encoding $true))
     }
     Start-Notepad $f
 }

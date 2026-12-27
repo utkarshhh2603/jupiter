@@ -17,6 +17,8 @@ Check 'no addresses' (Get-SpokenText 'It is saved. See https://example.com now.'
 $long = Get-SpokenText ((1..30 | ForEach-Object { "Sentence number $_ is here." }) -join ' ')
 Check 'a long text ends after a whole sentence' "$($long.Length -le 220) $($long.EndsWith('here.'))" 'True True'
 
+Check 'the briefing may be longer' ((Get-SpokenText ((1..30 | ForEach-Object { "Sentence number $_ is here." }) -join ' ') 600).Length -gt 500) 'True'
+
 $script:said = @(); $script:busy = $false; $script:works = $true
 function Start-Speaker($Text) { if (-not $script:works) { throw 'no sound device' }; $script:said += $Text; $script:busy = $true }
 function Test-Speaking { $script:busy }
@@ -34,6 +36,33 @@ try {
     $script:said = @(); Invoke-Speech 'Aap kya sunna chahte hain'; $script:on = $false; Invoke-Speech 'It is late.'; $script:on = $true
     $script:AssistantDryRun = $true; Invoke-Speech 'It is late.'; $script:AssistantDryRun = $false
     Check 'nothing for Hindi, with the voice off, and in a dry run' $script:said.Count 0
+    Check 'but "say that again" has it' $script:lastSaid 'It is late.'
     $script:works = $false; Invoke-Speech 'It is late.'; Check 'no sound device is no disaster' "$(Talk) $($script:logged -match 'no sound device')" 'True True 0 True'
-} finally { Remove-Item $script:talkFile }
+    # The human voice: not installed, broken, and the real one, which speaks into a file here
+    $script:works = $true; $script:said = @()
+    function Start-WindowsVoice($Text) { $script:said += "windows: $Text" }
+    . ([scriptblock]::Create(((Get-Command $PSScriptRoot\speak.ps1).ScriptBlock.Ast.FindAll({ param($a) $a -is [Management.Automation.Language.FunctionDefinitionAst] -and $a.Name -in 'Start-Speaker', 'Test-Speaking' }, $false) | ForEach-Object { $_.Extent.Text }) -join "`n"))
+    $script:speaker = $null
+    $script:voice = ''; function Get-Setting($Name, $Default) { if ($Name -eq 'voice') { $script:voice } else { $true } }
+    Invoke-Speech 'It is late.'; Check 'no voice chosen: the one of Windows' "$($script:said -join '|') $([bool]$script:human)" 'windows: It is late. False'
+    $installed = $script:humanHome; $script:voice = 'heart'; $script:said = @(); $script:humanHome = Join-Path $env:TEMP 'no such folder'
+    Invoke-Speech 'It is late.'; Check 'chosen, but not installed: the one of Windows' "$($script:said -join '|') $($script:logged.Trim())" 'windows: It is late. the human voice is not installed'
+    $script:voice = 'x; calc'; $script:humanBroken = $false; Check 'only voices from the list' "$(Get-HumanVoice)" ''
+    $script:humanHome = $installed; $script:voice = 'heart'
+    if (Test-HumanVoice) {
+        function Wait-Voice($Until, $Seconds = 30) { $end = (Get-Date).AddSeconds($Seconds); while (-not (& $Until) -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 30; Step-Speaking; Step-HumanVoice } }
+        $wav = [IO.Path]::GetTempFileName(); $script:humanMore = " --to-file `"$wav`""; $script:said = @()
+        Invoke-Speech "It is 6:30 PM in M$([char]0xFC)nchen."; Check 'while it begins to speak' "$(Test-Speaking) $(Talk)" 'True True False 0'
+        Wait-Voice { -not $script:human.Busy }; Step-Speaking
+        Check 'it has spoken, and the listener knows' "$(Test-Speaking) $(Talk) $($script:said.Count) $($script:humanBroken)" 'False True True 0 0 False'
+        Invoke-Speech 'One more. This is the second text.'; Stop-Speaking; Check 'a stop' "$(Test-Speaking) $(Talk)" 'False True True 0'
+        Invoke-Speech 'And the third.'; Wait-Voice { -not $script:human.Busy }; Check 'after a stop it speaks again' "$($script:human.Id) $($script:said.Count)" '3 0'
+        $p = $script:human.Process; Stop-HumanVoice; Check 'it ends with Jupiter' $p.HasExited 'True'
+        Check 'there is speech in the file' ((Get-Item $wav).Length -gt 60000) 'True'
+        Start-HumanVoice; Wait-Voice { $script:human.Ready }; $script:human.Process.Kill(); Start-Sleep -Milliseconds 200; $script:said = @()
+        Invoke-Speech 'It is late.'; Wait-Voice { $script:said } 5; Check 'when it dies, the one of Windows says it' ($script:said -join '|') 'windows: It is late.'
+        $script:said = @(); Invoke-Speech 'Later.'; Check 'and from then on' ($script:said -join '|') 'windows: Later.'
+        Remove-Item $wav -ErrorAction SilentlyContinue
+    } else { 'skip  the human voice is not installed here' }
+} finally { Stop-HumanVoice; Remove-Item $script:talkFile }
 if ($script:bad) { "$($script:bad) failed"; exit 1 } else { 'all passed' }

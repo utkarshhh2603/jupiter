@@ -91,3 +91,22 @@ set dot True :: show the dot
 ai:spotify=Will It Rain by Bruno Mars :: play Will It Rain by Bruno Mars
 write:add milk to my list :: write add milk to my list
 nothing :: I need a new list | he is on my list | it was raining yesterday | the weather was nice in Goa | I found the file | turn off the light | I live in a big house | he has a good routine | take notes in class | my city is beautiful
+# What was noted earlier (28 December 2026, second night)
+note about=bike :: what did I tell you about my bike | what did I note about the bike | what do my notes say about the bike | what did I say about my bike | what do you remember about my bike | find bike in my notes
+note about=passport :: where did I keep my passport | where did I put the passport | where have I kept my passport
+note about=wifi router :: what did I write about the wifi router
+note add=the bike is parked at gate 3 :: remember that the bike is parked at gate 3 | note that the bike is parked at gate 3
+nothing :: what did he tell you about me and my friends yesterday evening at home | where did I go wrong | what did I say
+# The voice (written before the rules)
+set voice heart :: change your voice to Heart | use the Heart voice | switch your voice to heart | set your voice to Hart | speak as Heart | speak with the heart voice
+set voice bella :: change your voice to Bella | use Bella's voice | talk like Bella | set voice to bella
+set voice george :: change your voice to George | speak like George | use the George voice
+set voice michael :: change the voice to Michael | use Michael's voice
+set voice puck :: change your voice to Puck | change your voice to Pack
+set voice windows :: use your old voice | go back to your old voice | use the Windows voice | change your voice back | use the old voice again | change your voice to the old one
+set voice next :: next voice | try another voice | use another voice | use a different voice
+set voice list :: what voices do you have | which voices do you have | change your voice | what other voices are there | list your voices | can you change your voice
+nothing :: I heard a voice in the kitchen | use my voice | the voice of India | play the voice of Bella | change the song to Heart
+search:youtube=the voice kids :: search the voice kids on YouTube
+file find=resume :: open my resume | mera resume kholo | open my resume please
+file find=resume? :: where is my resume | find my resume | show me my resume

@@ -59,7 +59,9 @@ function Get-CommandText($cmd) {
         'file' { "file: $($cmd.do) (name not saved)" }
         'weather' { "weather: $($cmd.do)" }
         'routine' { "routine: $($cmd.do)" }
-        'setting' { "setting: $($cmd.what) $($cmd.value)" }
+        'own' { "$($cmd.do)" }
+        'learn' { "learn: $($cmd.do) (words not saved)" }
+        'setting' { "setting: $($cmd.what) $(if ($cmd.what -eq 'name') { '(not saved here)' } else { $cmd.value })" }
         'lyrics' { "$(if ($cmd.off) { 'close the ' })lyrics$(if ($cmd.app) { " in $($cmd.app)" }) (words not saved)" }
         'pick' { "play video $($cmd.n) of the page" }
         'unclear' { "not clear: $($cmd.heard)" }
@@ -92,7 +94,7 @@ function Show-Result($result, [switch]$Answer) {
         if ($r -is [string]) { Write-Note $r }
         elseif ($r.PSObject.Properties['Message']) {
             Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) $r.LogAs -Quiet:([bool]$r.Say)
-            if ($r.Say) { Invoke-Speech $r.Say } elseif ($Answer -and $r.Ok) { Invoke-Speech $r.Message }
+            if ($r.Say) { if ($r.Long) { Invoke-Speech $r.Say 600 } else { Invoke-Speech $r.Say } } elseif ($Answer -and $r.Ok) { Invoke-Speech $r.Message }
         }
     }
 }
@@ -433,6 +435,27 @@ function Start-Pending {
 }
 
 # A text for the person from the brain: an answer, a question, or that something is not possible.
+# What Jupiter knows about itself: its last words, the loudness or brightness before the last change, the person's name, the day.
+function Invoke-Own([string]$Do) {
+    switch ($Do) {
+        'again' {
+            if (-not $script:lastSaid) { Write-Note 'I have not said anything yet.' 'Yellow'; return }
+            Write-Note $script:lastSaid 'Green' '(said again; words not saved)'
+            if ($script:resultBox) { $script:resultBox.Dispose() }
+            $script:resultBox = Show-Box 'Jupiter' $script:lastSaid 12
+            Invoke-Speech $script:lastSaid 600
+        }
+        'undo level' {
+            $was = $script:levelWas
+            if (-not $was) { Write-Note 'I have not changed the volume or the brightness yet.' 'Yellow'; return }
+            $script:lastLevel = @{ What = $was.What; At = Get-Now }
+            if ($was.What -eq 'brightness') { Show-Result (Invoke-Laptop -Do "brightness $($was.Level)") } else { Show-Result (Invoke-Media -Do "volume $($was.Level)") }
+        }
+        'ask name' { $n = Get-Setting 'name' ''; if ($n) { Write-Note "You are $n." 'Green' '(the name; not saved)'; Invoke-Speech "You are $n." } else { Write-Note 'You have not told me. Say, for example: "Jupiter, my name is Sam".' 'Yellow' -Quiet; Invoke-Speech 'You have not told me your name yet.' } }
+        'brief' { Show-Result (Get-Briefing) }
+    }
+}
+
 function Show-Words($cmd) {
     $color = if ($cmd.kind -in 'answer', 'song', 'time') { 'Green' } else { 'Yellow' }
     Write-Note $cmd.text $color "($($cmd.kind); words not saved)"
@@ -521,7 +544,7 @@ function Step-Assistant($cmd) {
     if ($cmd.action -eq 'think') { return Step-Think $cmd }
     # The answer to a question of the brain can look like a command: "Spotify".
     if ($script:brainAsked -and $cmd.said -and -not $cmd.brain) {
-        if ((Get-Now) - $script:brainAsked.At -gt 60 -or $cmd.action -in 'media', 'screen', 'pick', 'page', 'window', 'laptop', 'camera', 'timer', 'setting', 'note', 'file', 'weather', 'routine') { $script:brainAsked = $null }
+        if ((Get-Now) - $script:brainAsked.At -gt 60 -or $cmd.action -in 'media', 'screen', 'pick', 'page', 'window', 'laptop', 'camera', 'timer', 'setting', 'note', 'file', 'weather', 'routine', 'learn', 'own') { $script:brainAsked = $null }
         else { return Step-Think ([pscustomobject]@{ action = 'think'; said = $cmd.said; rules = @($cmd); at = $cmd.at }) }
     }
     $at = [double]$cmd.at
@@ -537,7 +560,7 @@ function Step-Assistant($cmd) {
     Write-Log "$(Get-CommandText $cmd)"
     if ($cmd.action -ne 'yes' -and (Stop-Countdown)) { Write-Note 'You asked for something else, so the laptop stays on.' }
     # A new request from the last moment of a run still counts, but not the same one again.
-    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics' + 'page' + 'window' + 'laptop' + 'camera' + 'timer' + 'setting' + 'note' + 'weather') -and -not ($cmd.action -eq 'task' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
+    $new = $cmd.action -in ($INSTEAD + 'media' + 'unclear' + 'screen' + 'lyrics' + 'page' + 'window' + 'laptop' + 'camera' + 'timer' + 'setting' + 'note' + 'weather' + 'learn' + 'own') -and -not ($cmd.action -eq 'task' -and $script:lastTask -and (Get-PlainTask $cmd.task) -eq (Get-PlainTask $script:lastTask))
     if ($at -le $script:ignoreBefore -and -not $new) {
         if ($cmd.action -notin 'yes', 'no') { Write-Note "That was said while Jupiter was still working, so I skipped: $(Get-CommandText $cmd). Please say it again." 'Yellow' }
         return
@@ -549,6 +572,7 @@ function Step-Assistant($cmd) {
     if ($cmd.action -eq 'called') { Start-CallSound; Write-Note 'Yes? Go on.' 'Cyan'; return }
 
     # "Make it 10%": the brightness, when that was changed last, and otherwise the volume. "Make it back to 100" needs one of them just before.
+    $wasLevel = $script:didLevel; $script:didLevel = ($cmd.action -eq 'media' -and "$($cmd.do)" -match '\bvolume' -and -not $cmd.app) -or ($cmd.action -eq 'laptop' -and $cmd.do -like 'brightness*')
     if ($cmd.action -eq 'media' -and $null -ne $cmd.level) {
         $last = if ($script:lastLevel -and (Get-Now) - $script:lastLevel.At -lt 180) { $script:lastLevel.What }
         if ($cmd.back -and -not $last) { Write-Note "Do you mean the volume or the brightness? Say, for example: ""Jupiter, volume $($cmd.level)""." 'Yellow'; return }
@@ -571,6 +595,9 @@ function Step-Assistant($cmd) {
     if ($cmd.action -eq 'timer') { Show-Result (Invoke-Timer $cmd); return }
     if ($cmd.action -eq 'note') { Show-Result (Invoke-Note $cmd); return }
     if ($cmd.action -eq 'weather') { Show-Result (Invoke-Weather $cmd); return }
+    if ($cmd.action -eq 'learn') { Show-Result (Invoke-Learn $cmd); return }
+    if ($cmd.action -eq 'own') { Invoke-Own $cmd.do; return }
+    if ($cmd.action -eq 'edit' -and $cmd.edit -eq 'undo' -and $wasLevel) { Invoke-Own 'undo level'; return }   # "undo" right after "volume 80"
     if ($cmd.action -eq 'pick' -and ($r = Open-FileNumber $cmd.n)) { Show-Result $r; return }
     if ($cmd.action -eq 'pick' -and $cmd.file) { Write-Note 'There is no list of files now. Say, for example: "Jupiter, find the file resume".' 'Yellow'; return }
     if ($cmd.action -eq 'setting') { Show-Result (Set-AssistantSetting $cmd.what $cmd.value); return }
@@ -730,6 +757,7 @@ namespace Assistant {
 function Start-Assistant([string]$arguments) {
     $python = Join-Path $here 'voice-env\Scripts\python.exe'
     $listener = New-Object Assistant.Listener $python, $arguments
+    Start-HumanVoice   # it needs a few seconds before its first words
     $script:queue = $listener.Queue
     try {
         while ($true) {
@@ -757,7 +785,7 @@ function Start-Assistant([string]$arguments) {
     } finally {
         $listener.Dispose(); [Assistant.Dot]::State = ''
         Clear-Pending
-        [void](Stop-Countdown); [void](Stop-Ringing); Stop-Speaking
+        [void](Stop-Countdown); [void](Stop-Ringing); Stop-Speaking; Stop-HumanVoice
         if ($script:talkFile) { Remove-Item -LiteralPath $script:talkFile -ErrorAction SilentlyContinue }
         Write-Host 'Stopped listening.' -ForegroundColor Cyan
     }

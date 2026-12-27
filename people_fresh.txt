@@ -1,0 +1,37 @@
+# Written after the rules of 28 December 2026 were finished, in looser words. First run: 89 of 122 right.
+learn add chill mode=open Spotify and volume 40 :: ok so when I say chill mode, open Spotify and volume 40 | when i say chill mode u should open Spotify and volume 40 | whenever I say chill mode then open Spotify and volume 40
+learn add class time=open Notepad :: if I say class time open Notepad | when I say class time you have to open Notepad | when I say class time I want you to open Notepad
+learn add game on=open Steam, volume 70 :: when I say game on, open Steam, volume 70 | when I say game on, open Steam, then volume 70
+learn add sone ja raha hoon=pause and brightness 10 :: when I say sone ja raha hoon, pause and brightness 10
+learn add gaana time=open Spotify :: jab main gaana time bolu to open Spotify | jab bhi main gaana time bolun toh open Spotify
+learn alias the boys=Zebra Squad :: when I say the boys, I mean Zebra Squad
+learn show :: what all have I taught you | what have I taught you so far | what did you learn from me
+learn forget chill mode :: forget the command chill mode | delete the command chill mode | forget what chill mode means
+learn how :: can I teach you something new | I want to teach you a new command | let me teach you something
+say=6 feet is 182.88 centimetres. :: 6 feet is how many cm | how much is 6 feet in cm | 6 ft to cm | tell me 6 feet in centimeters | 6 feet kitne cm hote hain
+say=100 kilometres is 62.14 miles. :: 100 km to miles | how many miles is 100 km | 100 kilometers in miles | what's 100 km in miles
+say=2 kilograms is 2000 grams. :: 2 kg mein kitne gram | 2 kg to grams | 2 kilo is how many grams
+say=100 degrees Fahrenheit is 37.8 degrees Celsius. :: 100 degree fahrenheit in celsius | 100 fahrenheit kitna celsius hota hai | what's 100 degrees Fahrenheit in Celsius
+say=It is 29 days until Tuesday, 26 January 2027. :: how many days left for Republic Day | days left until Republic Day | how many days left till 26 January | 26 January tak kitne din hain
+say=26 January 2027 is a Tuesday. :: what day is Republic Day | 26 January ko kya din hai | which day does 26 January fall on | what day is it on 26 January
+say=In 2 weeks it is Monday, 11 January 2027. :: what's the date after 2 weeks | what is the date in two weeks | what date is it 2 weeks from now
+say=B, E, A, U, T, I, F, U, L. :: spelling of beautiful | what's the spelling of beautiful | beautiful ki spelling kya hai | can you spell beautiful | how to spell beautiful
+watch start :: stopwatch on | start stopwatch | stopwatch shuru karo | start the stop watch
+watch stop :: stop stopwatch | stopwatch rok do | stop the stop watch
+watch left :: how much time on the stopwatch | stopwatch time | how long on the stopwatch
+again :: repeat it | say it again | once more please | ek baar phir bolo | what | sorry what did you say
+put back :: put it back to how it was | set it back to what it was | pehle jaisa kar do
+brief :: good morning Jupiter | hey good morning | give me the morning briefing | what's my day like | how's my day looking
+set name Rahul :: my name's Rahul | mera naam Rahul | from now on call me Rahul
+ask name :: tell me my name | do you remember my name | what's my name again
+coin :: flip coin | do a coin flip | toss coin
+number 1 10 :: random number between 1 and 10 | tell me a number between 1 and 10
+choose tea;coffee :: tea or coffee, you choose | help me choose between tea and coffee | choose tea or coffee
+who :: what's your name | who r u | tell me about yourself | tumhara naam kya hai
+help :: what can you do for me | what are the things you can do | tell me what you can do
+set voice heart :: can you change your voice to Heart | change voice to heart | I want the Heart voice | put the Heart voice
+set voice next :: change to another voice | change your voice to something else | I don't like this voice
+set voice list :: which voices are available | what voices are available | show me your voices | how many voices do you have
+note about=keys :: where are my keys | where did I leave my keys | do you know where my keys are
+open:spotify + vol=40 :: open Spotify and make the volume 40 | Spotify kholo aur volume 40 kar do | open Spotify and set volume to 40
+nothing :: when I say so many things he gets angry | what does he say when I say no | feet are cold | two weeks | who was that | what time is good for you | that is beautiful | he repeats it again and again

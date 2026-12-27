@@ -260,7 +260,9 @@ function Invoke-Media {
                 $sign = $Matches[1]
                 if ($sign) { $to = (Get-MediaVolume).Level + $(if ($sign -eq '-') { -$to } else { $to }) }
                 $to = [math]::Max(0, [math]::Min(100, $to))
+                $was = (Get-MediaVolume).Level
                 Set-MediaVolume $to
+                if ($was -ne $to) { $script:levelWas = @{ What = 'volume'; Level = $was } }
                 if ($sign -ne '-' -and $to) { Set-MediaMute $false }   # louder, but still silent, helps nobody
                 $told += "The volume is $to$(if ((Get-MediaVolume).Mute) { ', and the sound is off' })."
             }

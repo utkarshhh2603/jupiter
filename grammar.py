@@ -1172,6 +1172,18 @@ def in_new_tab(text, names, called):
 def command(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
+    if (called or name_end(Phrase(text))) and (new := helpers.meant(text, names)) != text:  # the person taught it other words for something
+        done = understood(new, names, called)
+        kept = not done or (understood(text, names, called) or done)["action"] == "learn" or any(s["action"] in ("write", "openwrite", "edit", "learn", "note", "timer") or str(s.get("app")).startswith("whatsapp") for s in [done, *done.get("then", [])])
+        if not kept:  # words to write, to note or to send stay as they were said
+            return done
+    done = understood(text, names, called)
+    if (called or name_end(Phrase(text))) and (not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "task" and unsure(done, lambda words: False)):
+        return helpers.misheard(without_name(text), names) or done
+    return done
+
+
+def understood(text, names, called):
     if called or name_end(Phrase(text)):
         if done := helpers.helper_command(without_name(text), names):  # timers, reminders, settings
             return done
@@ -1197,7 +1209,7 @@ AT_ONCE = ("open", "close", "media", "screen", "lyrics", "pick", "folder", "page
 
 def several(text, names, whole):
     """The steps of "pause and go full screen", when every part is a clear request by itself. Otherwise None."""
-    if whole and whole["action"] in ("no", "stop", "yes", "write", "openwrite", "edit", "called", "media"):
+    if whole and whole["action"] in ("no", "stop", "yes", "write", "openwrite", "edit", "called"):
         return None
     p = polite(Phrase(without_name(text)))
     if OWN_WORDS.match(" ".join(p.canon)) or whole and whole.get("app", "").startswith("whatsapp") and whole["action"] == "task":
@@ -1230,6 +1242,8 @@ def several(text, names, whole):
         elif steps and steps[0]["action"] == "task" and (x["action"] not in ("media", "screen", "lyrics", "window", "laptop") or b - a < 2):
             return None  # "play Stop and Pause" is a title
         steps.append(x)
+    if whole and whole["action"] == "media" and not any(x["action"] in ("open", "close") for x in steps):
+        return None  # "pause and mute" is one already. "Open Spotify and set the volume to 60" is not.
     return steps
 
 

@@ -37,3 +37,8 @@ write:open YouTube and close Spotify :: write open YouTube and close Spotify
 ai:whatsapp :: tell Rahul to close the door and open the window | send hi to Rahul and close WhatsApp
 no :: don't close Spotify and YouTube
 vol- :: volume thoda aur kam karo
+open:hotstar + vol=60 :: open Hotstar and set the volume to 60 | open Hotstar and volume 60
+open:spotify + vol=60 :: open Spotify and set the volume to 60 | open Spotify and volume 60
+open:youtube + vol=30 :: open YouTube and set the volume to 30 | YouTube kholo aur volume 30 karo
+open:netflix + mute :: open Netflix and mute
+close:spotify + vol=40 :: close Spotify and set the volume to 40

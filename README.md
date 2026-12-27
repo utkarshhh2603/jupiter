@@ -13,6 +13,9 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
   meant. It can only choose from what Jupiter can already do.
 - **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by Google Gemini and an engine
   that sees the window and does the clicking. The engine is a part of the open-source program [Freefall](https://github.com/walidboulanouar/freefall).
+- **You can teach it by voice:** "when I say movie time, open Hotstar and set the volume to 60". Then "movie time" is enough. That stays on your laptop.
+- **It answers aloud,** with a voice of Windows or one of eight human voices that are made on your laptop ("change your voice to Heart").
+  Units, dates, spelling and the like it answers by itself, without the internet.
 - **It can learn your names:** songs, singers and channels from your own last month of YouTube (in Brave) and Spotify. Only when you
   start that yourself, and the list stays on your laptop.
 
@@ -48,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1
 ```
 
 `setup.ps1` puts everything into this folder (about 3 GB with the large speech model). Add `-NoGpu` to leave out the large model, or
-`-NoAI` to leave out the engine; then you need no Gemini key either.
+`-NoAI` to leave out the engine; then you need no Gemini key either. `-NoVoice` leaves out the human voices (350 MB, in your app data folder).
 
 Then double-click `Start Jupiter.cmd`. The first time you read six short lines aloud, so that it knows your voice. At the first
 bigger task, Jupiter asks once whether pictures may go to Google.

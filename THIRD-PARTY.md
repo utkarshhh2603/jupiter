@@ -7,6 +7,8 @@ None of this is in this repository; `setup.ps1` downloads it.
 | [Freefall](https://github.com/walidboulanouar/freefall) | the engine for bigger tasks (folder `engine`): it sees a window, clicks and types | MIT, text below |
 | [Whisper large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | speech to words | MIT |
 | [3D-Speaker CAM++](https://github.com/modelscope/3D-Speaker), published by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | telling voices apart | Apache 2.0 |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), as files for [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) | the human voices | Apache 2.0; kokoro-onnx: MIT |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) and [phonemizer](https://github.com/bootphon/phonemizer) | how words sound, for the human voices | GPL 3.0 |
 | NVIDIA cuBLAS | speed on the graphics card | NVIDIA's own licence |
 | The Python packages in `requirements.txt` | | see each package |
 

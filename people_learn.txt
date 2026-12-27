@@ -1,0 +1,40 @@
+# Teaching by voice: helpers.py. "want :: said | said". Made-up sentences, written before the rules. "learn add NAME=WHAT IT DOES".
+learn add movie time=open Hotstar and set the volume to 60 :: when I say movie time, open Hotstar and set the volume to 60 | when I say movie time open Hotstar and set the volume to 60 | whenever I say movie time, open Hotstar and set the volume to 60 | if I say movie time, then open Hotstar and set the volume to 60 | when I say movie time you should open Hotstar and set the volume to 60 | from now on, when I say movie time, open Hotstar and set the volume to 60 | learn this, when I say movie time, open Hotstar and set the volume to 60
+learn add gym time=play Eye of the Tiger on Spotify :: when I say gym time, play Eye of the Tiger on Spotify | gym time means play Eye of the Tiger on Spotify | learn that gym time means play Eye of the Tiger on Spotify
+learn add focus=volume 0, open Notepad :: when I say focus, volume 0, open Notepad | when I say focus, volume 0, and open Notepad
+learn add bedtime=pause, brightness 10, lock the laptop :: when I say bedtime, pause, brightness 10, and lock the laptop
+learn add lights down=brightness 20 :: when I say lights down, brightness 20 | lights down means brightness 20 | when I say "lights down", brightness 20
+learn add bye=pause :: when I say bye pause | when I say bye, pause
+learn add padhai shuru=open Notepad :: when I say padhai shuru, open Notepad
+learn add masti=YouTube kholo :: jab main masti bolun to YouTube kholo | jab main masti bolu toh YouTube kholo | jab mai masti bolun tab YouTube kholo
+learn add boss is here=pause and minimize Brave :: when I say boss is here, pause and minimize Brave | when I say boss is here pause and minimize Brave
+learn alias hot shot=Hotstar :: when I say hot shot, I mean Hotstar | when I say hot shot I mean Hotstar
+learn alias my cousin's channel=Zebra Crossing Tales :: when I say my cousin's channel, I mean Zebra Crossing Tales
+# It says something already, or cannot be done
+learn taken pause=volume 20 :: when I say pause, volume 20
+learn taken volume up=open Notepad :: when I say volume up, open Notepad
+learn taken Spotify=open Notepad :: when I say Spotify, open Notepad
+learn taken yes do it=open Notepad :: when I say yes do it, open Notepad
+learn unclear :: when I say hello | when I say good morning, you smile | when I say red I am happy | when I say movie time | if I say so
+learn step selfie=take a picture :: when I say selfie, take a picture
+learn how :: I want to teach you something | learn something new | can I teach you something | learn a new command | how do I teach you something | teach you something | main tumhe kuch sikhana chahta hoon
+learn show :: what have I taught you | what did I teach you | what have you learned | show me what I taught you | what have you learned from me | maine tumhe kya sikhaya | tumne kya seekha
+learn clear :: forget everything I taught you | forget all I have taught you | forget everything you learned
+learn restore :: bring back what I taught you | bring back everything I taught you
+learn forget movie time :: forget what movie time means | forget the command movie time | forget the phrase movie time | unlearn movie time
+# Nothing of this teaches anything
+nothing :: forget it | forget about it | it means a lot | that means we are late | he means well | what does love mean | she said when I say something he laughs | teach me French | learn French | I forgot my keys | forget the milk | what have you done
+search:youtube=what love means :: search what love means on YouTube
+# The second set, written after the rules worked for the first
+learn add party mode=play Uptown Funk on YouTube and volume 80 :: when I say party mode play Uptown Funk on YouTube and volume 80 | when I say party mode, play Uptown Funk on YouTube and volume 80
+learn add office time=open Excel and open Word :: when I say office time open Excel and open Word | whenever I say office time, open Excel and open Word
+learn add I am home=play lofi on Spotify :: when I say I am home, play lofi on Spotify | when I say I am home play lofi on Spotify
+learn add dark please=brightness 0 :: when I say dark please, brightness 0
+learn add main thak gaya=play lofi on YouTube :: when I say main thak gaya, play lofi on YouTube
+learn add clean up=show the desktop :: when I say clean up, show the desktop | when I say clean up show the desktop
+learn add news=open YouTube and search for news today :: when I say news, open YouTube and search for news today
+learn add number crunching=open the calculator :: when I say number crunching open the calculator | when I say number crunching, open the calculator
+learn add good night=lock the laptop :: when I say good night, lock the laptop
+learn add tea break=set a timer for 5 minutes :: when I say tea break, set a timer for 5 minutes | when I say tea break set a timer for 5 minutes
+learn taken go back=mute :: when I say go back, mute
+learn secret :: when I say login, write my password is tiger

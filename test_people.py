@@ -3,12 +3,15 @@ people_*.txt hold the sentences. Each new set was first run before anything was 
 The apps below are said in many ways each. -v shows every mistake."""
 import json, os, re, sys
 
+import datetime
+
 import grammar
 
 here = os.path.dirname(os.path.abspath(__file__))
 names = grammar.Names.load(os.path.join(here, "apps.json"))
 data = json.load(open(os.path.join(here, "apps.json"), encoding="utf-8-sig"))
 site = {s["id"] for s in data["sites"]}
+grammar.helpers.answers.now = lambda: datetime.datetime(2026, 12, 28, 15, 0)  # a Monday
 
 
 def short(r):
@@ -30,19 +33,27 @@ def short(r):
         return r["do"] + {0: " a little", 1: ""}.get(r["n"], f" x{r['n']}")
     if a in ("window", "laptop", "camera"):
         return " ".join(filter(None, (r["do"], where))) if a != "camera" else f"camera:{r['do']}"
-    if a == "timer":
+    if a == "timer" and not r["do"].startswith("watch"):
         if r["do"] != "start":
             return f"timer {r['do']}" + (f" {r['kind']}{'s' if r['all'] else ''}" if r["do"] == "cancel" else f" {r['seconds']}" if r["do"] == "snooze" else f"={r['label']}" if r["do"] == "ask" else "")
         at = str(r["seconds"]) if r.get("seconds") else f"{r['day'] + ' ' if r['day'] else ''}{r['h']}:{r['m']:02}{'?' if r['half'] else ''}"
         return f"{r['kind']} {at}" + (f"={r['label']}" if r["label"] else "")
     if a == "note":
-        return f"note {r['do']}" + (f"={';'.join(r['items'])}" if r["do"] == "add" else f"={r['what']}" if r["do"] == "remove" else "")
+        return f"note {r['do']}" + (f"={';'.join(r['items'])}" if r["do"] == "add" else f"={r['what']}" if r["do"] in ("remove", "about") else "")
     if a == "file":
         return f"file {r['do']}" + (f" {r['kind']}" if r["kind"] else "") + (f"={r['name']}{'' if r['open'] else '?'}" if r["do"] == "find" else "")
     if a == "weather":
         return " ".join(filter(None, ("weather", "" if r["do"] == "show" else r["do"], r.get("day")))) + (f"={r['city']}" if r["city"] else "")
     if a == "routine":
         return f"routine {r['do']}" + (f"={r['name']}" if r["do"] == "run" else "")
+    if a == "show":
+        return f"say={r['text']}"
+    if a == "own":
+        return {"undo level": "put back"}.get(r["do"], r["do"])
+    if a == "timer" and r["do"].startswith("watch"):
+        return r["do"]
+    if a == "learn":
+        return f"learn {r['do']}" + (f" {r['name']}" if r.get("name") else "") + (f"={r['text']}" if r.get("text") else "")
     if a == "setting":
         return f"set {r['what']} {r['value']}"
     if a == "task":
@@ -53,10 +64,18 @@ def short(r):
             "unknown_app": f"unknown:{r.get('heard')}", "write": f"write:{r.get('text')}"}.get(a, a)
 
 
+CHANCE = {"coin": r"say=(heads|tails)\.", "dice 1": r"say=[1-6]\.", "dice 2": r"say=[1-6] and [1-6]\.", "number 1 10": r"say=(10|[1-9])\.", "choose tea;coffee": r"say=i say: (tea|coffee)\.",
+          "who": r"say=i am jupiter, .*", "help": r"say=you can say: .*"}
+
+
 def fits(got, want):
     got, want = got.lower(), want.lower()
+    if want in CHANCE:
+        return bool(re.fullmatch(CHANCE[want], got))
+    if want.endswith("*"):
+        return got.startswith(("edit:", "") [want != "undo*"]) and not got.startswith("say=") and got not in ("none", "ai:")
     if want == "nothing":
-        return got in ("none", "no", "unclear") or got.startswith("ai:")
+        return got in ("none", "no", "unclear", "learn unclear") or got.startswith("ai:")
     if got == want:
         return True
     if " + " in want and got.count(" + ") == want.count(" + "):
@@ -91,7 +110,7 @@ def apps():
 def talk(show):
     """Ordinary talk near the microphone, said without a pause after the name or without the name: nothing at all may happen."""
     said = [x.strip() for line in open(os.path.join(here, "people_talk.txt"), encoding="utf-8") if line[0] != "#" for x in line.split("|")]
-    said += [x for f in (*"abcde", "quick", "helper") for _, x in rows(f"people_{f}.txt")] + [x for _, x in apps()]  # every command, without the name
+    said += [x for f in (*"abcde", "quick", "helper", "learn", "answers") for _, x in rows(f"people_{f}.txt")] + [x for _, x in apps()]  # every command, without the name
     bad = [(x, r) for x in said if (r := grammar.command(x, names)) and not (r["action"] in ("yes", "no") and r.get("named") is False)]
     for x in [x.strip() for line in open(os.path.join(here, "people_talk.txt"), encoding="utf-8") if line[0] != "#" for x in line.split("|")]:
         if (r := grammar.helpers.follow_up(x, names)) and show:
@@ -133,7 +152,7 @@ if __name__ == "__main__":
                 if c := grammar.command("Jupiter, " + t, names):
                     print(json.dumps({"want": want, "said": t, "steps": [{**c, "then": None}, *c.get("then", [])]}))
         sys.exit()
-    parts = {"a": ("everyday sentences", rows("people_a.txt")), "b": ("the second set", rows("people_b.txt")), "c": ("the third set", rows("people_c.txt")), "d": ("the fourth set", rows("people_d.txt")), "e": ("the fifth set", rows("people_e.txt")), "hindi": ("in Hindi letters", rows("people_hindi.txt")), "hindi2": ("in Hindi letters, second set", rows("people_hindi2.txt")), "two": ("two requests in one", rows("people_two.txt")), "um": ("um, uh, corrections", rows("people_um.txt")), "um2": ("um, uh, second set", rows("people_um2.txt")), "endings": ("Hindi endings heard as one word", rows("people_endings.txt")), "find": ("looking for videos and songs", rows("people_find.txt")), "titles": ("titles made of command words", rows("people_titles.txt")), "not": ("\"don't ...\"", rows("people_not.txt")), "quick": ("quick things: time in a video, pages, windows, laptop, camera", rows("people_quick.txt")), "helper": ("timers, notes and the like", rows("people_helper.txt")), "apps": ("opening and closing apps", apps())}
+    parts = {"a": ("everyday sentences", rows("people_a.txt")), "b": ("the second set", rows("people_b.txt")), "c": ("the third set", rows("people_c.txt")), "d": ("the fourth set", rows("people_d.txt")), "e": ("the fifth set", rows("people_e.txt")), "hindi": ("in Hindi letters", rows("people_hindi.txt")), "hindi2": ("in Hindi letters, second set", rows("people_hindi2.txt")), "two": ("two requests in one", rows("people_two.txt")), "um": ("um, uh, corrections", rows("people_um.txt")), "um2": ("um, uh, second set", rows("people_um2.txt")), "endings": ("Hindi endings heard as one word", rows("people_endings.txt")), "find": ("looking for videos and songs", rows("people_find.txt")), "titles": ("titles made of command words", rows("people_titles.txt")), "not": ("\"don't ...\"", rows("people_not.txt")), "quick": ("quick things: time in a video, pages, windows, laptop, camera", rows("people_quick.txt")), "helper": ("timers, notes and the like", rows("people_helper.txt")), "learn": ("teaching it new things", rows("people_learn.txt")), "answers": ("small answers without the internet", rows("people_answers.txt")), "fresh": ("in looser words, written afterwards", rows("people_fresh.txt")), "apps": ("opening and closing apps", apps())}
     own = os.path.join(os.environ.get("LOCALAPPDATA", ""), "VoiceAssistant", "test-sentences.txt")  # your own sentences, if you have such a file
     if os.path.exists(own):
         parts["real"] = ("what was really said", rows(own))

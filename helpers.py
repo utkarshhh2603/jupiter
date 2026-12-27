@@ -1,10 +1,11 @@
-"""Timers, reminders, notes, files, the weather, routines, windows, the laptop and settings: what was asked for, from the words. grammar.command asks here first.
+"""Timers, reminders, notes, files, the weather, routines, teaching by voice, windows, the laptop and settings: what was asked for, from the words. grammar.command asks here first.
 
 Every rule fits a whole sentence. Words to note or to be reminded of stay exactly as they were heard, and those sentences
 never go to Gemini (private). helper.ps1 does the work.
 """
 import os
 import re
+from difflib import SequenceMatcher
 
 import grammar as g
 from grammar import COUNTS, KARO, TIME
@@ -214,8 +215,23 @@ SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, p
 ]]
 
 
+VOICES = {w: name for name, said in {"heart": "heart hart hearts", "bella": "bella bela belle", "nicole": "nicole nicol nikol", "emma": "emma ema", "michael": "michael micheal mikel", "fenrir": "fenrir fenrer fenreer",
+                                     "puck": "puck pack puk", "george": "george jorge jorj", "windows": "windows zira"}.items() for w in said.split()}
+VOICE = rf"(?P<v>{'|'.join(VOICES)})(?: ?s)?"
+VOICE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("", rf"(?:(?:change|switch|set|make|turn)(?: (?:your|the))? voice (?:to|into|as)(?: the)? {VOICE}(?: voice)?|(?:use|try|take|switch to|change to|speak with|talk with|speak in|talk in|i want|put|put on|give mein)?(?: ?the)? ?{VOICE} voice|(?:speak|talk|sound) (?:like|as) {VOICE.replace('<v>', '<v2>')})".replace("?P<v>", "?P<v1>", 1)),
+    ("windows", r"(?:(?:use|go back to|switch back to|change back to|bring back|speak with|switch to)(?: your| the)? (?:old|first|normal|previous|original) voice(?: again| back)?|change(?: your| the)? voice back|(?:change|switch|set)(?: your| the)? voice (?:back )?to(?: the| your)? (?:old|first|normal|original)(?: one)?)"),
+    ("next", r"(?:change to (?:another|a different|some other) voice|(?:change|switch)(?: your| the)? voice to (?:something else|another(?: one)?|a different one|the next(?: one)?)|i (?:dont|do not) like (?:this|your|that) voice|(?:the )?next voice|(?:try|use|take|give mein) (?:another|a different|a new|the next|some other) voice|change(?: your| the)? voice again)"),
+    ("list", r"(?:how many voices (?:do you have|are there)|(?:what|which)(?: other| all)? voices? (?:is|are) (?:available|there)|(?:what|which)(?: other| all)? voices? (?:do you have|are there|can you use|can you do|can i choose)|(?:can you )?change your voice|(?:list|show(?: mein)?|tell mein)(?: all)?(?: your| the)? voices)"),
+]]
+
+
 def setting(p, names):
     c = " ".join(p.canon)
+    if "voice" in c or c.startswith(("speak ", "talk ", "sound ")):
+        for what, pattern in VOICE_RULES:
+            if m := pattern.fullmatch(c):
+                return {"action": "setting", "what": "voice", "value": what or VOICES[next(v for v in m.groupdict().values() if v)]}
     for what, value, pattern in SETTINGS:
         if pattern.fullmatch(c):
             return {"action": "setting", "what": what, "value": value}
@@ -340,6 +356,8 @@ def files(p, names):
         return {"action": "file", "do": "latest", "kind": {"file": "", "photo": "picture", "image": "picture"}.get(kind, kind)}
     if m := SHOTS.fullmatch(c):
         return {"action": "file", "do": "latest", "kind": "screenshot" if m["what"] == "screenshot" else "photo"}
+    if m := re.fullmatch(rf"(?P<verb>find|open|where is|where are|show|show mein|look for|locate|mera|meri) (?:(?:the|my|mein) )*(?P<name>resume|cv|marksheet|bio ?data)(?: (?P<verb2>kholo|khol do|dikhao|dhundo))?{END}", c):  # a "resume" is no pause
+        return {"action": "file", "do": "find", "name": m["name"], "kind": "", "open": m["verb"] == "open" or m["verb2"] in ("kholo", "khol do")}
     n = len(p.words)
     if any(names.exact(p.folded[i:j]) for i in range(min(3, n)) for j in range(max(i + 2, n - 2), n + 1)):
         return None  # an app: "open PDF reader", "open file explorer"
@@ -364,6 +382,7 @@ NOTE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("show", rf"(?:(?:whats|what is|what do i have|what all is)(?: there)? (?:on|in)|show(?: mein)?|read(?: out| mein)?|tell mein|open|see|check) (?:{LIST})|(?:{LIST}) (?:mein kya (?:kya )?hai|dikhao|padho|padh do|batao|kholo)|what (?:are|did i) (?:my notes|note(?: down)?)"),
     ("clear", rf"(?:clear|empty|delete|erase|wipe|reset|remove) (?:everything (?:on|from|in) )?(?:all (?:of )?)?(?:{LIST})|(?:{LIST}) (?:ko )?(?:khali|saaf|clear|delete) {KARO}"),
     ("restore", rf"(?:bring back|restore|get back|undo) (?:{LIST})|(?:{LIST}) wapas (?:lao|la do)"),
+    ("about", rf"what (?:did|have|do) (?:i (?:tell you|told you|note|noted|write|written|say|save|saved)(?: down)?|my notes say|you remember|you know) about (?P<what>.+?)|where (?:did|have) i (?:keep|kept|put|leave|left|park|parked|hide|hidden|store|stored) (?P<what2>.+?)|(?:find|search|look for) (?P<what3>.+?) in (?:{LIST})|where (?:is|are) my (?!.*\b(?:files?|documents?|docs?|pdfs?|ppts?|presentations?|folders?|photos?|pictures?|screenshots?|downloads?|resume|cv)\b)(?P<what4>[\w ]+?)|(?:do you )?(?:know|remember) where my (?P<what5>.+?) (?:is|are)"),
     ("remove", rf"(?:remove|delete|take|cross|strike|erase|cut) (?P<what>.+?) (?:from|off|off of|out of|off from) (?:{LIST})|(?:{LIST}) (?:se|mein se) (?P<what2>.+?) (?:ko )?(?:hatao|hata do|nikalo|nikal do|delete {KARO})|(?:cross off|tick off) (?P<what3>.+?)(?: (?:on|from) (?:{LIST}))?"),
     ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)"),
     ("note", rf"(?:please )?(?:make|take|write|add|create|save) (?:a |down a )?note(?: (?:that|of|saying|to|about))? (?P<what>.+)|note (?:down |that |down that |this down |{KARO} (?:ki )?)(?P<what2>.+)|remember that (?P<what3>.+)|yaad rakhna (?:ki )?(?P<what4>.+)"),
@@ -390,7 +409,7 @@ def note(p):
         if what == "note":
             words = re.sub(r"(?i)^that\s+", "", words)
             return {"action": "note", "do": "add", "items": [words[:300]]}
-        return {"action": "note", "do": what, **({"what": words[:300]} if what == "remove" else {})}
+        return {"action": "note", "do": what, **({"what": re.sub(r"(?i)^(?:(?:the|my|a|an)\s+)+", "", words)[:300] if what == "about" else words[:300]} if what in ("remove", "about") else {})}
     return None
 
 
@@ -431,10 +450,11 @@ def weather(p):
 
 # ---- Routines: "study mode" does what the person wrote in my-routines.txt ----
 class Routines:
-    """name: step, step, step. One on each line. Read again when the file changed."""
+    """name: step, step, step. One on each line. Read again when the file changed.
+    "hot shot = Hotstar" is another word for something: words[("hot", "shot")] is "Hotstar"."""
 
     def __init__(self, path=""):
-        self.path, self.changed, self.all, self.wrong = path, None, {}, []
+        self.path, self.changed, self.all, self.wrong, self.words = path, None, {}, [], {}
 
     def load(self, names):
         try:
@@ -443,7 +463,7 @@ class Routines:
             changed = None
         if changed == self.changed:
             return self.all
-        self.changed, self.all, self.wrong = changed, {}, []
+        self.changed, self.all, self.wrong, self.words = changed, {}, [], {}
         lines = []
         if changed:
             try:
@@ -451,7 +471,13 @@ class Routines:
                     lines = f.read().splitlines()[:200]
             except OSError:
                 pass
+        for line in lines:  # first the other words: the steps can have them
+            name, equals, means = line.partition("=")
+            if equals and ":" not in name and not line.lstrip().startswith("#") and (key := tuple(g.Phrase(name).canon)) and means.strip():
+                self.words[key] = means.strip()[:80]
         for line in lines:
+            if "=" in line.partition(":")[0]:
+                continue
             name, colon, rest = line.partition(":")
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
@@ -471,7 +497,7 @@ class Routines:
         return self.all
 
 
-NOT_IN_ROUTINE = ("yes", "no", "stop", "called", "routine", "unclear", "unknown_app", "camera", "edit")
+NOT_IN_ROUTINE = ("yes", "no", "stop", "called", "routine", "learn", "unclear", "unknown_app", "camera", "edit")
 routines = Routines()  # voice_listen.py gives it the person's file
 MINE = re.compile(rf"(?:what are|show(?: mein)?|list|tell mein|open|change|edit) (?:the |my |all )*routines?{END}|(?:mere |my )routines?(?: (?:dikhao|kholo))?{END}")
 
@@ -489,7 +515,162 @@ def routine(p, names):
         if tuple(c[start:]) in known and all(w in ("start", "run", "do", "begin", "activate", "turn", "on", "my", "the", "switch", "to", "routine") for w in c[:start]):
             name, steps = known[tuple(c[start:])]
             return {"action": "routine", "do": "run", "name": name, "steps": steps}
+    for key, (name, steps) in known.items():
+        if "".join(key) == "".join(c):  # "movietime"
+            return {"action": "routine", "do": "run", "name": name, "steps": steps}
     return None
+
+
+def misheard(text, names):
+    """A routine whose name sounds the same: "moovie dime" for "movie time". Asked only when the sentence means nothing else."""
+    known = routines.load(names)
+    p = g.polite(g.Phrase(text))
+    said = "".join(p.folded)
+    if not known or len(said) < 6:
+        return None
+    alike = lambda a, b: SequenceMatcher(None, a, b, autojunk=False).ratio()
+    close = [(name, steps) for key, (name, steps) in known.items() if (want := "".join(g.Phrase(name).folded)) and len(g.sounds(want)) >= 4 and abs(len(key) - len(p.words)) <= 1
+             and alike(g.sounds(said), g.sounds(want)) >= 0.88 and (alike(said, want) >= 0.7 or said.isascii() != want.isascii())]
+    return {"action": "routine", "do": "run", "name": close[0][0], "steps": close[0][1]} if len(close) == 1 else None
+
+
+# ---- Teaching by voice: "when I say movie time, open Hotstar and volume 60". helper.ps1 writes it into the person's file of routines. ----
+SAYING = re.compile(r"(?:(?:from now on|next time|please|learn(?: (?:this|that))?|remember(?: (?:this|that))?|ab se|and|ok|okay|so|now|listen|hey) )*(?:(?:when|whenever|if|every time|each time|next time|once) i (?:say|tell you|call out)(?: (?:the word|the words|the phrase|to you))?|(?:jab|जब) (?:bhi )?(?:main|mein|mai|me|i) (?P<x>.+?) (?:बोलु|बोलुं|बोलुँ|बोलो|कहु|कहुं|कहुँ|bolu|bolun|bolo|boloon|bolunga|kahu|kahun|kaho|bolta hoon|bolta hu|kehta hoon|say)) ")
+MEANS = re.compile(r"(?:(?:please|learn(?: (?:this|that))?|remember(?: (?:this|that))?) )*(?P<x>.+?) (?:means|should mean|ka matlab(?: hai)?) (?P<y>.+)")
+THEN = re.compile(r"(?:(?:तो|तब|then|to|toh|tab|and|you|u|just|please|it|that|this|should|must|can|have to|need to|has to|means|i want you to|i mean|do this) )+")
+VERB = rf"(?:{g.OPEN}|close|play|search|find|show|write|tell|ask|draw|calculate|check|go|look|do|make|set|turn)\b"
+LEARN_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("how", r"(?:(?:i want to|i would like to|can i|let mein|how (?:do|can) i|how to) )?teach you(?: (?:something|a (?:new )?(?:command|word|phrase|thing)|new things|something new|a few things))?|learn (?:something(?: new)?|a new (?:command|word|phrase|thing)|new things)|(?:mein )?(?:tumhe|tumko) kuch (?:naya )?sikhana (?:hai|chahta (?:hoon|hu|hun|hoo)|chahti (?:hoon|hu|hun|hoo))|(?:kuch )?naya seekho"),
+    ("show", r"(?:what|which)(?: all| things| words| commands)? (?:have|did) (?:i (?:taught|teach|taught to) you|you (?:learned|learnt|learn)(?: from mein)?)(?: so far| till now)?|(?:show|tell)(?: mein)? (?:everything |all )?(?:what )?(?:i(?: have)? taught you|you(?: have)? (?:learned|learnt))|maine (?:tumhe |tumko )?kya (?:kya )?sikhaya(?: hai)?|tumne kya (?:kya )?(?:seekha|sikha)(?: hai)?"),
+    ("clear", r"(?:forget|delete|remove|erase) (?:everything|all|all the things|whatever)(?: that)? (?:i(?: have)? taught you|you(?: have)? (?:learned|learnt))"),
+    ("restore", r"(?:bring back|restore|get back) (?:everything |all )?(?:what |that )?(?:i(?: have)? taught you|you(?: have)? (?:learned|learnt))"),
+    ("forget", r"(?:forget|unlearn|delete|remove) (?:what (?P<x1>.+?) (?:means|does|is)|(?:the )?(?:command|phrase|routine|taught word|shortcut) (?P<x2>.+?))|unlearn (?P<x3>.+?)|(?P<x4>.+?) (?:bhool jao|bhul jao)"),
+]]
+
+
+def steps_of(text, names):
+    """What "pause, brightness 10, and lock the laptop" does, as (its steps, the text to keep), or None. The text "" : a step that may not be learned."""
+    for parts in (text.split(","), [text.replace(",", " ")]):
+        parts = [x for x in (clean(re.sub(r"(?i)^\s*(?:(?:and|then|aur|phir|also)\s+)+", "", x)) for x in parts) if x]
+        steps, never = [], False
+        for part in parts:
+            done = g.command(f"{g.NAME}, {part}", names)
+            if not done:
+                break
+            for x in ({**done, "then": None}, *done.get("then", [])):
+                never |= x["action"] in NOT_IN_ROUTINE
+                steps.append(x)
+        else:
+            if steps and len(steps) <= 12:
+                return steps, "" if never else ", ".join(parts)
+    return None
+
+
+def guessed(steps):
+    return any(x["action"] in ("unclear", "unknown_app") or x["action"] == "task" and g.unsure(x, lambda words: False) for x in steps)
+
+
+def taken(name, names):
+    """True when Jupiter does something for this name already: "pause", or an app."""
+    done = g.command(f"{g.NAME}, {name}", names)
+    if done and done["action"] not in ("routine", "called", "own", "show") and not guessed([done]):
+        return True
+    done = g.command(f"{g.NAME}, open {name}", names)
+    return bool(done and done["action"] in ("open", "folder") and not done.get("query") and not done.get("page"))
+
+
+def learn(p, names):
+    c = " ".join(p.canon)
+    for what, pattern in LEARN_RULES:
+        if m := pattern.fullmatch(c):
+            group = next((k for k, v in m.groupdict().items() if v), "")
+            name = clean(p.original(*p.span(m, group))) if group else ""
+            if group == "x4" and not known_name(name, names):
+                return None
+            return {"action": "learn", "do": what, **({"name": name[:80]} if name else {})}
+    if m := re.fullmatch(r"forget (?P<x>.+)", c):  # only what it was taught: "forget it" is ordinary talk
+        name = clean(p.original(*p.span(m, "x")))
+        return {"action": "learn", "do": "forget", "name": name} if known_name(name, names) else None
+    n, cuts, sure = len(p.words), [], True
+    if m := SAYING.match(c + " "):
+        a = m[0].count(" ")
+        if m["x"]:
+            x, y = p.span(m, "x")
+            cuts = [(x, y, a)]
+        else:
+            comma = lambda i: bool(re.search(r"[,:;.\u2013]|\s-\s", p.text[p.words[i - 1][1] : p.words[i][0]]))
+            cuts = sorted(((a, i, i) for i in range(a + 1, min(n, a + 8))), key=lambda t: 0 if comma(t[1]) else 1 if p.canon[t[1]] != "and" and THEN.match(" ".join(p.canon[t[1] :]) + " ") else 2)
+            sure = comma
+    elif (m := MEANS.fullmatch(c)) and not re.match(rf"(?:{VERB}|what|who|it|that|this|which|he|she|they|we|you|i|kya)\b", m["x"]) and not re.match(r"(?:on|in|to|a|the|for|at)\b", m["y"]):
+        (x, y), (z, _) = p.span(m, "x"), p.span(m, "y")
+        cuts, sure = [(x, y, z)], None
+    else:
+        return None
+    never, best = None, None
+    for x, y, z in cuts:
+        if sure and p.canon[z] == "and" and not sure(y):
+            continue  # the "and" between two steps
+        rest = " ".join(p.canon[z:]) + " "
+        marked = THEN.match(rest)
+        name = re.sub(r"\s+", " ", re.sub(r"[:=#,\"\u201c\u201d]", " ", clean(p.original(x, y)))).strip()
+        if marked and marked[0].count(" ") < n - z:
+            z += marked[0].count(" ")
+        if not name or y - x > 6 or len(name) < 3 or z >= n:
+            continue
+        text = clean(p.original(z, n))
+        verb = re.match(VERB, " ".join(g.Phrase(text).canon))
+        if marked and marked[0].endswith("i mean ") and not verb and len(text.split()) <= 6 and not SECRET.search(name + " " + text):
+            return {"action": "learn", "do": "taken" if taken(name, names) or plain(name) else "alias", "name": name, "text": re.sub(r"[:=#,]", " ", text)}
+        found = steps_of(text, names)
+        clear = marked or sure is None or sure(y)  # a comma, or "then", shows where the name ends
+        if found and not clear and z == n - 1 and found[0][0]["action"] != "media":
+            found = None  # "movie time" is not "movie", and then "time"
+        if found and guessed(found[0]) and not clear:
+            found = None
+        if found and guessed(found[0]) and not verb:
+            found = None
+        if found and not found[1]:
+            never = {"action": "learn", "do": "step", "name": name, "text": text}
+            continue
+        if SECRET.search(name) or SECRET.search(text):
+            return {"action": "learn", "do": "secret"}
+        if found:
+            done = {"action": "learn", "do": "taken" if taken(name, names) else "add", "name": name, "text": found[1]}
+            if clear:
+                return done
+            # Nothing shows where the name ends. "is here pause" does the same as "pause": then the words before it belong to the name.
+            same = [{k: v for k, v in s.items() if k != "task"} for s in found[0]]
+            if done["do"] == "add" and (not best or not best[2] and (verb or same == best[1])):
+                best = done, same, verb
+    return best and best[0] or never or ({"action": "learn", "do": "unclear"} if sure is not None else None)
+
+
+def plain(name):
+    """Only everyday words: "open" must not begin to mean something else."""
+    return all(w in g.IDEAS or w in g.UMS or len(w) < 3 for w in g.Phrase(name).canon)
+
+
+def known_name(name, names):
+    key = tuple(g.Phrase(name).canon)
+    routines.load(names)
+    return key in routines.all or key in routines.words
+
+
+def meant(text, names):
+    """The sentence with the person's own words in it: "open hot shot" is "open Hotstar", when they taught it that."""
+    routines.load(names)
+    if not routines.words:
+        return text
+    p, out, at, i = g.Phrase(text), "", 0, 0
+    i = g.name_end(p)
+    while i < len(p.words):
+        for key, means in sorted(routines.words.items(), key=lambda x: -len(x[0])):
+            if tuple(p.canon[i : i + len(key)]) == key:
+                out, at, i = out + text[at : p.words[i][0]] + means, p.words[i + len(key) - 1][1], i + len(key)
+                break
+        else:
+            i += 1
+    return out + text[at:]
 
 
 def follow_up(text, names):
@@ -509,7 +690,7 @@ FOLLOW_PAGE = ("up", "down", "top", "bottom", "back", "forward", "next tab", "pr
 
 def private(step):
     """These never go to Gemini, whatever the words are."""
-    return step["action"] in ("timer", "note", "file", "routine") or step["action"] == "weather" and step["do"] == "city"
+    return step["action"] in ("timer", "note", "file", "routine", "learn", "own") or step.get("what") == "name" or step["action"] == "weather" and step["do"] == "city"
 
 
 def helper_command(text, names):
@@ -522,4 +703,7 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return routine(p, names) or timer(p) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return learn(p, names) or routine(p, names) or answers.answer(text) or timer(p) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+
+
+import answers  # noqa: E402  it uses the names of grammar.py

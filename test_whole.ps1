@@ -20,6 +20,7 @@ $fits = @(
     @('^open:spotify$', { 'Would open Spotify.' }), @('^open:brave$', { 'Would open Brave.' }), @('^search:youtube=', { 'Would open YouTube and search there.' }),
     @('^(timer|alarm|reminder) (\d|today|tomorrow|monday)', { $n = $Matches[1]; @($script:notes | Where-Object { $_ -match "^Would do with the timer: start $n, " })[0] }), @('^timer (ask|left)', { "Would do with the timer: $($Matches[1]) ." }),
     @('^timer cancel (\w+?)s?$', { "Would do with the timer: cancel $($Matches[1])." }), @('^set (\w+) (\w+)$', { "Would change the setting: $($Matches[1]) $($Matches[2])." }),
+    @('^watch (\w+)$', { "Would do with the timer: watch $($Matches[1]) stopwatch." }), @('^brief$', { 'Would tell about the day.' }), @('^set name (.+)$', { "Would change the setting: name $($Matches[1])." }), @('^say=(?!I say)(.+)$', { $w.Substring(4) }),
     @('^(seek|shuffle|repeat) ', { "Would do: $w." }), @('^camera:(\w+)$', { "Would do with the camera: $($Matches[1])." }),
     @('^(brightness .+|battery|time|date|screenshot|lock|(wifi|bluetooth)( on| off)?)$', { "Would do: $w." }), @('^(sleep|shutdown|restart)$', { @($script:notes | Where-Object { $_ -match '^Shall I (put the laptop to sleep|shut down|restart)' })[0] }), @('^(minimize|maximize|restore|desktop|undo|left|right|front|other)( \w+)?$', { "Would do with the window: $w." }),
     @('^(up|down|zoom in)( a little| x3)?$', { "Would do on the page: $($Matches[1])." }), @('^(top|bottom|back|forward|refresh|.+ tab|tab .+|zoom .+|skip ad|subtitles .+|.+ short)$', { "Would do on the page: $w." }),

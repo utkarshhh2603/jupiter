@@ -36,11 +36,14 @@ $script:said = @(); $script:speaking = $false
 function Invoke-Speech($Text) { $script:said += $Text }
 function Test-Speaking { $script:speaking }
 function Stop-Speaking { $script:speaking = $false }
+function Start-HumanVoice { }
+function Stop-HumanVoice { }
 function Step-Speaking { }
 '@
 Set-Content "$dir\helper.ps1" @'
 function Invoke-Timer($Cmd) { [void]$script:did.Add("timer $($Cmd.do) $($Cmd.kind) $($Cmd.seconds)".Trim()); [pscustomobject]@{ Ok = $true; Message = 'The timer (eggs) rings.'; Say = 'It rings.'; LogAs = 'timer set' } }
 function Invoke-Note($Cmd) { [void]$script:did.Add("note $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'noted' } }
+function Invoke-Learn($Cmd) { [void]$script:did.Add("learn $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'learned' } }
 function Invoke-Weather($Cmd) { [void]$script:did.Add("weather $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'sun' } }
 function Invoke-File($Cmd) { [void]$script:did.Add("file $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'file' } }
 function Open-FileNumber($N) { if ($script:fileList) { [void]$script:did.Add("file number $N"); [pscustomobject]@{ Ok = $true; Message = 'file' } } }
@@ -177,6 +180,13 @@ $script:lastLevel.At -= 200; Say 'media' $back;                       Check 'too
 Say 'laptop' @{ do = 'brightness 70' }; Say 'page' @{ do = 'zoom in'; n = 1; app = '' }; $script:did.Clear(); Say 'media' $back; Check 'after a zoom: it asks' ''
 Say 'media' @{ do = @('volume 40'); app = ''; level = 40 };           Check 'make it 40% is still the volume' 'media volume 40'
 Say 'think' @{ said = 'open'; rules = @() }; Check 'only "open"' ''
+# Its own things
+$script:levelWas = $null; Say 'own' @{ do = 'undo level' };           Check 'nothing to put back' ''
+$script:levelWas = @{ What = 'volume'; Level = 35 }; Say 'own' @{ do = 'undo level' }; Check 'the volume of before' 'media volume 35'
+$script:levelWas = @{ What = 'brightness'; Level = 70 }; Say 'laptop' @{ do = 'brightness 20' }; Say 'edit' @{ edit = 'undo' }; Check '"undo" right after the brightness' 'laptop brightness 20|laptop brightness 70'
+$script:levelWas = @{ What = 'volume'; Level = 35 }; Say 'media' @{ do = @('volume 80'); app = '' }; Say 'edit' @{ edit = 'undo' }; Check '"undo" right after the volume' 'media volume 80|media volume 35'
+Say 'open' @{ app = 'paint' }; Say 'edit' @{ edit = 'undo' };         Check '"undo" after something else is Ctrl+Z' 'open paint|edit undo'
+Say 'setting' @{ what = 'name'; value = 'Rahul' };                   Check 'my name is' 'setting name Rahul'
 # Sleep, shut down, restart
 function Set-Ringing { }
 function Set-Asking { }
@@ -195,6 +205,7 @@ Say 'laptop' @{ do = 'lock' };                                       Check 'lock
 # Notes, files, weather and routines
 Say 'note' @{ do = 'add'; items = @('milk') };                       Check 'a note' 'note add'
 Say 'weather' @{ do = 'show' };                                      Check 'the weather' 'weather show'
+Say 'learn' @{ do = 'add'; name = 'movie time'; text = 'pause' };       Check 'teaching' 'learn add'
 Say 'file' @{ do = 'find'; name = 'x' };                             Check 'a file' 'file find'
 $script:fileList = $true; Say 'pick' @{ n = 2; task = 'the second one' }; Check 'the second of the files' 'file number 2'; $script:fileList = $false
 function Steps { @([pscustomobject]@{ action = 'open'; app = 'paint' }, [pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]@{ action = 'laptop'; do = 'lock' }) }

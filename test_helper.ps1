@@ -165,6 +165,68 @@ try {
     function Start-Notepad($Path) { $script:did += "notepad $(Split-Path $Path -Leaf)" }
     $script:did = @(); Open-RoutineFile; Check 'the file for routines' "$($script:did -join '|') $((Get-Content "$script:helperHome\my-routines.txt" | Where-Object { $_ -and $_ -notmatch '^#' }).Count)" 'notepad my-routines.txt 0'
 
+    # The stopwatch
+    function Watch($do) { $r = Invoke-Timer ([pscustomobject]@{ do = "watch $do"; kind = 'stopwatch' }); $r.Message }
+    Check 'no stopwatch' (Watch left) 'No stopwatch runs. Say "Jupiter, start the stopwatch".'
+    Check 'it starts' (Watch start) 'The stopwatch runs.'
+    $script:now = $script:now.AddSeconds(75); Check 'after 75 seconds' (Watch left) '1 minute and 15 seconds.'
+    Check 'twice is once' (Watch start) 'The stopwatch runs already: 1 minute and 15 seconds.'
+    Check 'stop' (Watch stop) 'Stopped at 1 minute and 15 seconds.'
+    $script:now = $script:now.AddSeconds(100); Check 'it stands still' (Watch left) '1 minute and 15 seconds, and it stands still.'
+    [void](Watch start); $script:now = $script:now.AddSeconds(5); Check 'it goes on' (Watch left) '1 minute and 20 seconds.'
+    Check 'reset' "$(Watch reset) $(Watch left)" 'The stopwatch begins again at zero. less than a second.'
+    # The voice
+    $VOICES = 'heart', 'bella', 'george'; $script:there = $true; $script:ended = 0
+    function Test-HumanVoice { $script:there }; function Stop-HumanVoice { $script:ended++ }
+    function Get-HumanVoice { $v = [string](Get-Setting 'voice' ''); if ($v -in $VOICES) { $v } }
+    function Voice($v) { (Set-AssistantSetting 'voice' $v).Say }
+    Check 'which voices' (Voice list) 'I can speak as Heart, Bella or George.'
+    Check 'asking changes nothing' "$(Get-HumanVoice)" ''
+    Check 'a new voice says hello' "$(Voice bella) $(Get-HumanVoice)" 'Hello, I am Bella. This is how I sound now. bella'
+    Check 'the next one, and round again' "$([void](Voice next); Get-HumanVoice) $([void](Voice next); Get-HumanVoice)" 'george heart'
+    Check 'the old voice' "$(Voice windows) $(Get-HumanVoice) $script:ended" 'This is my old voice.  1'
+    Check 'a voice it does not have' "$((Set-AssistantSetting 'voice' 'zebra').Ok)" 'False'
+    $script:there = $false; Check 'not installed: it stays as it is' "$(Voice heart) $(Get-HumanVoice)" 'The human voices are not installed. '
+    # The name and the briefing
+    Check 'my name is' (Set-AssistantSetting 'name' 'Rahul').Say 'I will call you Rahul.'
+    Check 'signs are not part of a name' (Set-AssistantSetting 'name' '"$(x)"').Say 'I will call you x.'
+    [void](Set-AssistantSetting 'name' 'Rahul'); $script:timers = $null; Remove-Item "$script:helperHome\timers.json" -ErrorAction SilentlyContinue; Set-Notes @()
+    $old = $script:now; $script:now = [DateTime]'2026-12-28 08:05'; $script:city = Get-Setting 'city' $null; $script:settings.Remove('city'); function Get-Battery { [pscustomobject]@{ BatteryStatus = 2; EstimatedChargeRemaining = 20 } }
+    Check 'good morning' (Get-Briefing).Say 'Good morning, Rahul. It is 8:05 AM on Monday, 28 December.'
+    Set-Notes 'milk', 'eggs'; [void](Reminder 'call home' @{ h = 18; m = 0; half = ''; day = '' }); function Get-Battery { [pscustomobject]@{ BatteryStatus = 1; EstimatedChargeRemaining = 20 } }
+    $r = Get-Briefing; Check 'with a reminder, a list and an empty battery' $r.Say 'Good morning, Rahul. It is 8:05 AM on Monday, 28 December. 1 thing today: reminder (call home) at 6:00 PM. 2 things on your list. The battery is at 20 percent: please plug in the charger.'
+    Check 'long, and not in the log' "$($r.Long) $($r.LogAs)" 'True the briefing (words not saved)'
+    $script:now = [DateTime]'2026-12-28 19:00'; Check 'in the evening' ((Get-Briefing).Say -match '^Good evening') 'True'; $script:now = $old
+    (Get-Timers).Clear(); Save-Timers; Set-Notes @()
+    # What was noted earlier
+    Set-Notes 'milk', 'the bike is parked at gate 3', 'Bikes need oil', 'passport is in the blue bag'
+    function About($what) { Invoke-Note ([pscustomobject]@{ do = 'about'; what = $what }) }
+    Check 'what did I tell you about the bike' (About 'bike').Say 'You told me: the bike is parked at gate 3. Bikes need oil.'
+    Check 'where did I keep my passport' (About 'passport').Say 'You told me: passport is in the blue bag.'
+    Check 'the log does not have it' (About 'passport').LogAs '1 lines found (words not saved)'
+    Check 'nothing about that' (About 'car').Say 'You have not told me anything about that.'
+    $r = About 'c++ (x'; Check 'signs are only signs' $r.Ok 'False'
+    Set-Notes @()
+
+    # Teaching by voice
+    function Learn($do, $name = '', $text = '') { Invoke-Learn ([pscustomobject]@{ do = $do; name = $name; text = $text }) }
+    function Taught { @(Get-RoutineLines | Where-Object { Read-RoutineLine $_ }) -join '|' }
+    Remove-Item "$script:helperHome\my-routines.txt"
+    Check 'nothing taught yet' (Learn show).Say 'You have not taught me anything yet.'
+    $r = Learn add 'movie time' 'open Hotstar, volume 60'
+    Check 'it learns' "$($r.Message) $($r.Say)" 'Learned. When you say "movie time", I do this: open Hotstar, volume 60. I have learned that.'
+    Check 'the log does not have the words' $r.LogAs 'add learned (words not saved)'
+    [void](Learn alias 'hot shot' 'Hotstar'); Check 'both are in the file, after the comments' "$(Taught) $((Get-RoutineLines)[0][0])" 'movie time: open Hotstar, volume 60|hot shot = Hotstar #'
+    Check 'the same name again changes it' "$((Learn add 'Movie-time' 'pause').Say) $(Taught)" 'I have changed that. hot shot = Hotstar|Movie-time: pause'
+    Check 'what it learned' (Learn show).Say 'You taught me 2 things. hot shot. Movie-time.'
+    Check 'forget one' "$((Learn forget 'movie time').Message) $(Taught)" 'Forgotten: Movie-time. hot shot = Hotstar'
+    Check 'forget what it never knew' "$((Learn forget 'zebra').Ok)" 'False'
+    Check 'forget everything' "$((Learn clear).Say) $(Taught)" 'I have forgotten everything you taught me. '
+    Check 'the comments stay' "$(@(Get-RoutineLines | Where-Object { $_ -match '^#' }).Count)" '6'
+    Check 'bring it back' "$((Learn restore).Message) $(Taught)" '1 back. I know 1 from you now. hot shot = Hotstar'
+    Check 'signs of the file cannot be in a name' "$([void](Learn add 'a: b = c #d' 'mute')) $(Taught)" ' hot shot = Hotstar|a b c d: mute'
+    Check 'nothing to do' "$((Learn add 'x y' '').Ok) $((Learn taken 'pause' 'mute').Ok) $((Learn step 'a' 'b').Ok) $((Learn secret).Ok) $(@(Get-RoutineLines | Where-Object { Read-RoutineLine $_ }).Count)" 'False False False False 2'
+
     $script:AssistantDryRun = $true; Check 'a dry run sets nothing' "$((T start @{ seconds = 600 }).Message) $((Get-Timers).Count)" 'Would do with the timer: start timer, today at 12:10 PM. 0'
 } catch { "FAIL  $($_.Exception.Message) $($_.InvocationInfo.ScriptLineNumber)"; $script:bad++ }
 finally { Remove-Item -Recurse -Force $script:helperHome }

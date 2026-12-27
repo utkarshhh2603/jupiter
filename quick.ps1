@@ -373,6 +373,7 @@ function Invoke-Laptop {
                 $to = [math]::Max($script:darkest, [math]::Min(100, $to))
                 if ($to -eq $now) { return New-VaResult $true "The brightness is $now$(if ($now -eq 100) { ', the highest there is' } elseif ($now -eq $script:darkest) { ', the lowest I set, so that you can still see the screen' })." }
                 Set-Brightness $to
+                $script:levelWas = @{ What = 'brightness'; Level = $now }
             } catch { return New-VaResult $false 'This screen does not let me change its brightness.' }
             return New-VaResult $true "The brightness is $to$(if ($to -eq $script:darkest) { ', the lowest I set, so that you can still see the screen' })."
         }

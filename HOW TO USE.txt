@@ -16,6 +16,8 @@ ONLY ONE  Jupiter runs only once at a time. Before "Teach it my voice.cmd", and 
 ALWAYS ON "Jupiter, start with Windows" or "don't start with Windows". When it starts with Windows, the microphone is on from the moment you sign in.
           Its window is then a button in the taskbar.
 ALOUD     It says answers and problems aloud, in English. "Jupiter, be quiet" turns that off, "Jupiter, speak again" turns it on.
+          Its voice: "change your voice to Heart", "next voice", "what voices do you have", "use your old voice".
+          Eight human voices: Heart, Bella, Nicole, Emma, Michael, Fenrir, Puck, George. They are made on this laptop; nothing is sent.
           It never reads out messages, or what the AI saw.
 VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
           Other people are ignored. In a quiet room it hears you when you speak softly too. When music plays, speak clearly louder than the music.
@@ -135,8 +137,14 @@ QUICK THINGS  All of these work at once, without the AI:
 TIMERS    "set a timer for 10 minutes", "wake me up at 7", "remind me at 6 to call mom"        "10 minute ka timer lagao"
           "how much time is left", "cancel the timer". When it rings: "stop", or "snooze".
           They ring only while the laptop is awake and Jupiter runs. After a restart they are still there; it tells you what you missed.
+          "start the stopwatch", "how long has it been", "stop the stopwatch"
+ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 Fahrenheit in Celsius", "how many lakhs in a million",
+          "how many days until 15 August", "what day was 3 June 2001", "how do you spell necessary", "flip a coin", "tea or coffee"
+          "good morning" tells the time, the weather, what rings today and your list. "My name is Rahul", and it greets you by name.
+          "say that again". "Put it back to what it was": the volume or the brightness before the last change.
 LIST      "add milk and eggs to my list", "what's on my list", "remove milk from my list", "clear my list", "bring back my list"
           "note down that the class is at 5"     "meri list mein doodh daalo"
+          "Remember that the bike is parked at gate 3", and later "what did I tell you about the bike"
 FILES     "open my latest download", "find the file resume", "open the file budget", "open the last screenshot"
           It looks only at names, in Desktop, Documents, Downloads, Pictures, Videos and Music. Several fit? Say "open the second one".
           It opens documents, music and videos. Pictures, programs and all others it only shows in File Explorer.
@@ -145,6 +153,11 @@ ROUTINES  One name for several things. Double-click "My routines.cmd" and write 
               study mode: open Notepad, play lofi on YouTube, volume 20
           Save, and say "Jupiter, study mode". "Show my routines" tells which ones there are, and which steps it does not understand.
 
+TEACH IT  "When I say movie time, open Hotstar and set the volume to 60"     then just say: "movie time"
+          "When I say hot shot, I mean Hotstar"        another word for something, also for what it often hears wrong
+          "What have I taught you", "forget movie time", "forget everything I taught you", "bring back what I taught you"
+          Say it in one go. It tells you what it learned. Words that do something already, such as "pause", cannot be taken.
+          What you teach stays on this laptop, in the same file as your routines ("My routines.cmd"), and never goes to Google.
 MICROPHONE  If the headset is pulled out or the laptop sleeps, it says so and opens the microphone again by itself.
 
 SITES     "open Hotstar"                         "Hotstar kholo"

@@ -1,0 +1,54 @@
+# Small answers without the internet: answers.py. In the tests it is Monday, 28 December 2026, 15:00. "say=THE ANSWER". Written before the rules.
+say=5 feet is 152.4 centimetres. :: how many centimetres are in 5 feet | how many centimeters in 5 feet | convert 5 feet to centimetres | 5 feet in cm | what is 5 feet in centimetres | 5 foot mein kitne centimetre hote hain | five feet to cm
+say=5 feet 8 inches is 172.72 centimetres. :: 5 feet 8 inches in cm | convert 5 foot 8 inches to centimetres | how many centimetres is 5 feet 8 inches
+say=10 miles is 16.09 kilometres. :: convert 10 miles to kilometres | 10 miles in km | how many kilometres are there in 10 miles | how many km is 10 miles | ten miles in kilometers
+say=98 degrees Fahrenheit is 36.7 degrees Celsius. :: what is 98 fahrenheit in celsius | 98 degrees fahrenheit to celsius | convert 98 F to C | 98°F in Celsius
+say=30 degrees Celsius is 86 degrees Fahrenheit. :: 30 degrees celsius in fahrenheit | what is 30 celsius in fahrenheit
+say=5 kilograms is 11.02 pounds. :: 5 kg in pounds | how many pounds in 5 kilos | convert 5 kilograms to pounds | 5 kilo mein kitne pound hote hain
+say=1 kilogram is 1000 grams. :: how many grams are in a kilo | how many grams in one kg | 1 kg in grams | ek kilo mein kitne gram hote hain
+say=2.5 litres is 2500 millilitres. :: 2.5 litres in ml | convert 2.5 liters to millilitres | how many ml in two and a half litres
+say=1 million is 10 lakh. :: how many lakhs are in a million | 1 million in lakhs | one million is how many lakhs
+say=1 crore is 10 million. :: how many millions in a crore | ek crore mein kitne million hote hain
+say=3 hours is 180 minutes. :: how many minutes are in 3 hours | 3 hours in minutes | convert 3 hours into minutes
+say=1 gigabyte is 1024 megabytes. :: how many MB in a GB | 1 GB in MB | how many megabytes are in one gigabyte
+say=I cannot turn kilograms into metres. :: convert 5 kg to metres
+say=It is 230 days until Sunday, 15 August 2027. :: how many days until 15 August | how many days until August 15th | how many days are left until Independence Day | how many days till 15th August | 15 August mein kitne din bache hain | days until the 15th of August
+say=It is 362 days until Saturday, 25 December 2027. :: how many days until Christmas | how many days to Christmas | how long until Christmas
+say=It is 4 days until Friday, 1 January 2027. :: how many days until New Year | how many days until the new year | how long until new year | how many days until January 1
+say=15 August 2027 is a Sunday. :: what day is 15 August | which day is 15 August | what day of the week is August 15 | 15 August ko kaunsa din hai
+say=3 June 2001 was a Sunday. :: what day was 3 June 2001 | which day was June 3rd 2001 | what day of the week was the 3rd of June 2001
+say=Friday is 1 January 2027. :: what is the date on Friday | what date is Friday | what date is this Friday | what is the date this Friday
+say=In 10 days it is Thursday, 7 January 2027. :: what is the date in 10 days | what will be the date after 10 days | what date is it in ten days | what is the date 10 days from now | 10 din baad kya date hai
+say=10 days ago it was Friday, 18 December 2026. :: what was the date 10 days ago | what date was it 10 days ago
+say=Yesterday was Sunday, 27 December 2026. :: what was yesterday's date | what day was yesterday
+say=Tomorrow is Tuesday, 29 December 2026. :: what day is tomorrow | what is tomorrow's date | kal kaunsa din hai
+say=That is 31 days. :: how many days between 1 January and 1 February | how many days are there between January 1 and February 1
+say=It is 2026. :: what year is it | which year is it | which year is this
+say=It is December 2026. :: what month is it | which month is it
+say=2028 is a leap year. :: is 2028 a leap year
+say=2027 is not a leap year. :: is 2027 a leap year
+say=February 2027 has 28 days. :: how many days are in February | how many days does February have
+say=N, E, C, E, S, S, A, R, Y. :: how do you spell necessary | spell necessary | what is the spelling of necessary | how is necessary spelled | necessary ki spelling batao | spell the word necessary
+watch start :: start the stopwatch | start a stopwatch | stopwatch start karo | stopwatch chalu karo | begin the stopwatch
+watch stop :: stop the stopwatch | stopwatch band karo | stopwatch stop karo | pause the stopwatch
+watch left :: how long has it been | how much time has passed | what does the stopwatch say | check the stopwatch | show the stopwatch | stopwatch mein kitna time hua
+watch reset :: reset the stopwatch | clear the stopwatch
+again :: say that again | repeat that | what did you say | can you repeat that | phir se bolo | come again | repeat what you said | kya bola
+put back :: put it back to what it was | put it back how it was | undo the volume | undo the brightness | change it back to what it was | set it back to how it was before
+brief :: good morning | give me my briefing | daily briefing | brief me | what does my day look like | how does my day look | morning briefing | subah ki briefing do
+set name Rahul :: my name is Rahul | call me Rahul | mera naam Rahul hai | you can call me Rahul
+ask name :: what is my name | what's my name | mera naam kya hai | do you know my name | who am I
+coin :: flip a coin | toss a coin | heads or tails | coin uchhalo | flip a coin for me
+dice 1 :: roll a dice | roll the dice | roll a die | throw a dice | dice roll karo
+dice 2 :: roll two dice | roll 2 dice
+number 1 10 :: pick a number between 1 and 10 | choose a number from 1 to 10 | give me a random number between one and ten | think of a number between 1 and 10
+choose tea;coffee :: choose between tea and coffee | tea or coffee | pick one, tea or coffee | should I have tea or coffee
+who :: who are you | what is your name | what's your name | tum kaun ho | introduce yourself
+help :: what can you do | help | help me | what all can you do | what can I say | tum kya kya kar sakte ho
+# None of these is answered here
+nothing :: how many days until Diwali | what day is Holi | how many calories in an egg | how many people live in India | how many rupees in a dollar | how many episodes are in Friends | what is the height of Mount Everest in feet | call me back later | call me a cab | my name is on the list | good morning Vietnam full movie | spell it out for me why he left | what is the spelling mistake here in this essay | repeat after me | how many days did the war last | help me with my homework essay | who are you talking to | flip the phone | what month has the best weather | how long has it been raining in Delhi | roll the window down
+search:youtube=good morning songs :: search good morning songs on YouTube
+search:youtube=5 feet apart :: search 5 feet apart on YouTube
+undo* :: undo | undo that
+timer 180 :: set a timer for 3 minutes
+date* :: what's the date | what day is it | what day is it today | what is today's date

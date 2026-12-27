@@ -19,7 +19,9 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | What was meant, when the fixed rules are not sure | `brain.ps1` |
 | Apps, windows and players | `apps.json`, `apps.ps1`, `media.ps1` |
 | Pages, windows, the laptop and the camera, without the AI | `quick.ps1` |
-| Timers, notes, files, weather, routines, settings, speaking | `helpers.py`, `helper.ps1`, `speak.ps1` |
+| Timers, notes, files, weather, routines, what it was taught, settings | `helpers.py`, `helper.ps1` |
+| Small answers: units, dates, spelling | `answers.py` |
+| Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
 | The part that joins them | `assistant.ps1` |
 | Tests | `test_*`, `people_*.txt`; `test-all.ps1` runs them all |
@@ -46,6 +48,8 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | `file` | `do`: latest, find (`name`, `open`); `kind`: "", pdf, document, presentation, sheet, picture, video, song, screenshot, photo, folder | "find the file resume" |
 | `weather` | `do`: show, rain, city; `city`; `day`: "", tomorrow or a weekday | "will it rain today" |
 | `routine` | `do`: run (`name`, `steps`: a list of commands), show (`names`, `wrong`) | "study mode" |
+| `own` | `do`: again, undo level, ask name, brief | "good morning" |
+| `learn` | `do`: add, alias, taken, step (`name`, `text`), forget (`name`), show, clear, restore, how, unclear, secret | "when I say movie time, open Hotstar" |
 | `setting` | `what`: speak, follow, autostart, dot; `value` | "be quiet", "always need your name" |
 | `camera` | `do`: photo, record, stop | "take a picture" |
 | `pick` | `n`: 1 to 5; `file`: true when a file was named ("the third file"). Within 90 seconds of a list of files it means that list; `task`: the words, for the AI when it does not work | "play the second video" |
@@ -114,7 +118,11 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `quick_command` in grammar.py is tried before every other rule except "stop" and "close it", and only fits whole sentences.
 
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
-`helpers.private` names what never goes to Gemini: timers, reminders, notes, files, routines and the person's city.
+`helpers.private` names what never goes to Gemini: timers, reminders, notes, files, routines, what it was taught and the person's city.
+`human_voice.py` (Kokoro-82M) is a program of its own that `speak.ps1` keeps open; its model is in `%LOCALAPPDATA%\VoiceAssistant\human-voice`, not in OneDrive. Without it, or when it fails, the voice of Windows speaks. Every voice in it must be clearly different from the person's (`speaker.py`), or Jupiter could obey itself.
+`answers.py` answers small things on this laptop (units, dates, spelling, chance) with a `show` command; `answers.now` is the clock, so tests can set it. `own`: again, undo level, ask name, brief.
+Teaching ("when I say X, do Y") is `helpers.learn`. What is taught must fit the normal rules (`steps_of`), so questions, blocked apps and the yes stay the same; a name that
+does something already is refused (`taken`). `Invoke-Learn` writes it into `my-routines.txt`: "X: Y", or "X = Y" for another word (`helpers.meant` puts Y in its place, but never in words to write, to note or to send).
 
 Going on without the name: for 8 seconds after a command `Listener` also takes `helpers.follow_up`, only in a voice that is surely the person's, and only
 for what does no harm (player, volume, page, window, open, time, battery, brightness). All other words are dropped: not shown, not logged, not sent.

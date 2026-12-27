@@ -2,7 +2,8 @@
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 #   -NoGpu   leave out the large speech model (2.2 GB, needs an NVIDIA card); the smaller one is used
 #   -NoAI    leave out the engine: everything works except the bigger tasks for the AI
-param([switch]$NoGpu, [switch]$NoAI)
+#   -NoVoice leave out the human voices (350 MB); Jupiter then speaks with a voice of Windows
+param([switch]$NoGpu, [switch]$NoAI, [switch]$NoVoice)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # a progress bar makes downloads very slow in PowerShell 5.1
 Set-Location -LiteralPath $PSScriptRoot
@@ -11,6 +12,7 @@ Set-Location -LiteralPath $PSScriptRoot
 $engine = 'a85dec96ac00fbbd59b36a1f308a3b57c9a1c16a'
 $voiceModel = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx'
 $voiceModelSum = '53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b'
+$humanVoice = @{ 'kokoro-v1.0.onnx' = 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a'; 'voices-v1.0.bin' = 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d' }
 $speechModel = @('mobiuslabsgmbh/faster-whisper-large-v3-turbo', '0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf')
 
 function Say([string]$text) { Write-Host "`n$text" -ForegroundColor Cyan }
@@ -62,6 +64,20 @@ if ($NoAI) { Say '4. The engine for bigger tasks is left out.' } else {
             Copy-Item 'engine\download\clients\target\release\freefall-windows.exe' $program
         }
         Write-Host 'The folder engine\download is not needed any more. You can delete it.'
+    }
+}
+
+if ($NoVoice) { Say '5. The human voices are left out.' } else {
+    Say '5. The human voices (350 MB), in your own app data folder'
+    $folder = Join-Path $env:LOCALAPPDATA 'VoiceAssistant\human-voice'
+    [void](New-Item -ItemType Directory -Force $folder)
+    [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+    foreach ($name in $humanVoice.Keys) {
+        $file = Join-Path $folder $name
+        if (Test-Path -LiteralPath $file) { continue }
+        Invoke-WebRequest "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$name" -OutFile "$file.new" -UseBasicParsing
+        if ((Get-FileHash -LiteralPath "$file.new" -Algorithm SHA256).Hash -ne $humanVoice[$name]) { Remove-Item -LiteralPath "$file.new"; throw "The downloaded $name is not the expected file. It was deleted." }
+        Move-Item -LiteralPath "$file.new" $file
     }
 }
 
