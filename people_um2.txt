@@ -1,0 +1,98 @@
+# How people really talk, second set. Written before looking at the rules again.
+open:youtube :: uh, open YouTube please
+open:spotify :: okay so open Spotify
+open:brave :: yeah open Brave
+open:youtube :: alright open YouTube
+open:youtube :: hey can you um open YouTube for me
+open:spotify :: could you maybe open Spotify
+open:netflix :: open up Netflix, will you
+open:youtube :: open YouTube, thanks
+open:spotify :: do me a favor and open Spotify
+open:youtube :: quickly open YouTube
+open:calculator :: I need the calculator
+open:youtube :: open Spotify, no no, YouTube
+open:spotify :: open YouTube, oh wait, Spotify
+open:netflix :: open YouTube, actually Netflix
+open:brave :: open Spotify, I meant Brave
+close:spotify :: close YouTube, sorry, Spotify
+close:youtube :: uh close YouTube
+close:spotify :: okay you can close Spotify now
+close:youtube :: I'm done with YouTube, close it
+close:spotify :: go ahead and close Spotify
+close:tab :: um close this tab
+close:spotify :: would you mind closing Spotify
+pause :: um can you pause it
+pause :: okay pause
+pause :: wait pause the video
+pause :: pause it for a second
+pause :: pause for a minute
+pause :: hey hey pause
+play :: okay play
+play :: you can play it now
+play :: okay continue playing
+next :: ugh next song
+next :: skip this song I hate it
+next :: not this one, next song
+next :: uh next one please
+prev :: um go back to the previous song
+prev :: play that last song again, the previous one
+mute :: okay mute it
+mute :: mute it real quick
+unmute :: okay unmute now
+vol+ :: it's too quiet, turn it up
+vol+ :: a bit louder please
+vol+ :: um make it louder
+vol+ :: I can't hear it, volume up
+vol- :: it's too loud, turn it down
+vol- :: uh lower the volume a bit
+vol- :: please make it a little quieter
+vol=30 :: volume to like 30
+vol=40 :: set the volume to, um, 40
+vol=60 :: volume 40, no, 60
+vol=70 :: make the volume about 70
+vol=20 :: volume 50, wait, 20
+vol=25 :: put the volume around 25 percent
+full :: okay full screen
+full :: um make it full screen please
+full :: can you just make the video full screen
+nofull :: okay exit full screen now
+nofull :: um get out of full screen
+lyrics :: um show me the lyrics
+lyrics :: can I see the lyrics please
+lyrics :: okay open the lyrics
+ai:spotify=Believer :: um play Believer please
+ai:spotify=Kesariya :: can you uh play Kesariya
+ai:spotify=Perfect :: okay now play Perfect on Spotify
+ai:youtube=Believer :: hey play Believer on YouTube please
+ai:youtube=lofi music :: um play lofi music on YouTube
+ai:spotify=Tum Hi Ho :: yaar Tum Hi Ho chala do
+ai:youtube=Believer :: bhai YouTube pe Believer chala do
+search:youtube=cooking videos :: um search cooking videos on YouTube
+search:brave=weather in Delhi :: uh google weather in Delhi
+search:youtube=guitar lessons :: can you search for guitar lessons on YouTube please
+pick:2 :: um play the second video
+pick:3 :: okay play the third one
+pick:1 :: just play the first video
+no :: no wait
+no :: um never mind
+no :: actually never mind
+no :: uh cancel that
+no :: okay stop it
+pause :: arre pause kar do
+vol+ :: yaar awaaz badhao
+vol- :: bhai awaaz kam karo
+close:youtube :: accha YouTube band kar do
+open:spotify :: arre Spotify kholo na
+next :: yaar agla gaana lagao
+full :: bhai full screen kar do
+nofull :: yaar full screen hatao
+mute :: arre mute karo
+open:youtube :: haan YouTube kholo
+none :: um
+none :: uh hmm
+# As they were heard, and what looks like a correction but is none.
+vol=20 :: volume 50, weight, 20
+vol=30 :: volume 50 number 30
+search:brave=weather in Delhi :: a Google weather in Delhi
+pick:2 :: play video no 2
+pick:3 :: play the video no. 3

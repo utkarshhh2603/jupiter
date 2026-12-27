@@ -1,0 +1,56 @@
+# Jupiter
+
+A voice assistant for Windows 11 that understands English, Hindi and a mix of both. It answers only to its name and to your voice.
+
+> "Jupiter, YouTube pe Believer chalao" · "Jupiter, close Spotify and open YouTube" · "Jupiter, awaaz badhao"
+
+- **Speech stays on your laptop.** Whisper turns your voice into words there. The sound is never saved or sent.
+- **Quick things work without an AI service:** open and close apps, play and search on YouTube and Spotify, volume, full screen, lyrics, dictation.
+- **Bigger tasks** ("work out 12 times 7 in calculator") are done by the open-source program
+  [Freefall](https://github.com/walidboulanouar/freefall) with Google Gemini. It sees the window and does the clicking.
+- **It can learn your names:** songs, singers and channels from your own last month of YouTube (in Brave) and Spotify. Only when you
+  start that yourself, and the list stays on your laptop.
+
+Everything you can say is in [HOW TO USE.txt](HOW%20TO%20USE.txt). How it works inside is in [CONTRACT.md](CONTRACT.md).
+
+## Before you use it
+
+This is a personal project, made for one laptop. Read this first:
+
+- For bigger tasks, **pictures and text of the window it works in go to Google Gemini**. For Brave, YouTube and WhatsApp Web that is
+  every Brave window you can see, signed in as you. With a free Gemini key, Google says people may read what is sent.
+- The AI can make mistakes, and a web page can try to mislead it. It asks before it sends, deletes or pays. Read that question.
+- Pages of banks, payment services and password managers stop it, but a list like that is never complete.
+- The voice check is not a lock. A recording of you, or somebody who sounds like you, can get through.
+
+## Install
+
+You need Windows 11, [Python 3.12](https://www.python.org/downloads/release/python-31210/), Brave, and for the bigger tasks also
+[Git](https://git-scm.com/download/win) and [Rust](https://rustup.rs). An NVIDIA graphics card is not required, but it understands
+Hindi and names much better with one, and learning your names needs it.
+
+```powershell
+git clone https://github.com/utkarshhh2603/jupiter.git
+cd jupiter
+powershell -ExecutionPolicy Bypass -File setup.ps1
+powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1
+```
+
+`setup.ps1` puts everything into this folder (about 3 GB with the large speech model). Add `-NoGpu` to leave out the large model, or
+`-NoAI` to leave out Freefall; then you need no Gemini key either.
+
+Then double-click `Start voice assistant.cmd`. The first time you read six short lines aloud, so that it knows your voice. At the first
+bigger task, Freefall asks once whether pictures may go to Google.
+
+To try it without anything being done: `powershell -ExecutionPolicy Bypass -File assistant.ps1 -DryRun`
+
+## Tests
+
+`powershell -ExecutionPolicy Bypass -File test-all.ps1`
+
+The tests use typed sentences and computer voices. Real voices and rooms are harder.
+
+## Made with
+
+Jupiter uses other people's work, and setup.ps1 downloads it from its makers. See [THIRD-PARTY.md](THIRD-PARTY.md).
+Jupiter is not an official part of Freefall.

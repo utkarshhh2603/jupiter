@@ -1,0 +1,39 @@
+# Two or three requests in one sentence: done one after the other, without the AI where that is possible.
+close:spotify + open:youtube :: close Spotify and open YouTube | Spotify band karo aur YouTube kholo | please close Spotify and then open YouTube | close Spotify then open YouTube
+open:youtube + close:spotify :: open YouTube and close Spotify
+pause + open:spotify :: pause the video and open Spotify | pause and open Spotify
+pause + full :: pause and go full screen
+mute,pause :: mute it and pause
+open:brave + open:youtube :: open Brave and YouTube
+close:youtube + close:spotify :: close YouTube and Spotify
+close:tab + open:spotify :: close this tab and open Spotify
+full + vol=50 :: full screen and volume 50 | go full screen and set the volume to 50
+vol=50 + full :: volume 50 and full screen
+pause + close:spotify :: pause the song and close Spotify
+pause + open:youtube :: gaana roko aur YouTube kholo
+pause + open:netflix :: stop the music and open Netflix
+nofull + pause :: exit full screen and pause
+nofull + close:youtube :: exit full screen and close YouTube
+pick:2 + full :: play the second video and go full screen
+pick:2 + full + vol=80 :: play the second video and go full screen and set the volume to 80
+open:notepad + open:calculator :: open Notepad and Calculator
+open:netflix + close:youtube :: open Netflix and close YouTube
+vol+ + full :: turn it up and go full screen
+ai:spotify=Believer + vol+ :: play Believer and turn up the volume
+ai:youtube=Believer + full :: play Believer on YouTube and make it full screen | play Believer on YouTube and go full screen
+ai:spotify=Tum Hi Ho + lyrics :: play Tum Hi Ho and then open the lyrics
+pause + ai:youtube=Believer :: pause the song and play Believer on YouTube
+close:youtube + ai:spotify=Kesariya :: close YouTube and play Kesariya on Spotify
+next,vol+ :: next song and volume up
+ai:spotify=Rock and Roll :: play Rock and Roll
+ai:spotify=Romeo and Juliet :: play Romeo and Juliet
+ai:spotify=Stop and Stare :: play Stop and Stare
+ai:spotify=Stop and Stare :: play the song Stop and Stare
+ai:youtube=Believer :: open YouTube and play Believer | YouTube kholo aur Believer chalao
+ai:spotify=Believer :: open Spotify and play Believer | open Spotify then play Believer
+search:youtube=lofi beats :: open YouTube and search for lofi beats
+search:brave=salt and pepper :: search salt and pepper
+write:open YouTube and close Spotify :: write open YouTube and close Spotify
+ai:whatsapp :: tell Rahul to close the door and open the window | send hi to Rahul and close WhatsApp
+no :: don't close Spotify and YouTube
+vol- :: volume thoda aur kam karo

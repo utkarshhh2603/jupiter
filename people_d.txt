@@ -1,0 +1,41 @@
+# The fourth set, written after everything above was fixed, again to see how it does on new sentences.
+vol+ :: volume plz up karo | could you raise the volume a little | make it more loud | I need more volume | the audio is too low | sound kam aa raha hai | push the volume up | volume up karo | increase it | go louder | turn that up | the movie is too quiet
+vol- :: volume down karo | make it less loud | can you make the video quieter | lower that | thoda dheere | I need it quieter | sound zyada hai kam karo | get the volume down | go quieter | turn that down | it's really loud
+vol=60 :: volume 60 please | volume sixty percent | make volume sixty | turn it down to 60 | I want volume 60 | set my laptop volume at 60 | volume 60 par rakho | 60 volume karo | let's set the volume to 60
+mute :: mute it now | can you mute the laptop | no audio | sound mute karo | just mute
+unmute :: turn the volume back on | sound chalu karo | can you turn the sound on again | let me hear the sound again
+pause :: can you pause this | pause it for a bit | pause the song please | ek minute pause karo | stop this music | video stop karo | gaana pause karo | please pause | I want to pause it | stop the current video | hold this
+play :: play it now | please continue | continue this | can you resume it | let's continue | gaana phir se chalu karo | start playing | continue from where it stopped | video resume kar do | play it back
+next :: next video chalao | I want the next song | please play the next one | can you skip this | change this song | go forward to the next video | skip kar do | next gaana please | show the next video | agle gaane pe jao
+prev :: play previous | I want the previous song | go to the last video | wapas pichla gaana | can you go back to the previous song | the previous one again
+full :: make the screen full | I want it in full screen | put it full screen | can you put the video in full screen | full screen it | video bada karo | big screen | turn the video full screen | show full screen
+nofull :: close the full screen mode | can you get out of full screen | I want normal screen | make it normal | remove the full screen please | video ko chota karo | stop the full screen | go back from full screen | make the screen small again
+lyrics :: can you show the lyrics | lyrics chahiye | open lyrics please | show me lyrics of the current song | bring the lyrics up | let me see the lyrics
+lyrics=Kho Gaye Hum Kahan :: open lyrics of Kho Gaye Hum Kahan | Kho Gaye Hum Kahan lyrics | Kho Gaye Hum Kahan ke lyrics dikhao | show me Kho Gaye Hum Kahan lyrics
+pick:1 :: play the first one please | go for the first video | can you open the first one | pehla wala lagao | video number one
+pick:2 :: play the second one on the page | I said the second one | can you click on the second video | dusri wali video chalao | second one please | number two please | not the first one the second one
+pick:3 :: can you play the third video | the third one please | teesra wala chalao | go to the third video
+close:tab :: tab close kar do | can you shut this tab | I want to close this tab | close the tab I am on | close this tab now
+close:whatsappweb :: can you please close WhatsApp on Brave | WhatsApp ka tab band karo | close WhatsApp on my browser | remove the WhatsApp tab
+close:youtube :: I want to close YouTube | YouTube band kar do yaar | YouTube close kar do | please quit YouTube | done with YouTube
+close:spotify :: Spotify ko close karo | close my Spotify | close down Spotify | can you quit Spotify for me
+close:front :: close this window | close it please | ise close karo
+close:calculator :: calculator hatao | shut the calculator | done with the calculator
+open:youtube :: just open YouTube | YouTube open kar do please | open YouTube now | take me back to YouTube | I need YouTube | bring YouTube back | ok open YouTube
+open:brave :: Brave open karo | open the Brave browser please | I need the browser | take me to Brave
+open:spotify :: I need Spotify | take me to Spotify | Spotify nikalo | open Spotify now please
+open:whatsapp :: take me to WhatsApp | I need WhatsApp | can you open WhatsApp for me
+open:settings :: open the settings | settings kholo | go to settings | take me to settings
+open:camera :: open the camera please | camera chalu karo | turn on the camera
+ai:youtube=Mere Saamne Wali Khidki :: play Mere Saamne Wali Khidki on YouTube | YouTube pe Mere Saamne Wali Khidki lagao | Mere Saamne Wali Khidki YouTube pe chalao
+ai:youtube=MrBeast's latest video :: play MrBeast's latest video | can you play MrBeast's latest video on YouTube | MrBeast ka naya video chalao | open the latest video of MrBeast
+ai:spotify=Tum Se Hi :: play Tum Se Hi | Tum Se Hi chalao | play Tum Se Hi on Spotify | I want to hear Tum Se Hi | Tum Se Hi gaana lagao | can you please play Tum Se Hi | start playing Tum Se Hi on Spotify
+ai:spotify=Next To Me :: play Next To Me | play Next To Me on Spotify
+ai:spotify=Back In Black :: play Back In Black | play the song Back In Black
+ai:youtube=Stop The Beat :: play Stop The Beat on YouTube
+search:youtube=how to make tea :: search how to make tea on YouTube | how to make tea search karo YouTube pe | YouTube pe how to make tea search karo | search YouTube for how to make tea | find how to make tea on YouTube
+search:brave=train to Mumbai :: google train to Mumbai | search train to Mumbai | please google train to Mumbai | search for train to Mumbai on the web | can you google train to Mumbai for me | train to Mumbai search karo
+ai:whatsapp :: send a message to Neha on WhatsApp | tell Neha that I will call her | Neha ko bolo main busy hoon | message Neha that the meeting is at five | text Neha good morning
+unknown:Telegram :: go to Telegram | show me Telegram | please open Telegram
+no :: stop now | please cancel | cancel this please | stop that now | bas bas | wait | hold on | no no stop
+none :: is this good | is Mars bigger than Earth | has a big red spot

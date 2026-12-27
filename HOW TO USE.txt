@@ -1,0 +1,132 @@
+JUPITER - WHAT TO SAY
+
+START     Double-click "Start voice assistant.cmd". Wait for READY, then speak normally.
+          It finds the laptop's own microphone. For another one, see the note inside the .cmd file.
+ITS NAME  It is called "Jupiter". Say the name first, every time:  "Jupiter, open Brave"
+          Or say only "Jupiter", wait for the sound, and then say what you want.
+          Without the name it does nothing. Only your "yes do it" or "no" after its own question needs no name.
+VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
+          Other people, and sound that is clearly quieter than you, are ignored.
+          To do this again (it often misses you, you have a cold, a new seat): double-click "Teach it my voice.cmd".
+          It is not a lock: a recording of you, or somebody who sounds a lot like you, can get through.
+          Very short words, and people talking at the same time as you, are harder. Then say it again, a bit louder.
+END       Say "Jupiter, stop listening" (or "Jupiter, band karo sunna"), or close the window.
+TRY FIRST To see what it would do without doing it, run this in PowerShell, in this folder:
+          powershell -ExecutionPolicy Bypass -File assistant.ps1 -DryRun
+
+HOW TO TALK  Use your own words, in English, Hindi or both: "can you please turn it up a bit", "yaar awaaz badhao".
+          "Um" and "uh" do not matter. You can correct yourself: "open YouTube, no, Spotify" opens only Spotify.
+          Two or three things at once are fine: "close Spotify and open YouTube", "play the second video and go full screen".
+          "Don't close Spotify" does nothing.
+
+Say "Jupiter" before each of these:
+
+OPEN      "open Chrome"                          "Chrome kholo"
+          "open my downloads folder"             "downloads folder kholo"
+CLOSE     "close calculator"                     "calculator band karo"
+          Only windows the assistant opened. Exceptions: every window of Calculator, Spotify and WhatsApp is
+          closed, and "close Brave" closes the Brave window on top, with all its tabs. "Close YouTube" and
+          "close WhatsApp on Brave" close only that tab, also when it is behind another one. "Close this tab" closes the one in front.
+          "Close it" or "close this window" closes the app in front. In Brave that is only the tab.
+WRITE     "open notepad and write hello world"   "notepad kholo aur hello world likho"
+          "write good morning"                   "good morning likho"
+          If "write" is misheard, say "type".
+          In WhatsApp: click the chat yourself, then say "write I am on my way", then "send it".
+EDIT      "new line"                             "nayi line"
+          "delete that"                          "wo hata do"
+          "delete the last word"                 "aakhri shabd hatao"
+          "select all"                           "sab select karo"
+          "copy" / "cut that" / "paste"          "copy karo" / "cut karo" / "paste karo"
+          "undo" / "redo"                        "undo karo" / "redo karo"
+          "save the file"                        "save kar do"
+
+SEARCH    "search for lofi beats on YouTube"     "YouTube pe lofi beats search karo"
+          "show me videos of cats"                "Akon ke gaane dikhao"         (opens the results on YouTube or Spotify)
+          "search Arijit Singh on Spotify"       "Spotify pe Arijit Singh search karo"
+          "search for cheap phones"              "cheap phones search karo"      (opens the results in Brave)
+          This only opens the results. It is quick, needs no yes, and nothing goes to the AI.
+
+YOUTUBE   "play Believer on YouTube"             "YouTube pe Believer chalao"   (plays the first result, without the AI)
+          "play Tanmay Bhatt's recent video on YouTube"                          (the newest one of the channel)
+          "play the second video"                "dusra video chalao"            (of the page you see)
+                         On a video's own page this can fail. Then the AI tries it, which is slower.
+          On a YouTube page, "play Believer" means YouTube. For a song say "play Believer on Spotify".
+
+LYRICS    "open lyrics"                          "lyrics dikhao"                 (of the song in Spotify, in Spotify)
+          "open lyrics of Believer"              "Kesariya ke lyrics dikhao"     (another song than the one in Spotify: Brave)
+          "open lyrics in Brave"
+FULLSCREEN  "full screen"                        "full screen karo"
+          "remove full screen"                   "full screen hatao"
+          For the video or Spotify in front. Said while the AI works, it comes right after.
+
+PLAYER    "pause", "resume", "next song"         "gaana band karo", "agla gaana"
+          "pause Spotify", "continue the match"
+VOLUME    "volume up", "volume 50", "mute"       "volume kam karo", "awaaz badhao"
+          These work at once, without the AI, also while the AI works. Mute and volume are for the whole laptop.
+          If no player answers to "pause" or "next", the AI looks for the button.
+          Some songs have a name that is also a command, such as "Fullscreen" or "Next Episode". Search for those: "search
+          Next Episode on Spotify".
+
+MICROPHONE  If the headset is pulled out or the laptop sleeps, it says so and opens the microphone again by itself.
+
+SITES     "open Hotstar"                         "Hotstar kholo"
+          "play the match on Hotstar"            "play Dark on Netflix"          (also Prime Video; all in your own Brave)
+
+NAMES     If it often mishears a name (a singer, a channel), double-click "My names.cmd", write the name on a line of its
+          own, save, and start the assistant again.
+          It can also learn the songs, singers, channels and names from your last month of YouTube (in Brave) and Spotify. To do
+          that again, for example once a month, double-click "Learn my music and videos.cmd" and start the assistant again.
+          "Play Time" then plays the "Time" of the singer you listened to. Say the singer's name to get another one.
+
+AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and WhatsApp:
+          "play Believer"                        "Believer chalao"               (without an app: Spotify)
+          "open Brave and find out how tall the Taj Mahal is"
+          "tell Neha on WhatsApp that I will be late"                            "Neha ko WhatsApp pe hi bhejo"
+          Also in Calculator and other apps:     "work out 12 times 7 in calculator"
+
+          1. Ordinary tasks (play, search, find out, calculate) start at once. Tasks about sending, deleting or buying ask
+             first. Say "yes do it" or "haan karo", or click "Yes, do it" in the small window at the bottom right. "No" refuses.
+             To be asked before every task: add  -AskFirst  at the end of the powershell line in the .cmd file.
+          2. Then leave that app in front and do not click. It mostly takes 10 to 30 seconds. After about 5 minutes it gives up.
+          3. Before it sends, deletes or pays, it asks again and shows what it wants to send, and to whom. Read it, then
+             say "yes do it" or "no". No answer in about a minute means no.
+          4. At the end you hear a sound and see the result.
+          A new request, or "close Brave", stops the old task and takes its place. The same request again changes nothing.
+          To stop it: say "stop", or press Esc twice. For safety, anybody near you can say "stop".
+          If it asks YOU something ("which Rahul?"), say the whole request again with the answer in it.
+
+          WHATSAPP, once: say "Jupiter, open WhatsApp Web" and scan the code with your phone (WhatsApp, Settings,
+          Linked devices, Link a device). The AI cannot see inside the WhatsApp app, so it uses WhatsApp Web in Brave.
+          Opening a chat marks its messages as read. The AI can pick a wrong chat, so read the name in the last question.
+
+          In other apps (Word, Chrome ...) close your own windows of that app first.
+          It needs your Gemini key once. Run this in this folder and paste the key when asked (it stays hidden):
+          powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1
+
+WHAT IT CAN USE
+  The AI may use, with your own account:   Brave, YouTube, Spotify, WhatsApp
+  The AI may use, only new empty windows:  Calculator, Paint, Google Chrome, Microsoft Edge, Word, Excel, PowerPoint
+                         It cannot draw in Paint: it can click and type, but not hold the mouse button and move it.
+  You can dictate into:  all of these, and Notepad
+  Opens only:            Visual Studio Code, File Explorer, Settings, Snipping Tool, Clock, Weather, Maps, Media Player, Camera, Sound Recorder, Foxit PDF Reader, GitHub Desktop, Microsoft Store, Steam, Xbox, Solitaire
+  Never opened:          mail apps, photos, banking, password managers, other messengers and more private apps
+                         (47 entries, listed in apps.json under "blocked")
+  Never, also in Brave:  the AI stops when a page of a bank, a payment service or a password manager is open, and it never
+                         types into a password box. Do these yourself.
+
+YOUR PRIVACY
+  Your voice is turned into words on this laptop. The sound is not saved or sent.
+  A log of your commands and their results is kept only on this laptop:
+      %LOCALAPPDATA%\VoiceAssistant\log.txt      You can delete it at any time.
+  It has the text of Jupiter tasks. It never has the words you dictate, search for or send, what the AI read in Brave,
+  Spotify or WhatsApp, or talk that was not a command.
+  my-names.txt in the same folder has the names you wrote down.
+  learned.json in the same folder has the names and titles from your YouTube and Spotify, but not when or how often you played
+  them. Delete it to make it forget them.
+  my-voice.json in the same folder has numbers that describe your voice, and the microphone's name. No sound.
+  They never leave this laptop. Delete the file to make it forget your voice. Other people's voices are never saved.
+  AI tasks send pictures and the text of ONE program to Google Gemini, only when you ask for one, and only while it works.
+  For Brave, YouTube and WhatsApp Web that is every Brave window you can see, also your chats and mails in it.
+  Close or minimize what it should not see. With a free Gemini key, Google says people may read what is sent:
+  https://aistudio.google.com/docs/terms
+  Google Chrome and Microsoft Edge open as a guest: not signed in, without your history or passwords.

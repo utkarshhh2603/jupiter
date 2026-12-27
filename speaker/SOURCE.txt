@@ -1,0 +1,5 @@
+campplus.onnx tells voices apart. It is the model "CAM++ zh_en 16k-common advanced" of the 3D-Speaker project
+(https://github.com/modelscope/3D-Speaker, Apache License 2.0), in the form published by sherpa-onnx:
+https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+It runs on this laptop. Nothing is sent anywhere.
+SHA-256: 53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b

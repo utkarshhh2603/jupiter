@@ -1,0 +1,46 @@
+# The third set, written after the first two were used for fixes, to see how it does on sentences it was not made for.
+vol+ :: I want it louder | increase the volume of YouTube | raise the sound of the video | volume ko badhao | sound thoda badha do | please make it louder | turn the sound up a little | the song is too quiet | up the volume | louder karo | can you increase the volume of the song | volume ko thoda zyada karo | let's turn it up | awaaz aur badhao | make this louder | could you turn it up a little bit
+vol- :: I want it quieter | sound ko kam karo | please make it quieter | the music is too loud | the video is very loud | volume ghatao | turn it down a little | can you lower the volume a bit | lower it | thoda kam karo awaaz | awaaz ko dheere karo | tone it down | reduce the volume a little bit | sound bahut zyada hai | lower the sound of the laptop | make this quieter
+vol=40 :: set volume at 40 | volume level 40 | volume chalis karo | change volume to forty percent | bring it down to 40 | I want the volume at 40 | laptop ka volume 40 karo | awaaz 40 pe karo | make the sound 40 | volume should be 40
+vol=70 :: raise it to 70 | volume seventy | increase the sound to 70 percent | take it up to 70 | 70 percent volume please | volume ko 70 pe set karo
+mute :: can you mute it | please mute the video | mute everything | put it on mute | no sound please | video mute karo | make it silent | cut the sound
+unmute :: can you unmute it | bring the sound back | please turn the sound on | unmute everything | video unmute karo
+pause :: just pause it | video pause kar do | can you stop the song | stop playing the video | pause my music | song ko pause kar do | pause for a second | halt the video | ye video roko | please hold it | gaana rok | stop the audio
+play :: go ahead and play it | play it please | continue the song please | continue where I left off | please play the video | video ko chalao | un-pause it | let it play | resume kar do | chalu karo video | start it again | play again
+next :: next one please | go next | please go to the next video | next video lagao | skip this video please | I don't like this song | not this one next | play something else | gaana skip karo | switch to the next song | move on to the next one
+prev :: go back to the last song | previous one please | take me back to the previous video | pichla song lagao | play that last song again | one song back
+full :: could you go full screen | full screen please on this video | put this on full screen | I want full screen | fullscreen kar do video | let's go full screen | set it to full screen | show the video in full screen | screen badi karo | make the video fill the screen | full screen view
+nofull :: go out of full screen | remove full screen please | full screen mat karo | I don't want full screen | full screen nahi chahiye | make it normal size | exit full screen mode please | take off full screen | full screen hatao please | reduce the screen | come back from full screen
+lyrics :: can I see the lyrics | please show the lyrics | lyrics khol do | song ke lyrics dikhao | lyrics on screen | give me the lyrics | put the lyrics on | show me this song's lyrics | open up the lyrics
+lyrics=Namastute :: Namastute lyrics please | give me the lyrics of Namastute | lyrics of Namastute please | I want the lyrics of Namastute | search for Namastute lyrics | Namastute gaane ke lyrics dikhao
+pick:1 :: can you play the first video | the first video please | open the very first one | pehle wala video chalao | I want the first one | click the top one | play the first one on the list
+pick:2 :: can you open the second video | not that one the second one | second video lagao | play the second one please | go with the second one | the 2nd one | dusre wala chalao | tap on the second video | try the second video
+pick:4 :: open the 4th video | number four please | play the fourth one
+close:tab :: can you close this tab | close the tab please | tab close karo | get rid of this tab | close this one tab | close this window tab | ye wala tab band kar do | close the page
+close:whatsappweb :: can you close the WhatsApp tab | WhatsApp in Brave band karo | close that WhatsApp tab | close the WhatsApp in the browser | Brave pe jo WhatsApp hai wo band karo | exit WhatsApp on Brave
+close:youtube :: please shut YouTube | I am done with YouTube close it | YouTube ko band kar do please | close that YouTube tab | kill YouTube | you can close YouTube now | close the YouTube video
+close:spotify :: I want to close Spotify | you can close Spotify now | Spotify hata do | please turn off Spotify | end Spotify | close Spotify for me | close the Spotify window | Spotify band kar de
+close:brave :: can you close the browser | shut the browser | close Brave completely | Brave ko band karo | please close Brave
+open:youtube :: YouTube chalu karo | let's go to YouTube | YouTube please | open YouTube website | open YouTube in the browser | go back to YouTube | get YouTube up | can we open YouTube
+open:brave :: let's open Brave | open up the browser | get the browser | go back to Brave | browser chalu karo | open a new browser window
+open:spotify :: Spotify chalu karo | let's open Spotify | open my Spotify | go back to Spotify | start up Spotify | Spotify please
+open:calculator :: I need the calculator | bring up the calculator | calculator nikalo | get me the calculator | open up the calculator | can I have the calculator
+open:whatsapp :: open up WhatsApp | let's open WhatsApp | get me WhatsApp | WhatsApp dikhao
+open:netflix :: let's open Netflix | open up Netflix | Netflix pe jao | show me Netflix
+ai:youtube=Thunder :: play Thunder on YouTube please | could you put on Thunder on YouTube | search and play Thunder on YouTube | Thunder ka video chalao | YouTube pe Thunder dekhna hai | let's watch Thunder on YouTube | play the Thunder video | run Thunder on YouTube | Thunder YouTube pe chala do | play the official video of Thunder
+ai:spotify=Thunder :: can you play Thunder | play Thunder now | let's play Thunder | I feel like listening to Thunder | Thunder song chalao | put Thunder on | play the song called Thunder | Thunder laga de | throw on Thunder | play Thunder on my Spotify | Spotify pe Thunder laga do | queue up Thunder
+ai:youtube=Beer Biceps's newest video :: play the newest video from Beer Biceps
+ai:youtube=Beer Biceps's latest video :: play Beer Biceps's latest video | show the latest video of Beer Biceps | Beer Biceps ka latest video chalao | Beer Biceps ka naya video lagao
+search:youtube=coding tutorials :: search coding tutorials on YouTube | search for coding tutorials in YouTube | YouTube pe coding tutorials dikhao | show coding tutorials on YouTube | YouTube search coding tutorials | can you look up coding tutorials on YouTube | open YouTube and look for coding tutorials | coding tutorials YouTube pe search karo
+search:spotify=Prateek Kuhad :: search for Prateek Kuhad on Spotify | Spotify pe Prateek Kuhad dhundo | look for Prateek Kuhad on Spotify | can you search Prateek Kuhad on Spotify
+search:brave=flights to Goa :: google flights to Goa | search for flights to Goa | look for flights to Goa online | please search flights to Goa on Google | find flights to Goa on the internet | flights to Goa google karo | Google flights to Goa for me | do a search for flights to Goa | search Brave for flights to Goa | browser mein flights to Goa search karo
+ai:whatsapp :: tell Aman I will be late | send a WhatsApp to Aman saying hello | Aman ko bata do main nahi aaunga | WhatsApp message to Aman that I am home | Aman ko WhatsApp pe hello bhejo | ask Aman on WhatsApp where he is | send Aman hello on WhatsApp | text Aman hello
+ai:calculator :: what is 12 plus 30 in the calculator | do 9 times 9 on the calculator | calculator mein 45 divided by 5 karo
+unknown:Slack :: open Slack | go to Slack | Slack kholo
+unknown:Outlook :: open Outlook | launch Outlook
+no :: stop please | please stop it | okay stop | stop everything | cancel this | I said stop | ruk ja | bas | don't do anything | never mind leave it | abhi ruko
+edit:select_all :: select everything please | sab kuch select kar do
+edit:newline :: go to next line | please go to a new line
+edit:enter :: hit enter please | press enter now | enter press karo
+folder:downloads :: can you open my downloads | open the downloads | let me see my downloads | take me to my downloads folder
+folder:documents :: can you open documents | go to documents | open the documents folder please

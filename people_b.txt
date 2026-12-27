@@ -1,0 +1,45 @@
+# The blind half: written before the fixes for people_a.txt, and first run after them.
+vol+ :: can you turn the volume up a bit | make it a bit louder please | volume thoda aur badhao | please increase the sound | bump up the volume | the sound is too low | I can barely hear it | thoda tez karo | sound badhao | turn the volume up on YouTube | give me more volume | volume higher | raise it a little | increase the video volume | awaaz thodi badhao | make the video louder
+vol- :: can you turn the volume down a bit | please lower the volume | volume aur kam karo | this is too loud | awaaz thodi kam karo | sound kam karo | drop the volume | volume lower | turn the volume down a little bit | bahut loud hai | make the song quieter | reduce the volume of the laptop | please reduce the sound
+vol=30 :: volume 30 percent | set the volume to thirty | volume tees karo | bring the volume down to 30 | volume 30 pe karo | make it 30 percent volume | put volume on 30 | laptop volume 30
+vol=80 :: turn the volume up to 80 | set the volume to eighty percent | volume 80 kar do | take the volume to 80 | raise the volume to 80
+mute :: please mute | mute this video | turn sound off | laptop mute karo | mute kar do | silence | mute the song | turn off the volume
+unmute :: please unmute | sound wapas chalu karo | turn sound on | unmute kar do | unmute this
+pause :: could you pause it | pause it please | pause that | stop the movie | video ko pause karo | gaane ko roko | ise pause karo | pause everything | please stop the music | hold on pause the video | stop the playback | video ko roko
+play :: please resume | carry on playing | resume this video | start the song again | video phir se chalao | play the song again | continue the song | ise chalao | continue watching | play the movie | resume it | go on playing
+next :: skip to the next one | next song chalao | agla chalao | play another song | give me the next song | skip the video | next video please | go to next video | this song is bad skip it | please skip this song | skip this one
+prev :: go to the previous song | previous song chalao | pichla video | play the song before this | go back a song | pichla wala gaana chalao
+full :: can you make it full screen | full screen this video | video in full screen | please go full screen | fullscreen mode on | poora screen karo | screen full karo | make the video big | put the video on full screen | make YouTube full screen | expand the video | enlarge the video
+nofull :: can you exit full screen | please remove the full screen | full screen se hatao | make the screen normal | video chota karo | get me out of full screen | turn full screen off | disable full screen | back to normal | shrink the video | full screen khatam karo | close the full screen
+lyrics :: show song lyrics | gaane ke lyrics dikhao | can you open the lyrics | display the lyrics | I want to see the lyrics | bring up the lyrics | see lyrics | show the words of this song
+lyrics=Kesariya :: Kesariya lyrics | show lyrics of Kesariya | Kesariya ke lyrics kholo | open Kesariya lyrics | can you find the lyrics of Kesariya
+pick:1 :: click on the first one | open video number one | first video chalao | pehli video chalao | play the very first video | first wala chalao | choose the first one
+pick:2 :: open the second video | play the second result | number two chalao | second wala chalao | click the second one | watch the second video | choose the second video | no the second one | I want the second one
+pick:3 :: open the third one | play the 3rd video | teesri video lagao | watch the third one | click on video number three
+pick:5 :: play the fifth video | open the 5th one | paanchva video chalao
+close:tab :: please close this tab | close the open tab | shut this tab | is page ko band karo | close this tab please | remove this tab | current tab band karo
+close:front :: close it | close this | ise band karo
+close:whatsappweb :: please close WhatsApp on Brave | close the WhatsApp page | shut WhatsApp in Brave | close WhatsApp in my browser | close the WhatsApp that is open in Brave | Brave wala WhatsApp band karo
+close:youtube :: can you close YouTube | YouTube ko band karo | close YouTube please | close the YouTube page | leave YouTube | close my YouTube tab
+close:spotify :: can you close Spotify | Spotify ko band kar do | close the music app | close Spotify app | please quit Spotify | Spotify exit karo | close Spotify completely | close spotifi
+close:whatsapp :: close WhatsApp | WhatsApp band karo | please close WhatsApp | shut down WhatsApp | close my WhatsApp | close whats app
+open:youtube :: please open YouTube | can you open YouTube for me | I want to open YouTube | mujhe YouTube kholna hai | open up YouTube | get me YouTube | show YouTube
+open:brave :: please open Brave | open my Brave | can you open the browser | open Brave for me | show the browser
+open:spotify :: open Spotify for me | can you launch Spotify | open up Spotify | show Spotify | mujhe Spotify kholna hai
+open:hotstar :: open Hotstar please | can you open Hotstar | take me to Hotstar | Hotstar pe jao
+ai:youtube=Shape of You :: play Shape of You on YouTube | YouTube pe Shape of You lagao | I want to see Shape of You on YouTube | please play Shape of You on YouTube | open Shape of You on YouTube | put Shape of You on YouTube | play the video Shape of You on YouTube | YouTube mein Shape of You chala do | play Shape of You music video | play the video of Shape of You
+ai:spotify=Shape of You :: please play Shape of You | play Shape of You on Spotify please | Shape of You gaana chalao | put on the song Shape of You | I want to hear Shape of You | Shape of You bajao na | can you play the song Shape of You | Spotify mein Shape of You bajao | listen to Shape of You on Spotify | play me Shape of You | let's listen to Shape of You | mujhe Shape of You sunao
+ai:youtube=Sidemen's latest video :: play Sidemen's latest video | watch Sidemen's latest video | please play Sidemen's latest video on YouTube | open Sidemen's latest video
+search:youtube=IPL highlights :: search IPL highlights on YouTube | YouTube pe IPL highlights dhundo | can you search for IPL highlights on YouTube | search on YouTube for IPL highlights | search on YouTube IPL highlights | find me IPL highlights on YouTube | YouTube mein IPL highlights search kar do | show me IPL highlights on YouTube | look for IPL highlights on YouTube
+search:brave=best laptops under 50000 :: search best laptops under 50000 | google best laptops under 50000 | can you search for best laptops under 50000 | search on Google for best laptops under 50000 | please look up best laptops under 50000 | find best laptops under 50000 on Google | best laptops under 50000 search karo | search online for best laptops under 50000 | do a Google search for best laptops under 50000
+ai:whatsapp :: please text Priya that I reached | send Priya a WhatsApp message saying happy birthday | Priya ko bolo main aa raha hoon | WhatsApp pe Priya ko happy birthday bhejo | tell Priya I am on my way | message Priya on WhatsApp | drop a message to Priya that I am late | Priya ko message bhejo ki kal milte hain
+ai:calculator :: use the calculator to work out 45 times 3 | what is 25 times 4 in calculator | calculator pe 100 minus 37 karo
+unknown:Discord :: open Discord | please open Discord | Discord kholo
+unknown:Zoom :: open Zoom | Zoom kholo
+unknown:Command Prompt :: open command prompt | open cmd
+no :: please stop | no stop | cancel karo | no don't do that | stop doing that | just stop | nahi rehne do | wait stop | forget about it | leave it please
+edit:newline :: go to a new line | new line please | nayi line pe jao
+edit:enter :: press the enter key | please send it | hit the enter button | ise bhejo
+edit:undo :: undo it | please undo that | undo the last thing
+folder:downloads :: show me my downloads | take me to downloads | downloads dikhao | open the folder downloads
+folder:documents :: show my documents | documents dikhao

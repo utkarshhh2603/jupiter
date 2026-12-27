@@ -1,0 +1,12 @@
+# Hindi endings as the speech model really wrote them (computer voices, general names).
+ai:spotify=Pink Floyd :: Pink Floyd kaganasunao | Pink Floyd kha ganasuneo | Pink Floyd kgan kholo | Pink Floyd kegane chalayo
+search:spotify=Dave :: Dave kagan dikayo | Dave kgane dakao | Dave kgane de kyle
+ai:spotify=Roxanne :: Roxanne gone all ago | Roxanne gana lagao
+ai:spotify=Yellow :: Yellow kholo do | Yellow chelato | Yellow bajayo | Yellow Bageo | Spotify, pay Yellow chalio | Spotify pe Yellow kholo
+search:youtube=cricket :: cricket kvideos dikho | cricket kvideos takao
+ai:youtube=cricket :: cricket key video likho | cricket ka video likho
+write:cricket :: likho cricket | cricket likho
+open:youtube :: YouTube kholo | YouTube kholo do
+open:calculator :: calculator kholo | calculator kholo do
+close:spotify :: Spotify band karo
+ai:spotify=Chicago :: play Chicago

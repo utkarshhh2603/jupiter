@@ -1,0 +1,22 @@
+# The way people really talk: um, uh, corrections, long polite sentences.
+open:youtube :: um open YouTube | uh, open YouTube | open, um, YouTube | hey can you open YouTube for me | would you mind opening YouTube | I would like you to open YouTube | could you please go ahead and open YouTube | open YouTube na please | okay so open YouTube | listen, open YouTube | actually open YouTube | could you open up YouTube for me please
+open:spotify :: open YouTube, no, open Spotify | open YouTube sorry open Spotify | open YouTube, I mean Spotify | open YouTube no wait open Spotify | close Spotify no open Spotify
+close:spotify :: um close Spotify | can you just close Spotify for me | go ahead and close Spotify | would you please close Spotify now | okay close Spotify | I think you can close Spotify | uh Spotify band karo | yaar Spotify band karo | bhai Spotify band kar do | arre Spotify band karo | Spotify ko na band kar do | close Spotify right now | close Spotify immediately
+pause :: um pause | uh pause the video | hey pause it | please just pause the video for me | pause it real quick | can you pause the video for a moment | pause the video for a second please | yaar video roko | bhai gaana band karo | arre pause karo | would you mind pausing the video | I need you to pause the video
+play :: okay play the video now | you can continue the video now | um resume | now play it | okay continue
+next :: um next song | okay next song please | next one bhai | yaar next gaana chalao | I want the next song now | skip this one I don't like it | next next | can we skip this song
+vol+ :: um volume up | make it a bit louder please | bhai awaaz badhao | yaar volume badhao na | could you increase the volume a little bit for me | volume up up | turn it up a notch | I can't hear anything turn it up | it's too quiet turn it up | increase the volume by 10
+vol- :: bhai awaaz kam karo | yaar volume kam karo na | could you turn the volume down a bit please | it's too loud turn it down | volume down down | turn it down a notch | decrease the volume by 10 | arre awaaz kam kar
+vol=20 :: volume to like 20 | set the volume to around 20 | um volume 20 | volume 20 please | put it at 20 percent volume | volume twenty percent please bhai | make it 20 percent volume
+vol=30 :: volume 50 no 30 | volume 50, sorry, 30
+mute :: okay mute it now | bhai mute kar de | um mute | can you please just mute it
+full :: um full screen | okay go full screen | bhai full screen kar | yaar full screen kar do na | can you please make it full screen for me | I want this in full screen | full screen it please
+nofull :: okay exit full screen | um exit full screen | bhai full screen hatao | can you get out of full screen please
+lyrics :: um show me the lyrics | bhai lyrics dikhao | can you please show me the lyrics of this song | I want to read the lyrics | let me read the lyrics
+pick:2 :: um play the second video | okay play the second one | no no the second one | bhai dusra wala chalao | not this one the second video
+close:tab :: um close this tab | okay close this tab now | bhai ye tab band karo | can you please close this tab for me
+ai:spotify=Believer :: um play Believer | can you please play Believer for me | okay play Believer now | bhai Believer chalao | yaar Believer laga do | I want you to play Believer | play uh Believer | could you maybe play Believer | arre Believer chala na | play Believer yaar
+ai:youtube=Believer :: um play Believer on YouTube | can you please play Believer on YouTube for me | bhai YouTube pe Believer chalao | I want you to play Believer on YouTube | YouTube pe na Believer chala do
+ai:youtube=Sidemen's latest video :: can you please play Sidemen's latest video for me | bhai Sidemen ka latest video chalao | um play Sidemen's latest video
+search:brave=weather tomorrow :: um search weather tomorrow | can you please google weather tomorrow for me | bhai google karo weather tomorrow
+no :: um stop | okay stop now | no no no | bhai ruko | arre ruk jao | yaar rehne do | actually never mind | actually no | um no

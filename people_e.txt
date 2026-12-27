@@ -1,0 +1,46 @@
+# The fifth set, again written after all fixes before it.
+vol+ :: could you please turn up the volume | the voice is too low | louder please | volume zyada karo | can you make the volume a bit higher | sound badhao | a little louder | video ki awaaz badhao
+vol- :: volume low karo | the sound is really loud | quieter please | could you please turn down the volume | a little quieter | gaane ki awaaz kam karo | sound kam kar do | it is very loud
+vol=30 :: volume 30 | keep the volume at 30 | make the volume 30 percent | awaaz 30 kar do | reduce the volume to 30 | lower it to 30
+vol=100 :: full volume | maximum volume | volume full karo | volume 100 percent | put the volume at 100
+mute :: mute | mute the sound | mute kar do | turn off the sound | please mute my laptop
+unmute :: unmute | unmute the video | turn the sound back on please
+pause :: pause | pause the music | can you please pause the video | gaana roko | video roko | stop the song | pause karo na | pause that
+play :: resume | resume the video please | continue playing the song | play the video now | unpause | unpause the video | play that again | chalu karo
+next :: next song please | can you play the next song | next video please | skip this one please | skip the song | agla video chalao | play a different song | change the song please
+prev :: previous video | go back to the previous video | play the previous song again | pichla video chalao | previous song please
+full :: make it full screen | full screen karo | go full screen please | open full screen | make this video full screen | enter full screen | fullscreen | video full screen karo
+nofull :: exit full screen | leave full screen | close full screen | full screen band karo | full screen se bahar aao | turn off full screen | minimize it | get out of the full screen
+lyrics :: open lyrics | show lyrics | lyrics dikhao | open the lyrics of this song | iske lyrics dikhao | lyrics please | is gaane ke lyrics kholo
+lyrics=Perfect :: open the lyrics of Perfect | Perfect ke lyrics | show the lyrics for Perfect | find Perfect lyrics
+pick:1 :: play the first video | open first video | play the top result | click the first video | pehla video chala do
+pick:3 :: third video | play video three | teesra video chalao | open number three | play the 3rd video
+close:tab :: close tab | close the current tab | is tab ko band karo | close this page | yeh tab band karo | please close this tab
+close:front :: close it now | close this please | can you close this
+close:youtube :: close YouTube | close YouTube on Brave | YouTube hatao | could you close YouTube | YouTube band karo Brave pe
+close:whatsappweb :: close WhatsApp in the browser | close WhatsApp Web | WhatsApp Web band karo | Brave se WhatsApp band karo
+close:spotify :: close Spotify | Spotify band karo please | close the Spotify app | exit Spotify please
+close:whatsapp :: close WhatsApp | WhatsApp band karo | could you close WhatsApp
+close:notepad :: close Notepad | Notepad band karo | I want to close Notepad
+open:youtube :: open YouTube on Brave | open YouTube please | YouTube kholo na | start YouTube | could you open YouTube for me | YouTube chalao
+open:whatsappweb :: open WhatsApp on Brave | open WhatsApp Web | Brave pe WhatsApp kholo | open WhatsApp in my browser
+open:brave :: open Brave please | launch the browser | Brave chalu karo | could you open Brave
+open:notepad :: I need Notepad | open up Notepad | Notepad chalu karo | could you open Notepad
+open:excel :: open Excel please | Excel chalu karo | I want Excel
+open:clock :: open the clock app | clock kholo please
+ai:youtube=Levitating :: play Levitating on YouTube | YouTube pe Levitating chalao | open Levitating on YouTube | I want to watch Levitating on YouTube | play Levitating video | can you play Levitating on YouTube for me
+ai:spotify=Levitating :: play Levitating | play the song Levitating | Levitating bajao | Spotify pe Levitating bajao | please play Levitating on Spotify | I want to listen to Levitating | could you play Levitating for me | Levitating wala gaana chalao
+ai:spotify=Don't Stop Believin :: play Don't Stop Believin | play Don't Stop Believin on Spotify
+ai:spotify=Never Gonna Give You Up :: play Never Gonna Give You Up
+ai:spotify=Close To You :: play Close To You | play Close To You on Spotify
+ai:youtube=Open Your Eyes :: play Open Your Eyes on YouTube
+ai:youtube=Ashish Chanchlani's latest video :: play Ashish Chanchlani's latest video | play Ashish Chanchlani's latest video on YouTube | Ashish Chanchlani ki latest video chalao | open Ashish Chanchlani's latest video on YouTube
+search:youtube=cricket highlights :: search cricket highlights on YouTube | search for cricket highlights on YouTube | YouTube pe cricket highlights search karo | find cricket highlights on YouTube
+search:brave=pizza near me :: search pizza near me | google pizza near me | search for pizza near me on Brave | search pizza near me on Google | Google pe pizza near me search karo
+ai:whatsapp :: send hi to Rohit on WhatsApp | Rohit ko WhatsApp pe message bhejo | message Rohit I will be there soon | tell Rohit don't come today | tell Rohit to open the door
+ai:calculator :: calculate 25 times 4 in calculator | calculator mein 8 into 8 karo
+unknown:Discord :: open Discord | launch Discord please | start Discord
+no :: no | cancel | cancel it | stop | nahi | rehne do | never mind | don't do it | no don't
+edit:undo :: undo | undo that | undo karo
+edit:enter :: press enter | enter dabao
+folder:pictures :: open pictures | show me my pictures | open my pictures folder

@@ -1,0 +1,119 @@
+"""What people really say: more than a thousand sentences and what must happen. Nothing is opened, no sound is made.
+people_*.txt hold the sentences. Each new set was first run before anything was fixed for it. people_not.txt: "don't ..." must do nothing.
+The apps below are said in many ways each. -v shows every mistake."""
+import json, os, re, sys
+
+import grammar
+
+here = os.path.dirname(os.path.abspath(__file__))
+names = grammar.Names.load(os.path.join(here, "apps.json"))
+data = json.load(open(os.path.join(here, "apps.json"), encoding="utf-8-sig"))
+site = {s["id"] for s in data["sites"]}
+
+
+def short(r):
+    """The action as one short text, in the form that the lists use."""
+    if not r:
+        return "none"
+    if r.get("then"):
+        return " + ".join(short({**x, "then": None}) for x in [r, *r["then"]])
+    a, where = r["action"], r.get("site") or r.get("app", "")
+    if a == "media":
+        do = ",".join(re.sub(r"^volume ([+-])\d+$", r"vol\1", x) for x in r["do"])
+        do = do.replace("volume ", "vol=")
+        return do.replace("previous", "prev") + (f"@{where}" if where else "")
+    if a == "screen":
+        return "full" if r["on"] else "nofull"
+    if a == "open":
+        return f"search:{where}={r['query']}" if r.get("query") else f"open:{where}"
+    if a == "freefall":
+        return f"ai:{where}" + (f"={r['query']}" if r.get("query") else "")
+    if a == "lyrics":
+        return "lyrics" + (f"={r['song']}" if r["song"] else "")
+    return {"close": f"close:{where}", "pick": f"pick:{r.get('n')}", "folder": f"folder:{r.get('folder')}", "edit": f"edit:{r.get('edit')}",
+            "unknown_app": f"unknown:{r.get('heard')}", "write": f"write:{r.get('text')}"}.get(a, a)
+
+
+def fits(got, want):
+    got, want = got.lower(), want.lower()
+    if want == "nothing":
+        return got in ("none", "no", "unclear") or got.startswith("ai:")
+    if got == want:
+        return True
+    if " + " in want and got.count(" + ") == want.count(" + "):
+        return all(fits(g, w) for g, w in zip(got.split(" + "), want.split(" + ")))
+    if "@" not in want and re.fullmatch(r"(vol[+-]|vol=\d+|pause|play|next|prev|mute|unmute)@(youtube|spotify|brave)", got):
+        return got.split("@")[0] == want  # the volume is the laptop's, whatever app was named
+    return want.startswith("ai:") and "=" not in want and got.split("=")[0] == want
+
+
+def rows(name):
+    for line in open(os.path.join(here, name), encoding="utf-8"):
+        if " :: " in line and not line.startswith("#"):
+            want, said = line.split(" :: ")
+            for t in re.split(r" \| | // ", said.strip()):
+                yield want, t
+
+
+OPEN = "open {}|please open {}|can you open {}|{} kholo|{} khol do|open {} for me|launch {}|start {}|open the {} app|{} open karo|I want to open {}|show me {}"
+SHUT = "close {}|{} band karo|please close {}|quit {}|close the {} app|{} close karo|can you close {}|{} ko band kar do"
+SAID = {"notepad": "Notepad", "calculator": "calculator", "paint": "Paint", "chrome": "Chrome", "edge": "Microsoft Edge", "word": "Word", "excel": "Excel", "powerpoint": "PowerPoint",
+        "vscode": "VS Code", "explorer": "File Explorer", "settings": "settings", "snipping": "Snipping Tool", "camera": "camera", "recorder": "sound recorder", "steam": "Steam",
+        "xbox": "Xbox", "solitaire": "Solitaire", "store": "Microsoft Store", "mediaplayer": "media player", "githubdesktop": "GitHub Desktop", "foxit": "Foxit Reader", "clock": "clock", "maps": "maps"}
+
+
+def apps():
+    for app, name in SAID.items():
+        for want, ways in ((f"open:{app}", OPEN), (f"close:{app}", SHUT)):
+            for way in ways.split("|"):
+                yield want, way.format(name)
+
+
+def talk(show):
+    """Ordinary talk near the microphone, said without a pause after the name or without the name: nothing at all may happen."""
+    said = [x.strip() for line in open(os.path.join(here, "people_talk.txt"), encoding="utf-8") if line[0] != "#" for x in line.split("|")]
+    said += [x for f in "abcde" for _, x in rows(f"people_{f}.txt")] + [x for _, x in apps()]  # every command, without the name
+    bad = [(x, r) for x in said if (r := grammar.command(x, names)) and not (r["action"] in ("yes", "no") and r.get("named") is False)]
+    print(f"ordinary talk and commands without the name: {len(said)} sentences, {len(bad)} reactions")
+    if show:
+        for x, r in bad:
+            print(f"   {x!r}: {short(r)}")
+    return len(bad)
+
+
+def run(title, all_rows, show):
+    seen, bad = set(), []
+    for want, t in all_rows:
+        if (want, t) in seen:
+            continue
+        seen.add((want, t))
+        got = short(grammar.command("Jupiter, " + t, names))
+        if not fits(got, want):
+            bad.append((want, t, got))
+    print(f"{title}: {len(seen)} sentences, {len(bad)} wrong ({100 - 100 * len(bad) / len(seen):.1f}% right)")
+    if show:
+        for want, t, got in bad:
+            print(f"   {t!r}: wanted {want}, got {got}")
+    return len(bad)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    show = "-v" in sys.argv
+    if "--said" in sys.argv:  # for test_log.ps1: the commands for the sentences on stdin, {} is the marked word
+        for t in sys.stdin.read().splitlines():
+            c = grammar.command("Jupiter, " + t.strip("\ufeff").replace("{}", "zebrafish"), names)
+            print(json.dumps({"said": t, "steps": [{**c, "then": None}, *c.get("then", [])] if c else []}))
+        sys.exit()
+    if "--json" in sys.argv:  # for test_whole.ps1: every sentence with its commands
+        for name in sorted(x for x in os.listdir(here) if re.fullmatch(r"people_\w+\.txt", x) and x != "people_talk.txt"):
+            for want, t in rows(name):
+                if c := grammar.command("Jupiter, " + t, names):
+                    print(json.dumps({"want": want, "said": t, "steps": [{**c, "then": None}, *c.get("then", [])]}))
+        sys.exit()
+    parts = {"a": ("everyday sentences", rows("people_a.txt")), "b": ("the second set", rows("people_b.txt")), "c": ("the third set", rows("people_c.txt")), "d": ("the fourth set", rows("people_d.txt")), "e": ("the fifth set", rows("people_e.txt")), "hindi": ("in Hindi letters", rows("people_hindi.txt")), "hindi2": ("in Hindi letters, second set", rows("people_hindi2.txt")), "two": ("two requests in one", rows("people_two.txt")), "um": ("um, uh, corrections", rows("people_um.txt")), "um2": ("um, uh, second set", rows("people_um2.txt")), "endings": ("Hindi endings heard as one word", rows("people_endings.txt")), "find": ("looking for videos and songs", rows("people_find.txt")), "titles": ("titles made of command words", rows("people_titles.txt")), "not": ("\"don't ...\"", rows("people_not.txt")), "apps": ("opening and closing apps", apps())}
+    own = os.path.join(os.environ.get("LOCALAPPDATA", ""), "VoiceAssistant", "test-sentences.txt")  # your own sentences, if you have such a file
+    if os.path.exists(own):
+        parts["real"] = ("what was really said", rows(own))
+    want = [a for a in sys.argv[1:] if a in parts] or list(parts)
+    sys.exit(bool(sum(run(*parts[p], show) for p in want) + talk(show)))

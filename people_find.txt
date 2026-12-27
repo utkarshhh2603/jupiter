@@ -1,0 +1,16 @@
+# Looking for videos and songs, made-up everyday wishes.
+search:youtube=Dhoni :: show me videos of Dhoni | can you show me some videos of Dhoni | videos of Dhoni dikhao | Dhoni ke videos dikhao
+search:youtube=Goa :: find me a video about Goa | I want to see some videos about Goa | show me a few videos about Goa | search for some videos about Goa
+search:youtube=chess :: bring up videos about chess | get me videos on chess | look for chess on YouTube | show me something about chess on YouTube
+search:spotify=Adele :: show me all the songs by Adele | find songs by Adele | Adele ke gaane dikhao | show me Adele on Spotify | look for Adele on Spotify
+search:youtube=the solar system :: show me videos of the solar system please | find videos about the solar system | please find a good video about the solar system
+ai:spotify=Adele :: play some songs by Adele | play something by Adele | Adele ke gaane chalao | Adele ka gaana lagao | I want to hear Adele
+ai:youtube=Dhoni :: play videos of Dhoni | play a video about Dhoni | Dhoni ka video chalao | Dhoni ke videos chalao
+search:youtube=pasta :: YouTube pe pasta dikhao | YouTube par pasta dhundo | YouTube mein pasta search karo | pasta YouTube pe search karo
+search:brave=pictures of cats :: show me pictures of cats | find pictures of cats | search for pictures of cats
+search:brave=cheap flights :: find cheap flights | look for cheap flights | cheap flights dhundo
+search:spotify=Adele songs :: search Adele songs on Spotify
+ai:spotify=Adele songs :: play Adele songs
+ai:spotify=Some Nights :: play Some Nights
+ai:spotify=some Adele :: put on some Adele
+ai:spotify :: what songs does Adele have

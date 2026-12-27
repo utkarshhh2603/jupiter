@@ -1,0 +1,7 @@
+# Freefall settings for the voice assistant. Given with --config, so no other
+# Freefall settings file is read. The key is never in here.
+# freefall.ps1 gives some of these again for each run: whole apps such as Brave may use more.
+max_turns = 10        # model calls for one request
+max_seconds = 150.0   # time for one request
+app_notes = true      # only the tips from apps.json, which freefall.ps1 writes for each run
+log_sessions = false  # write no session log
