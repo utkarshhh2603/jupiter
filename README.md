@@ -11,7 +11,9 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
   first), your own routines. The weather comes from [Open-Meteo](https://open-meteo.com). Also the camera, only when you ask for a picture or a recording.
 - **Unclear ones are understood too:** "play something else by them", "close both", "who sings this". Then Google Gemini is asked what you
   meant. It can only choose from what Jupiter can already do.
-- **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by Google Gemini and an engine
+- **WhatsApp messages in the desktop app:** "tell Neha on WhatsApp that I will be late". It finds the chat, writes the words and asks before it
+  sends. Without the AI: Windows reads the names in the WhatsApp window, on your laptop.
+- **Bigger tasks** ("play Believer on Spotify", "find out how tall the Taj Mahal is") are done by Google Gemini and an engine
   that sees the window and does the clicking. The engine is a part of the open-source program [Freefall](https://github.com/walidboulanouar/freefall).
 - **It knows a task from a conversation:** "volume 40" is done without a word, "I am bored" gets an answer. Somebody else who says "Hi Jupiter" is
   greeted, but it takes orders only from your voice.
@@ -30,7 +32,7 @@ This is a personal project, made for one laptop. Read this first:
 - With a Gemini key, **the words of an unclear request and of up to 8 requests before it go to Google Gemini**, as text: never your voice or
   the screen. Messages, words to write, passwords, and requests to send, delete or pay are held back, by rules that can miss something. To
   turn this off, add `-NoBrain` at the end of the powershell line in `app\Start Jupiter.cmd`.
-- For bigger tasks, **pictures and text of the window it works in go to Google Gemini**. For Brave, YouTube and WhatsApp Web that is
+- For bigger tasks, **pictures and text of the window it works in go to Google Gemini**. For Brave and YouTube that is
   every Brave window you can see, signed in as you. With a free Gemini key, Google says people may read what is sent.
 - The AI can make mistakes, and a web page can try to mislead it. It asks before it sends, deletes or pays. Read that question.
 - Pages of banks, payment services and password managers stop it, but a list like that is never complete.

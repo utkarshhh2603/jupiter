@@ -166,7 +166,7 @@ if __name__ == "__main__":
             print(json.dumps({"said": t, "steps": [{**c, "then": None}, *c.get("then", [])] if c else []}))
         sys.exit()
     if "--json" in sys.argv:  # for test_whole.ps1: every sentence with its commands
-        for name in sorted(x for x in os.listdir(here) if re.fullmatch(r"people_\w+\.txt", x) and x != "people_talk.txt"):
+        for name in sorted(x for x in os.listdir(here) if re.fullmatch(r"people_\w+\.txt", x) and x not in ("people_talk.txt", "people_message.txt")):
             for want, t in rows(name):
                 if c := grammar.command("Jupiter, " + t, names):
                     print(json.dumps({"want": want, "said": t, "steps": [{**c, "then": None}, *c.get("then", [])]}))

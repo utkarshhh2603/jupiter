@@ -504,6 +504,8 @@ def open_command(p, names, i, j, known_only):
     entry = entry or names.find(p.folded[a:b])
     if entry:
         return {"action": "open", "app": entry["id"]} if "id" in entry else {"action": "unknown_app", "heard": entry["title"]}
+    if p.folded[b - 1] == "chat" and b - a > 1 and p.folded[b - 2].endswith("s"):
+        return None  # "Rahul's chat": in WhatsApp
     if known_only or b - a > 3 or any(w in ("and", "aur", "phir", "then") for w in p.canon[a:b]) or any(w in NOT_APPS or any(near(w, x) for x in NOT_APPS) for w in p.folded[a:b]):
         return None
     return {"action": "unknown_app", "heard": p.original(a, b)}
@@ -544,7 +546,7 @@ def mentions(p, names, i, j):
 
 # To somebody: "send hi to Priya", "Priya ko hi bhejo". In LETTER no app is named, so it must be clearer: "tell me" is not one.
 MESSAGE = re.compile(rf"(?:send|text|message|reply|tell|ask) .+|.+ ko .*(?:bhejo|bhej do|message|bolo|bol do|batao|bata do)\b.*")
-LETTER = re.compile(rf"(?:send|text|message) .+ .+|(?:tell|ask) (?!mein |us ).+ .+|.+ ko (?:.+ )?(?:bhejo|bhej do|message {KARO})\b.*|(?!(?:mein|mujhe) ).+ ko (?:bolo|bol do|batao|bata do) .+|(?:drop|shoot) .*(?:message|text) to .+|(?:drop|shoot|give|leave) (?!mein |us |it |the |a |this |that )[^ ]+(?: [^ ]+)? (?:a )(?:message|text|line)(?: .+)?|reply to (?!the |this |that )[^ ]+ .+|ping (?!pong |the )[^ ]+ (?:that|saying|ki) .+|let (?!mein |us |it |the |this |that )[^ ]+ know .+|(?!(?:mein|mujhe) ).+ ko likho ki .+")
+LETTER = re.compile(rf"(?:send|text|message) .+ .+|inform (?!mein |us )[^ ]+(?: [^ ]+)? that .+|reply (?:to )?(?!(?:to|this|that|it|the|my|his|her|all|with|mein|in|on) )[^ ]+ .+|(?!(?:mein|mujhe|isko|usko|ye|wo) ).+ ko (?:likho|likh do) .+|(?:open|show|show mein|read) (?!(?:my|the|this|that|a|new|your|group|last) )[^ ]+(?: [^ ]+)?s chat|(?:open|show|show mein|go to|read) (?:the |my )?(?:whatsapp )?(?:chat|chats|conversation) (?:with|of) (?!gemini|chatgpt|claude|the ai).+|(?:tell|ask) (?!mein |us ).+ .+|.+ ko (?:.+ )?(?:bhejo|bhej do|message {KARO})\b.*|(?!(?:mein|mujhe) ).+ ko (?:bolo|bol do|batao|bata do) .+|(?:drop|shoot) .*(?:message|text) to .+|(?:drop|shoot|give|leave) (?!mein |us |it |the |a |this |that )[^ ]+(?: [^ ]+)? (?:a )(?:message|text|line)(?: .+)?|reply to (?!the |this |that )[^ ]+ .+|ping (?!pong |the )[^ ]+ (?:that|saying|ki) .+|let (?!mein |us |it |the |this |that )[^ ]+ know .+|(?!(?:mein|mujhe) ).+ ko likho ki .+")
 MUSIC = {"song", "songs", "gaana", "music", "playlist", "album"}
 VIDEO = {"video", "videos"}
 WATCH = {"match", "matches", "highlights", "livestream", "trailer", "episode"}  # nobody plays these on Spotify
@@ -671,7 +673,7 @@ def go_command(p, names, i, j):
         if do == "open" and browser and page and len(here) == 2:  # "open WhatsApp on Brave"
             left = {p.canon[k] for k in range(a, b) if not any(x <= k < y for x, y, _, _ in here)}
             if left <= {*BEFORE_APP, *ARTICLES, "mein", "par", "from"}:
-                return {"action": "open", "app": page[2].get("aiIn", page[2]["id"])}
+                return {"action": "open", "app": page[2].get("closeToo", page[2]["id"])}
     return None
 
 
@@ -1011,7 +1013,7 @@ def close_inside(p, names, i, j):
     if "id" not in entry:
         return {"action": "unknown_app", "heard": entry["title"]}
     tab = browser or re.search(r"\b(?:tab|page)\b", words)
-    return {"action": "close", "app": entry["aiIn"] if tab and entry.get("aiIn") else entry["id"]}
+    return {"action": "close", "app": entry["closeToo"] if tab and entry.get("closeToo") else entry["id"]}
 
 
 def unclear_close(p, names, i, j):

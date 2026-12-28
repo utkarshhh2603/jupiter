@@ -18,6 +18,7 @@ $here = $PSScriptRoot
 . (Join-Path $here 'apps.ps1')
 . (Join-Path $here 'quick.ps1')
 . (Join-Path $here 'engine.ps1')
+. (Join-Path $here 'whatsapp.ps1')
 . (Join-Path $here 'media.ps1')
 . (Join-Path $here 'brain.ps1')
 . (Join-Path $here 'speak.ps1')
@@ -301,7 +302,7 @@ function Request-Engine($cmd) {
             $id = if ($open) { [string]$open[-1].AppId } else { '' }
         }
     }
-    if ($id -and (Get-AppEntry $id).aiIn) { $id = [string](Get-AppEntry $id).aiIn }   # WhatsApp shows other programs nothing, WhatsApp Web does
+    if ($id -eq 'whatsapp') { Request-Chat $cmd; return }   # in the app, without the AI
     # Say no before asking anything, for example when the request names a blocked app.
     $any = @((Get-AppData).apps | Where-Object { $_.ai })[0].id
     $refusal = Get-EngineRefusal ([string]$cmd.task) $(if ($id) { $id } else { $any }) (Get-AppData)
@@ -345,6 +346,42 @@ function Request-Engine($cmd) {
     Invoke-Speech "Shall I do that in $($app.title)?"
 }
 
+# A WhatsApp message in the desktop app: the words are written first, so the person sees them in the right chat. Then the question.
+# The log gets neither the name nor the words.
+function Request-Chat($cmd) {
+    $to = [string]$cmd.to
+    if (-not $to) {
+        Write-Note 'In WhatsApp I can write to one person and open a chat. For example: "Jupiter, tell Neha on WhatsApp that I am late", or "Jupiter, open the chat with Neha".' 'Yellow' '(a WhatsApp request without a name)'
+        Invoke-Speech 'In WhatsApp I can write to one person, or open a chat.'
+        return
+    }
+    $text = [string]$cmd.text
+    if (-not $script:AssistantDryRun) { Write-Note 'I am looking for the chat. Please leave the mouse and the keyboard for a moment.' 'Cyan' }
+    try { $chat = Start-ChatMessage $to $text $cmd.also } catch { $chat = [pscustomobject]@{ Ok = $false; Message = "I could not do that in WhatsApp: $($_.Exception.Message)" } }
+    if ($chat.Would) { Write-Note $chat.Would 'Cyan' '(a WhatsApp message; words not saved)'; return }
+    $script:ignoreBefore = Get-Now
+    if (-not $chat.Ok) { Write-Note $chat.Message 'Yellow' "(WhatsApp: $(if ($chat.Log) { $chat.Log } else { 'an error' }); name and words not saved)"; Show-Box 'WhatsApp' $chat.Message 10 | Out-Null; Invoke-Speech $chat.Message; return }
+    if (-not $chat.Text) {
+        $t = if ($cmd.call) { "The chat with $($chat.Name) is open. To call, click the phone at the top." } else { "The chat with $($chat.Name) is open." }
+        Write-Note $t 'Green' '(WhatsApp: a chat is open)'; Invoke-Speech $t; return
+    }
+    $box = Show-Box "Send this to $($chat.Name)?" $chat.Text ($YES_SECONDS + 5) -Question
+    Write-Note "Send this to $($chat.Name)? Say `"yes`" or `"no`", or click in the small window." 'Cyan' '(WhatsApp: written, asked for a yes; name and words not saved)'
+    $script:pending = [pscustomobject]@{ Chat = $chat; Title = 'WhatsApp'; Box = $box; AskedAt = Get-Now }
+    Invoke-Speech "Send this to $($chat.Name)?"
+}
+function Send-Pending($Chat) {
+    try { $r = Send-ChatMessage $Chat } catch { $r = [pscustomobject]@{ Ok = $false; Message = "I could not send it: $($_.Exception.Message)" } }
+    Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) $(if ($r.Ok) { '(WhatsApp: sent)' } else { '(WhatsApp: not sent)' })
+    Invoke-Speech $r.Message
+}
+# What is said when the question got a no, or no answer. A message is taken out of the box again.
+function Write-Dropped($p, [switch]$Quiet) {
+    if (-not $p.Chat) { Write-Note $(if ($p.Power) { 'The laptop stays on.' } else { 'Jupiter was not started.' }) 'Yellow' -Quiet:$Quiet; return }
+    try { $r = Clear-ChatMessage $p.Chat } catch { $r = [pscustomobject]@{ Message = 'Nothing was sent. The words may still be in the box in WhatsApp.' } }
+    Write-Note $r.Message 'Yellow' '(WhatsApp: not sent)'
+}
+
 # The small window in the corner. It is only a help, so the assistant also works without it.
 function Show-Box([string]$title, [string]$text, [int]$seconds, [switch]$Question) {
     if ($script:AssistantDryRun) { return }
@@ -358,7 +395,7 @@ function Clear-Pending {
 function Test-Click {
     $answer = if ($script:pending -and $script:pending.Box) { $script:pending.Box.Answer }
     if ($answer -eq 'yes') { Write-Log 'yes (clicked)'; [void](Start-Answered) }
-    elseif ($answer -eq 'no') { Write-Log 'no (clicked)'; $power = $script:pending.Power; Clear-Pending; Write-Note $(if ($power) { 'The laptop stays on.' } else { 'Jupiter was not started.' }) 'Yellow' -Quiet }
+    elseif ($answer -eq 'no') { Write-Log 'no (clicked)'; $p = $script:pending; Clear-Pending; Write-Dropped $p -Quiet }
     [bool]$answer
 }
 
@@ -402,6 +439,7 @@ function Start-Pending {
     $p = $script:pending
     Clear-Pending
     if ($p.Power) { Start-Countdown $p.Power; return }
+    if ($p.Chat) { Send-Pending $p.Chat; return }
     if ($script:resultBox) { $script:resultBox.Dispose(); $script:resultBox = $null }   # it could cover what the engine has to click
     if ((Get-AppEntry $p.App).whole) {
         # A new video must not start while the old one still plays.
@@ -646,7 +684,7 @@ function Step-Assistant($cmd) {
 
     if ($script:pending) {
         $p = $script:pending
-        if ($cmd.action -eq 'yes') {
+        if ($cmd.action -eq 'yes' -or ($p.Chat -and $cmd.action -eq 'edit' -and $cmd.edit -eq 'enter')) {   # "send it"
             # Only a yes spoken after the question, and soon after it, counts.
             if ($at -gt $p.AskedAt -and $at - $p.AskedAt -le $YES_SECONDS) {
                 Start-Answered
@@ -654,10 +692,11 @@ function Step-Assistant($cmd) {
             }
             Write-Note 'That yes did not come right after the question. Please ask again.' 'Yellow'
             Clear-Pending
+            if ($p.Chat) { Write-Dropped $p -Quiet }
             return
         }
         Clear-Pending
-        Write-Note $(if ($p.Power) { 'The laptop stays on.' } else { 'Jupiter was not started.' }) 'Yellow' -Quiet
+        Write-Dropped $p -Quiet
         if ($cmd.action -eq 'no') { return }
     }
 
@@ -813,8 +852,8 @@ function Start-Assistant([string]$arguments) {
             try { if (Test-Click) { continue } }
             catch { Write-Note "That did not work: $($_.Exception.Message)" 'Yellow' }
             if ($script:pending -and (Get-Now) - $script:pending.AskedAt -gt $YES_SECONDS + 5) {
-                Clear-Pending
-                Write-Note 'No yes was heard, so I did nothing.' 'Yellow' -Quiet
+                $p = $script:pending; Clear-Pending
+                if ($p.Chat) { Write-Dropped $p -Quiet } else { Write-Note 'No yes was heard, so I did nothing.' 'Yellow' -Quiet }
             }
             if (-not $running) {
                 if ($code) { Write-Note "The listener ended with code $code." 'Yellow' }

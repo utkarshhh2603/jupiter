@@ -58,7 +58,7 @@ CLOSE     "close calculator"                     "calculator band karo"
 WRITE     "open notepad and write hello world"   "notepad kholo aur hello world likho"
           "write good morning"                   "good morning likho"
           If "write" is misheard, say "type".
-          In WhatsApp: click the chat yourself, then say "write I am on my way", then "send it".
+          In WhatsApp: open the chat ("open the chat with Neha"), then say "write I am on my way", then "send it".
 EDIT      "new line"                             "nayi line"
           "delete that"                          "wo hata do"
           "delete the last word"                 "aakhri shabd hatao"
@@ -200,10 +200,20 @@ SUMS      "23 times 24", "73 into 24"            "calculator mein 8 into 8 karo"
           "square root of 81", "15 percent of 200"   (typed into Calculator at once, without the AI; the answer is also in the
           black window). Plus and times mixed in one sum still go to the AI.
 
-AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and WhatsApp:
+WHATSAPP  Everything happens in the WhatsApp app, not in the browser and without the AI:
+          "tell Neha on WhatsApp that I will be late"                            "Neha ko WhatsApp pe hi bhejo"
+          "send happy birthday to Neha"          "mummy ko bolo main aa raha hoon"
+          "open the chat with Neha"              "call Neha on WhatsApp"         (opens the chat; you click the phone)
+          Jupiter finds the chat, writes the words into it, and asks: "Send this to Neha Sharma?" Look at the chat, then say
+          "yes" or "send it". After "no", or no answer, the words are taken away again and nothing is sent.
+          Leave the mouse and the keyboard alone until he asks. It takes some seconds.
+          If more than one chat fits, he says so and writes nothing: say the whole name, as WhatsApp shows it.
+          He finds only names in English letters. He cannot read messages to you, and he cannot send photos or files.
+          Opening a chat marks its messages as read.
+
+AI TASKS  The AI does the clicking, in your own Brave, YouTube and Spotify:
           "play Believer"                        "Believer chalao"               (without an app: Spotify)
           "open Brave and find out how tall the Taj Mahal is"
-          "tell Neha on WhatsApp that I will be late"                            "Neha ko WhatsApp pe hi bhejo"
           Also in other apps:                    "calculate 5 plus 6 times 7"
 
           1. Ordinary tasks (play, search, find out, calculate) start at once. Tasks about sending, deleting or buying ask
@@ -217,16 +227,12 @@ AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and What
           To stop it: say "stop", or press Esc twice. For safety, anybody near you can say "stop".
           If it asks YOU something ("which Rahul?"), say the whole request again with the answer in it.
 
-          WHATSAPP, once: say "Jupiter, open WhatsApp Web" and scan the code with your phone (WhatsApp, Settings,
-          Linked devices, Link a device). The AI cannot see inside the WhatsApp app, so it uses WhatsApp Web in Brave.
-          Opening a chat marks its messages as read. The AI can pick a wrong chat, so read the name in the last question.
-
           In other apps (Word, Chrome ...) close your own windows of that app first.
           It needs your Gemini key once. Run this in the main folder and paste the key when asked (it stays hidden):
           powershell -ExecutionPolicy Bypass -File app\set-gemini-key.ps1
 
 WHAT IT CAN USE
-  The AI may use, with your own account:   Brave, YouTube, Spotify, WhatsApp
+  The AI may use, with your own account:   Brave, YouTube, Spotify (and WhatsApp Web, only if you say "WhatsApp Web")
   The AI may use, only new empty windows:  Calculator, Paint, Google Chrome, Microsoft Edge, Word, Excel, PowerPoint
                          It cannot draw in Paint: it can click and type, but not hold the mouse button and move it.
   You can dictate into:  all of these, and Notepad
@@ -253,8 +259,10 @@ YOUR PRIVACY
   them. Delete it to make it forget them.
   my-voice.json in the same folder has numbers that describe your voice, and the microphone's name. No sound.
   They never leave this laptop. Delete the file to make it forget your voice. Other people's voices are never saved.
+  For a WhatsApp message Jupiter takes a picture of the WhatsApp window only, and Windows reads the words in it on this laptop.
+  The picture is never saved or sent. The log only says that a message was written and sent, without the name and the words.
   AI tasks send pictures and the text of ONE program to Google Gemini, only when you ask for one, and only while it works.
-  For Brave, YouTube and WhatsApp Web that is every Brave window you can see, also your chats and mails in it.
+  For Brave and YouTube that is every Brave window you can see, also your chats and mails in it.
   Close or minimize what it should not see. With a free Gemini key, Google says people may read what is sent:
   https://aistudio.google.com/docs/terms
   Google Chrome and Microsoft Edge open as a guest: not signed in, without your history or passwords.

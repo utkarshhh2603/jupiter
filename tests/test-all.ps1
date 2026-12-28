@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 $voice = Join-Path $PSScriptRoot '..\app\voice-env\Scripts\python.exe'
 $engine = Join-Path $PSScriptRoot '..\app\engine\env\Scripts\python.exe'
-$names = 'test_whole.ps1 -Front none', 'test_whole.ps1 -Front youtube', 'test_whole.ps1 -Front brave', 'test_whole.ps1 -Front spotify', 'test_together.ps1', 'test_apps.ps1', 'test_people.py', 'test_log.ps1', 'test_assistant.ps1', 'test_engine.ps1', 'test_hearing.py', 'test_library.py', 'test_media.ps1', 'test_relay.py',
+$names = 'test_whole.ps1 -Front none', 'test_whole.ps1 -Front youtube', 'test_whole.ps1 -Front brave', 'test_whole.ps1 -Front spotify', 'test_together.ps1', 'test_whatsapp.ps1', 'test_message.py', 'test_apps.ps1', 'test_people.py', 'test_log.ps1', 'test_assistant.ps1', 'test_engine.ps1', 'test_hearing.py', 'test_library.py', 'test_media.ps1', 'test_relay.py',
     'test_grammar.py', 'test_brain.ps1', 'test_quick.ps1', 'test_helper.ps1', 'test_speak.ps1', 'test_learn.py'   # the slow ones first
 $bad = 0
 $left = New-Object System.Collections.Queue (, [object[]]$names)

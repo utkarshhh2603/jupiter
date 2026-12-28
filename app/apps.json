@@ -103,7 +103,7 @@
     {"id": "whatsapp", "title": "WhatsApp",
      "say": ["whatsapp", "whats app", "व्हाट्सएप", "व्हाट्सऐप", "वॉट्सऐप"],
      "launch": {"kind": "app", "appid": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"},
-     "typing": true, "ai": true, "whole": true, "closeAny": true, "chat": true, "aiIn": "whatsappweb",
+     "typing": true, "ai": true, "whole": true, "closeAny": true, "chat": true, "closeToo": "whatsappweb",
      "windows": ["WhatsApp.exe", "WhatsApp.Root.exe"]},
     {"id": "whatsappweb", "title": "WhatsApp Web",
      "say": ["whatsapp web", "whats app web", "web whatsapp", "व्हाट्सएप वेब"],

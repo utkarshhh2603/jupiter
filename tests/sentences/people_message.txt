@@ -1,0 +1,32 @@
+# To whom a WhatsApp message goes and what is in it: name :: text :: how it is said. No text: only the chat is opened.
+# Written before the rules, 28 December 2026.
+Rahul :: hi :: send hi to Rahul on WhatsApp | send hi to Rahul | Rahul ko hi bhejo | open WhatsApp and send hi to Rahul | send Rahul hi on WhatsApp | Rahul ko WhatsApp pe hi bhej do | WhatsApp pe Rahul ko hi bhejo | please send hi to Rahul | can you send hi to Rahul on WhatsApp? | drop Rahul a line saying hi
+Rahul :: hello :: message Rahul hello | send a message to Rahul saying hello | send a WhatsApp message to Rahul saying hello | text Rahul, hello | send Rahul a message: hello
+Rahul :: I am late :: text Rahul that I am late | WhatsApp Rahul that I am late | tell Rahul on WhatsApp that I am late | tell Rahul that I am late on WhatsApp | let Rahul know that I am late | inform Rahul that I am late | send a message to Rahul that I am late
+Rahul :: I'll be late :: drop Rahul a message saying I'll be late | tell Rahul I'll be late | send Rahul a text saying that I'll be late
+Rahul :: okay :: reply to Rahul saying okay | reply okay to Rahul | reply Rahul okay
+Rahul :: see you soon :: write to Rahul on WhatsApp, see you soon | write see you soon to Rahul on WhatsApp
+Rahul :: call me :: send Rahul a WhatsApp saying call me | tell Rahul to call me | ask Rahul to call me
+Rahul :: close the door and open the window :: tell Rahul to close the door and open the window
+Rahul :: main late hoon :: Rahul ko WhatsApp karo ki main late hoon | Rahul ko bolo main late hoon | Rahul ko bolo ki main late hoon | Rahul ko WhatsApp pe bolo ki main late hoon | Rahul ko bata do main late hoon | Rahul ko message karo ki main late hoon | Rahul ko message bhejo ki main late hoon
+Rahul :: kal milte hain :: Rahul ko likho ki kal milte hain | Rahul ko likho kal milte hain | Rahul ko message bhej do kal milte hain
+Neha Sharma :: happy birthday :: send happy birthday to Neha Sharma | tell Neha Sharma happy birthday | Neha Sharma ko happy birthday bhejo | send Neha Sharma a message saying happy birthday | WhatsApp Neha Sharma happy birthday
+Neha Sharma :: the meeting moved :: inform Neha Sharma on WhatsApp that the meeting moved | tell Neha Sharma that the meeting moved
+Aman :: where are you? :: ask Aman on WhatsApp where he is | ask Aman where he is | ask Aman where are you
+Aman :: are you coming tomorrow? :: ask Aman if he is coming tomorrow | ask Aman whether he is coming tomorrow
+Neha :: I will call you :: tell Neha that I will call her | tell Neha I will call you
+Neha :: the money is sent :: drop Neha a text that the money is sent
+Neha :: wake me up at 7 :: tell Neha to wake me up at 7
+Neha :: good morning :: text Neha good morning | send good morning to Neha | wish Neha good morning on WhatsApp
+mom :: I will be home soon :: text mom I will be home soon | tell my mom I will be home soon | let mom know I will be home soon | message mom that I will be home soon
+mom :: on my way :: shoot a text to mom, on my way
+mummy :: main pahunch gaya :: mummy ko message bhejo ki main pahunch gaya | mummy ko bolo main pahunch gaya
+Papa ji :: I reached :: tell Papa ji I reached | send Papa ji a message that I reached
+College Group :: class is cancelled :: send class is cancelled to College Group | tell College Group that class is cancelled
+राहुल :: हाय :: राहुल को व्हाट्सएप पर हाय भेजो | राहुल को हाय भेजो | व्हाट्सएप पर राहुल को हाय भेजो
+राहुल :: मैं आ रहा हूं :: राहुल को बोलो मैं आ रहा हूं | राहुल को बता दो कि मैं आ रहा हूं | राहुल को मैसेज करो मैं आ रहा हूं
+मम्मी :: मैं लेट हूं :: मम्मी को मैसेज भेजो कि मैं लेट हूं
+Rahul :: :: send Rahul a message | Rahul ko message bhejo | message Rahul on WhatsApp | reply to Rahul on WhatsApp | open Rahul's chat on WhatsApp | WhatsApp pe Rahul ka chat kholo | read my last message from Rahul on WhatsApp | open the chat with Rahul on WhatsApp | show me Rahul's messages on WhatsApp | Rahul ko WhatsApp karo | send a message to Rahul on WhatsApp
+राहुल :: :: व्हाट्सएप पर राहुल को मैसेज भेजो | राहुल को मैसेज करो
+- :: :: how many unread messages do I have on WhatsApp | archive all my chats on WhatsApp | who texted me on WhatsApp | send a message on WhatsApp
+Rahul :: :: call Rahul on WhatsApp | video call Rahul on WhatsApp | WhatsApp pe Rahul ko call karo | open WhatsApp and search for Rahul | open the chat with Rahul | open Rahul's chat

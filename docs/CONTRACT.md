@@ -42,6 +42,7 @@ In `app\`, if nothing else is said.
 | `write` | `text` | "write good morning", "hello likho" |
 | `edit` | `edit`: newline, delete_that, delete_word, select_all, copy, cut, paste, undo, redo, save, enter | "delete that", "sab select karo", "send it" |
 | `task` | `task`: the request in the person's words, `app`: app id or "" (the app in front), sometimes `query`: what to open the results for first. With `sum` (the keys for Calculator, "23*24") or `last` (the video watched last) it is done without the AI | "calculate 5 plus 6 times 7", "play Believer": anything that no other row covers |
+| `task` with app `whatsapp` | from `message.py`: `to` (in English letters), `text` ("" : only open the chat), sometimes `also` (other names to look for: mom, mummy), `call`. Without `to` nothing is done | "tell Neha that I am late", "open the chat with Neha" |
 | `media` | `do`: a list of play, pause, next, previous, mute, unmute, "volume 50", "volume +10", "seek 3600" (seconds from the beginning), "seek +30", "seek -10", "shuffle on", "shuffle off", "repeat one", "repeat on", "repeat off"; `app` or ""; `task`: the words, for the AI when no player answers | "pause", "volume up", "gaana band karo" |
 | `unclear` | `heard` | "close 45": a close without a known app. The person is asked to say it again |
 | `screen` | `on`: true or false; `app` or "". `else`: "minimize" for "minimize it": the window, when nothing is in full screen | "full screen", "remove full screen" |
@@ -167,7 +168,10 @@ A `media` command with an `app` changes the sound of that program only (`Set-App
 - `whole`: the engine may see and use the person's own windows of this app, signed in. Only Brave (with YouTube and WhatsApp
   Web in it), Spotify and WhatsApp. This has risks: see "Before you use it" in README.md.
 - `chat`: the app is for messages. Its requests are never logged, and the AI must look again after it opened a chat.
-- `aiIn`: the AI works in that other app instead (WhatsApp shows other programs nothing, WhatsApp Web does).
+- `closeToo`: "close WhatsApp" closes that other app when this one is not open. "WhatsApp on Brave" means that other app.
+- The WhatsApp app shows other programs none of its chats, so the engine never works there. `whatsapp.ps1` does it: it finds the chat, compares the
+  name at the top, writes, asks, and sends after a yes. It reads WhatsApp's own window with the text recognition of Windows, on this
+  computer and in memory only. Never save, log or send what it reads. Tasks for `whatsappweb` (only when "Web" was said) go to the engine.
 - `tips`: at most 5 short lines for the AI about this app, 200 letters each (the engine's own limits). The engine gets them as the user's notes.
 - `launch.kind` `page`: a window of the browser `in` that shows only the page `url`. `launch.search`: the link for a `query`.
 - `launch.tab`: an ordinary tab of the person's own browser window instead (YouTube). "Close" then presses Ctrl+W, only while that page is in front.

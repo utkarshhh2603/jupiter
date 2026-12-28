@@ -684,7 +684,7 @@ function Close-App {
             $in = Get-VaApp $app.launch.in
             return Close-VaTab $app.title $in.title (Find-VaOpenWindow $app -OrTab) { param($w) ($w.Title -replace $in.launch.title, '' -replace '\p{Cf}', '') -match $app.launch.title } $app.launch.title
         }
-        if (-not $close -and $app.aiIn) { return Close-App -Id $app.aiIn }   # "close WhatsApp" when only WhatsApp Web is open
+        if (-not $close -and $app.closeToo) { return Close-App -Id $app.closeToo }   # "close WhatsApp" when only WhatsApp Web is open
         if (-not $close) {
             $why = if ($app.closeAny -or $app.whole) { "$($app.title) is not open." } else { "I close only windows that I opened, and I have no $($app.title) window open. Please close yours with its X." }
             return New-VaResult $false $why

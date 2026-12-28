@@ -22,6 +22,7 @@ import numpy as np
 
 import grammar
 import library
+import message
 import speaker
 
 RATE = 16000
@@ -591,7 +592,7 @@ class Listener:
         steps = [command, *command.get("then", [])]
         grammar.helpers.did(grammar.without_name(text).strip(" ,.!?"), [{k: v for k, v in s.items() if k != "then"} for s in steps], time.time())
         for step in [command, *command.pop("then", [])]:  # "close Spotify and open YouTube": one line each, in this order
-            print(json.dumps({**step, **({"said": said} if said else {}), "at": round(phrase.ended, 3)}), flush=True)
+            print(json.dumps({**step, **message.parts(step), **({"said": said} if said else {}), "at": round(phrase.ended, 3)}), flush=True)
         return command["action"]
 
 

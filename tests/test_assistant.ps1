@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:TEMP ('assistant-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $dir | Out-Null
 Copy-Item (Join-Path $PSScriptRoot '..\app\assistant.ps1'), (Join-Path $PSScriptRoot '..\app\brain.ps1') $dir
-[IO.File]::WriteAllText("$dir\apps.json", '{"apps":[{"id":"paint","title":"Paint","say":["paint"],"ai":true},{"id":"clock","title":"Clock","say":["clock"],"ai":false},{"id":"youtube","title":"YouTube","say":["youtube"],"ai":true,"whole":true,"launch":{"kind":"page"}},{"id":"whatsapp","title":"WhatsApp","say":["whatsapp"],"ai":true,"whole":true,"chat":true,"aiIn":"whatsappweb","launch":{"kind":"app"}},{"id":"whatsappweb","title":"WhatsApp Web","say":["whatsapp web"],"ai":true,"whole":true,"chat":true,"launch":{"kind":"page"}}],"sites":[{"id":"hotstar","title":"Hotstar","in":"youtube"}],"blocked":[{"title":"Telegram","say":["telegram"],"why":"private messages"}]}')
+[IO.File]::WriteAllText("$dir\apps.json", '{"apps":[{"id":"paint","title":"Paint","say":["paint"],"ai":true},{"id":"clock","title":"Clock","say":["clock"],"ai":false},{"id":"youtube","title":"YouTube","say":["youtube"],"ai":true,"whole":true,"launch":{"kind":"page"}},{"id":"whatsapp","title":"WhatsApp","say":["whatsapp"],"ai":true,"whole":true,"chat":true,"closeToo":"whatsappweb","launch":{"kind":"app"}},{"id":"whatsappweb","title":"WhatsApp Web","say":["whatsapp web"],"ai":true,"whole":true,"chat":true,"launch":{"kind":"page"}}],"sites":[{"id":"hotstar","title":"Hotstar","in":"youtube"}],"blocked":[{"title":"Telegram","say":["telegram"],"why":"private messages"}]}')
 Set-Content "$dir\apps.ps1" @'
 $script:did = New-Object System.Collections.ArrayList
 $script:windows = @()
@@ -30,6 +30,11 @@ function Open-YouTubePage($Page) { [void]$script:did.Add("youtube page $Page") }
 function Set-WindowState($Do, $Id) { [void]$script:did.Add("window $Do$(if ($Id) { " $Id" })") }
 function Invoke-Laptop($Do) { [void]$script:did.Add("laptop $Do"); [pscustomobject]@{ Ok = $true; Message = 'laptop' } }
 function Invoke-Camera($Do) { [void]$script:did.Add("camera $Do") }
+'@
+Set-Content "$dir\whatsapp.ps1" @'
+function Start-ChatMessage($To, $Text, $Also) { [void]$script:did.Add("chat $To$(if ($Text) { " [$Text]" })$(if ($Also) { " or $($Also -join ',')" })"); [pscustomobject]@{ Ok = -not $script:chatFails; Message = 'no chat called Neha'; Name = "$To Sharma"; Text = $Text } }
+function Send-ChatMessage($Chat) { [void]$script:did.Add("sent to $($Chat.Name): $($Chat.Text)"); [pscustomobject]@{ Ok = $true; Message = 'Sent.' } }
+function Clear-ChatMessage($Chat) { [void]$script:did.Add("words gone: $($Chat.Name)"); [pscustomobject]@{ Ok = $true; Message = 'gone' } }
 '@
 Set-Content "$dir\speak.ps1" @'
 $script:said = @(); $script:speaking = $false
@@ -256,22 +261,33 @@ Say 'task' $tube; Start-Sleep -Milliseconds 20; Say 'yes'
 Check 'the results are open before Jupiter starts' 'open youtube [lofi] again|task youtube play lofi on YouTube'
 $script:openFails = $true; Say 'task' $tube; Start-Sleep -Milliseconds 20; Say 'yes'; $script:openFails = $false
 Check 'it does not start in an app that did not open' 'open youtube [lofi] again'
-Say 'task' @{ task = 'send hi to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'
-Check 'messages are written in WhatsApp Web' 'open whatsappweb again|task whatsappweb send hi to Neha'
+$hi = @{ task = 'send hi to Neha'; app = 'whatsapp'; to = 'Neha'; text = 'hi' }
+Say 'task' $hi; $asks = [bool]$script:pending; Check "a message is written in the app and waits: $asks" 'chat Neha [hi]'; if (-not $asks) { $script:bad++ }
+if ($script:said[-1] -eq 'Send this to Neha Sharma?') { 'ok    the question names the chat, not the words' } else { "FAIL  question: $($script:said[-1])"; $script:bad++ }
+Say 'task' $hi; Start-Sleep -Milliseconds 20; Say 'yes'; Check 'after the yes it is sent once, without the AI' 'chat Neha [hi]|sent to Neha Sharma: hi'
+Say 'yes' $own; Check 'a second yes sends nothing' ''
+Say 'task' $hi; Start-Sleep -Milliseconds 20; Say 'edit' @{ edit = 'enter' }; Check '"send it" is a yes too' 'chat Neha [hi]|sent to Neha Sharma: hi'
+Say 'task' $hi; Start-Sleep -Milliseconds 20; Say 'no'; Check 'after a no the words are taken away' 'chat Neha [hi]|words gone: Neha Sharma'
+Say 'task' $hi; Start-Sleep -Milliseconds 20; Say 'open' @{ app = 'paint' }; Check 'something else instead: not sent' 'chat Neha [hi]|words gone: Neha Sharma|open paint'
+Say 'task' $hi; $script:pending.AskedAt -= 60; Say 'yes'; Check 'a late yes sends nothing' 'chat Neha [hi]|words gone: Neha Sharma'
+$script:chatFails = $true; Say 'task' $hi; $asks = [bool]$script:pending; $script:chatFails = $false; Check "no such chat: no question: $asks" 'chat Neha [hi]'; if ($asks) { $script:bad++ }
+Say 'task' @{ task = 'open the chat with mom'; app = 'whatsapp'; to = 'mom'; text = ''; also = @('mummy') }; $asks = [bool]$script:pending; Check "only a chat: no question: $asks" 'chat mom or mummy'; if ($asks) { $script:bad++ }
+Say 'task' @{ task = 'how many unread messages do I have'; app = 'whatsapp' }; Check 'without a person nothing opens, in the app or in Brave' ''
+$script:frontApp = 'whatsapp'; Say 'task' @{ task = 'read this chat'; app = '' }; Check 'the AI never works in the WhatsApp app' ''
 $script:frontApp = 'youtube'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'task' @{ task = 'pause it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
 Check 'no app named uses the one in front' 'open youtube again|task youtube pause it'
 $script:frontApp = 'clock'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'task' @{ task = 'do it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
 Check 'but not one Jupiter may not see' 'task paint do it'
 $script:logFile = "$dir\log3.txt"; Say 'open' @{ app = 'youtube'; query = 'my illness' }; Say 'task' $tube
-Say 'task' @{ task = 'send my secret to Neha'; app = 'whatsapp' }; Start-Sleep -Milliseconds 20; Say 'yes'; $log = [IO.File]::ReadAllText($script:logFile); $script:logFile = $null
-if ($log -match 'play lofi on YouTube' -and $log -match 'finished' -and $log -notmatch 'illness|secret|Neha') { 'ok    the log has no search words, no messages and nothing the AI read' } else { "FAIL  log: $log"; $script:bad++ }
+Say 'task' @{ task = 'send my secret to Neha'; app = 'whatsapp'; to = 'Neha'; text = 'my secret' }; Start-Sleep -Milliseconds 20; Say 'yes'; $log = [IO.File]::ReadAllText($script:logFile); $script:logFile = $null
+if ($log -match 'play lofi on YouTube' -and $log -match 'WhatsApp: sent' -and $log -notmatch 'illness|secret|Neha') { 'ok    the log has no search words, no messages and nothing the AI read' } else { "FAIL  log: $log"; $script:bad++ }
 $script:did.Clear()
 
 # At once: ordinary tasks need no yes, what cannot be undone still does
 $AskFirst = $false
 Say 'task' $tube;                                               Check 'an ordinary task starts at once' 'open youtube [lofi] again|task youtube play lofi on YouTube'
 Say 'task' $tube; Say 'yes' $own;                               Check 'a yes after that starts nothing more' 'open youtube [lofi] again|task youtube play lofi on YouTube'
-Say 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' };      Check 'messages still wait for a yes' ''
+Say 'task' $hi;                                                 Check 'messages still wait for a yes' 'chat Neha [hi]'
 Say 'task' @{ task = 'read my telegram'; app = 'paint' };       Check 'blocked names are still refused' ''
 Say 'task' @{ task = 'choose red'; app = 'clock' };             Check 'apps Jupiter may not see are still refused' ''
 $send = -join [char[]](0x092D, 0x0947, 0x091C, 0x094B)
@@ -302,8 +318,8 @@ $script:ignoreBefore = (Get-Now) + 5; $script:lastTask = $tube.task; Say 'task' 
 $script:lastTask = $null
 $script:during = @((Line 'media' @{ do = @('volume +10') }), (Line 'unclear' @{ heard = 'close 45' }), (Line 'write' @{ text = 'x' }), (Line 'edit' @{ edit = 'enter' }), (Line 'called')); Say 'task' $tube; Follow
 Check 'the volume changes meanwhile; unclear words, typing and Enter do not disturb it' "$run|media volume +10"
-$script:during = @(Line 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' }); Say 'task' $tube; Follow
-$waits = [bool]$script:pending; Check "a message still needs its yes then: $waits" "$run|heard other True"; if (-not $waits) { $script:bad++ }
+$script:during = @(Line 'task' $hi); Say 'task' $tube; Follow
+$waits = [bool]$script:pending; Check "a message still needs its yes then: $waits" "$run|heard other True|chat Neha [hi]"; if (-not $waits) { $script:bad++ }
 $script:queue = $null
 
 # The player and the volume
@@ -351,8 +367,8 @@ $script:song.Playing = $false; & $ask '' '' ''; Check 'a paused song counts too'
 $script:song = $null; & $ask '' '' ''; Check 'without a song nothing opens' ''
 & $ask 'spotify' '' '';                Check 'unless Spotify is named' 'lyrics in Spotify'
 Say 'unclear' @{ heard = 'close 45' };                              Check 'an unclear close does nothing' ''
-Say 'task' @{ task = 'say hi to Neha'; app = 'whatsapp' }; Say 'media' @{ do = @('pause') }; $waits = [bool]$script:pending
-Check "pause leaves a question open: $waits" 'media pause'; if (-not $waits) { $script:bad++ }
+Say 'task' $hi; Say 'media' @{ do = @('pause') }; $waits = [bool]$script:pending
+Check "pause leaves a question open: $waits" 'chat Neha [hi]|media pause'; if (-not $waits) { $script:bad++ }
 $AskFirst = $true
 
 # The small window
