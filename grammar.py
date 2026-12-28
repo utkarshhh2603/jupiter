@@ -1182,6 +1182,14 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:the |my |this )?(?:video|song|music|movie|episode|show) (?:is|got|has been) (?:paused|stopped)|it (?:is|got) paused|(?:the |my )?(?:video|song|music|movie) (?:has )?stopped(?: playing)?", "play"),
     (r"(?:the |my )?(?:screen|display|laptop) is (?:dark|dim|too dark|very dark|so dark|too dim)|(?:the |my )?brightness is (?:low|too low|very low)", "increase the brightness"),
     (r"(?:the |my )?(?:screen|display) is (?:bright|too bright|very bright|so bright)|(?:the |my )?brightness is (?:high|too high|very high)", "decrease the brightness"),
+    (r"(?:itna|itni|itne) (?:tez|zor se|loud) mat (?:bajao|karo|chalao)|shor (?:kam|band) (?:karo|kar do)|awaaz (?:thodi |zara )?(?:halki|dheemi|dheere) (?:karo|kar do)|(?:gaana|gaane|music|song|ise|video) (?:thoda |zara )?(?:dheere|dheemi awaaz mein|halke) (?:bajao|baja do)|(?:gaana|gaane|music|song) (?:thoda |zara )?dheere (?:chalao|chala do)", "turn the volume down"),
+    (r"(?:kuch |mujhe )?sunai nahi (?:de raha|de rahi|deta|aa raha)(?: hai)?|(?:thoda |zara )?aur tez(?: karo| kar do)?", "turn the volume up"),
+    (r"(?:sab|saari|saare|sabhi) windows? (?:ko )?(?:chota|choti|chote|neeche) (?:karo|kar do)", "minimize all windows"),
+    (r"(?:abhi )?samay kya (?:hai|hua hai|ho raha hai)|ghadi mein kya (?:time|samay|baj raha|baja)(?: hai)?", "what time is it"),
+    (r"kal (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya kal (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather tomorrow"),
+    (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
+    (r"(?:nahi )?kuch nahi(?: chahiye)?", "never mind"),
+    (r"(?:meri |mera )?list padh(?: ke|kar) (?:sunao|suna do|batao)|kya (?:kya )?(?:kharidna|lena|lana) hai", "show my list"),
     (r"i (?:need|want|have) to know (?:what )?(?:the )?time(?: it is)?|can i know the time", "what time is it"),
 ]]
 IS_SO = re.compile(rf"{THINK}(?:the |my )?(?:camera|webcam) is (?:on|open|off)(?: now)?")

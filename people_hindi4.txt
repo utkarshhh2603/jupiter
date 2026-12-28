@@ -1,0 +1,31 @@
+# Hindi in Latin letters, fourth set, written before the rules, 28 December 2026. First run: 51 of 71.
+vol- :: gaana dheere chalao | awaaz halki karo | itna tez mat bajao | shor kam karo
+vol+ :: sunai nahi de raha | awaaz aur badhao | thoda aur tez
+alarm tomorrow 7:00 :: kal subah 7 baje jaga dena
+alarm 7:00 :: subah saat baje ka alarm set karo
+alarm 6:30 :: subah saade chhe baje ka alarm lagao | saadhe chhe baje subah utha dena
+timer 120 :: do minute ka timer | 2 minute ka timer shuru karo
+timer 1800 :: aadhe ghante ka timer lagao | tees minute ka timer lagao
+reminder 3600=pani peena hai :: ek ghante baad yaad dilana ki pani peena hai | 1 ghante mein yaad dilana ki pani peena hai
+reminder tomorrow 10:00=bill bharna hai :: kal subah 10 baje yaad dilana ki bill bharna hai
+note add=chawal :: list mein chawal likh do | chawal list mein daal do | shopping list mein chawal add karo
+note show :: list mein kya kya hai | meri list padh ke sunao | kya kharidna hai
+note remove=chawal :: list se chawal hata do | chawal kat do list se
+open:spotify :: Spotify khol | Spotify chala do
+open:notepad :: Notepad khol do zara | Notepad chahiye
+close:notepad :: Notepad band kar | Notepad hata do
+search:brave=* :: Google par momos ki recipe dhundo | momos ki recipe search karo
+ai:youtube=* :: YouTube pe Taarak Mehta lagao | Taarak Mehta ka episode YouTube par chalao
+ai:spotify=* :: Kesariya baja do | Spotify pe Arijit ke gaane lagao
+nofull :: full screen hatao | choti screen karo | full screen se bahar aao
+seek +30 :: 30 second aage badhao | tees second aage karo
+seek -10 :: 10 second peeche karo | das second peeche le jao
+desktop :: sab windows chota karo | sab kuch minimize karo
+time :: time kya hua hai | samay kya hai | ghadi mein kya time hai
+weather tomorrow :: kal mausam kaisa hoga | kal garmi hogi kya
+weather rain tomorrow :: kal barish hogi kya | kal chhata le jaana chahiye kya
+wifi off :: WiFi band kar do | internet band karo
+bluetooth on :: Bluetooth chalu kar do | Bluetooth on kar do
+lock :: screen lock kar do | computer lock karo
+no :: kuch nahi | rehne de | chhodo
+chat :: bahut thak gaya yaar | bore ho raha hoon | acha chalo bye | dhanyavaad Jupiter | tum bahut ache ho | main khush hoon | mera din kharab tha | pyaar karte ho mujhse
