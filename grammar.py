@@ -1187,6 +1187,17 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
 IS_SO = re.compile(rf"{THINK}(?:the |my )?(?:camera|webcam) is (?:on|open|off)(?: now)?")
 
 
+FROZEN = re.compile(rf"{THINK}(?:the |my )?(?P<app>.+?) (?:is |has |got |just |keeps )*(?:frozen|froze|stuck|hung|hanging|crashed|crashing|not responding|hang (?:ho gaya|ho gayi|ho raha|kar raha|kar gaya)(?: hai)?)(?: (?:now|again))?")
+
+
+def frozen(text, names):
+    """ "Brave is frozen": what to say then. Closing it on a guess could lose something."""
+    p = Phrase(without_name(text))
+    if (m := FROZEN.fullmatch(" ".join(p.folded))) and (e := names.exact(m["app"].split())) and "title" in e:
+        return {"action": "show", "kind": "talk", "text": f"Wait a few seconds first. If it stays like that, say: close {e['title']}, and then: open {e['title']}. If it does not close, press Control, Shift and Escape, choose it there, and click End task."}
+    return None
+
+
 def state(text):
     t = re.sub(r"\s+", " ", re.sub(r"[^\w ]+", " ", without_name(text).lower().replace("\u2019", "").replace("'", ""))).strip()
     if m := re.fullmatch(r"(?i)\W*i (?:just )?(?:need|want|have|would like) to know ((?:the|what|how|when|who|where|if) .+)", without_name(text)):
@@ -1202,6 +1213,8 @@ def command(text, names, called=False):
         text = state(text) or text
         if IS_SO.fullmatch(" ".join(Phrase(without_name(text)).folded)):
             return None  # "the camera is on" does not open it
+        if tip := frozen(text, names):
+            return tip
     if (called or name_end(Phrase(text))) and (new := helpers.meant(text, names)) != text:  # the person taught it other words for something
         done = understood(new, names, called)
         kept = not done or (understood(text, names, called) or done)["action"] == "learn" or any(s["action"] in ("write", "openwrite", "edit", "learn", "note", "timer") or str(s.get("app")).startswith("whatsapp") for s in [done, *done.get("then", [])])

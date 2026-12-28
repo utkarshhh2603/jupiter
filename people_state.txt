@@ -8,3 +8,4 @@ nothing :: the camera is on | the camera is off | I think the camera is on
 time :: I need to know the time | can I know the time | I want to know what time it is
 world Tokyo Standard Time=Tokyo :: I need to know the time in Tokyo
 ai: :: I want to know how black holes form
+chat :: my Brave is frozen | Spotify is stuck | Brave is not responding | Spotify hang ho gaya | YouTube is stuck again

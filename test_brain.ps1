@@ -110,6 +110,8 @@ if (-not $Live) {
 
     # What it may never do.
     Check 'no close without a word for it' (Try-Brain 'I am tired of this' (Steps @{ do = 'close'; app = 'word' })) ''
+    Check 'a frozen Brave is not closed on a guess' (Try-Brain 'my Brave is frozen' (Steps @{ do = 'close'; app = 'brave' })) ''
+    Check 'nor a frozen Spotify' (Try-Brain 'my Spotify is frozen' (Steps @{ do = 'close'; app = 'spotify' })) ''
     Check 'never all of Brave' (Try-Brain 'close everything' (Steps @{ do = 'close'; app = 'brave' })) ''
     Check 'no steps that are not in the list' (Try-Brain 'x y' (Steps @(@{ do = 'yes' }, @{ do = 'type'; words = 'hi' }, @{ do = 'send'; words = 'hi' }))) ''
     Check 'no app that is not in the list' (Try-Brain 'x y' (Steps @(@{ do = 'open'; app = 'telegram' }, @{ do = 'open'; app = 'whatsapp' }, @{ do = 'open'; app = 'cmd' }))) ''
