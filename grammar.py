@@ -1260,7 +1260,9 @@ def command(text, names, called=False):
         if not kept:  # words to write, to note or to send stay as they were said
             return done
     done = understood(text, names, called)
-    if done and done.get("app") == "whatsapp":
+    if done and done.get("app") == "whatsapp" and done["action"] == "task":
+        if re.search(r"(?i)\bne\b.*\b(?:diya|liya|kiya|bheja|bola|kaha|likha)(?: (?:hai|tha|\w+ (?:pe|par|mein)))?\W*$", without_name(text)):
+            return helpers.personal.stays(without_name(text), True)  # "Neha ne block kar diya WhatsApp pe": told, no task
         return done
     if (called or name_end(Phrase(text))) and (not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "task" and unsure(done, lambda words: False)):
         return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text), bool(done) and done.get("app") != "whatsapp") or done
@@ -2184,7 +2186,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         return "", False
     if not command:
         c = " ".join(Phrase(said).canon)
-        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c) and not (YES_OR_NO.match(c) and (not name_end(p) or re.search(r"(?i)jupiter\s*[,.!?:;\u2026-]", text) or re.match(r"(?:are|do|were)\b|\w+ (?:it|there|this|that|they|he|she)\b", c)))  # but "Jupiter is the biggest planet"  # "I had pizza" is told to Jupiter: talk
+        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c) and not re.search(r"\b(?:batao|bata do|samjhao|sunao|suna do)$", c) and not (YES_OR_NO.match(c) and (not name_end(p) or re.search(r"(?i)jupiter\s*[,.!?:;\u2026-]", text) or re.match(r"(?:are|do|were)\b|\w+ (?:it|there|this|that|they|he|she)\b", c)))  # but "Jupiter is the biggest planet"  # "I had pizza" is told to Jupiter: talk
         return ("", False) if told else (said, True)  # one word can be the answer to its question
     steps = [command, *command.get("then", [])]
     if any(helpers.private(s) or s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
