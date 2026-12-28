@@ -454,6 +454,7 @@ function Invoke-Own([string]$Do) {
         }
         'ask name' { $n = Get-Setting 'name' ''; if ($n) { Write-Note "You are $n." 'Green' '(the name; not saved)'; Invoke-Speech "You are $n." } else { Write-Note 'You have not told me. Say, for example: "Jupiter, my name is Sam".' 'Yellow' -Quiet; Invoke-Speech 'You have not told me your name yet.' } }
         'brief' { Show-Result (Get-Briefing) }
+        'app' { $n = Get-FrontName; Show-Words ([pscustomobject]@{ kind = 'answer'; text = $(if ($n) { "This is $n." } else { 'No app is in front now.' }) }) }
         'song' { Show-Words ([pscustomobject]@{ kind = 'song'; text = (Get-SongText) }) }
         'redo nothing' { Write-Note 'There is nothing to repeat yet.' 'Yellow' }
         'redo no' { Write-Note 'By myself I repeat only simple things, such as the volume or "next". Please say it again in full.' 'Yellow' }
@@ -463,7 +464,8 @@ function Invoke-Own([string]$Do) {
 # The person's name, where a sentence of talk.py has a place for it. Without a name the place goes.
 function Get-Named([string]$Text) {
     $n = [string](Get-Setting 'name' '')
-    $Text = if ($n) { $Text.Replace('{name}', $n) } else { $Text -replace ',? ?\{name\}', '' }
+    $call = [string](Get-Setting 'title' ''); if (-not $call) { $call = $n }   # "call me sir"
+    $Text = if ($call) { $Text.Replace('{name}', $call) } else { $Text -replace ',? ?\{name\}', '' }
     $Text.Replace('{owner}', $(if ($n) { $n } else { 'one person' }))
 }
 # Somebody else spoke to Jupiter. It answers and does nothing: a question that is open, and what is running, stay as they are.
@@ -489,6 +491,7 @@ function Show-Words($cmd) {
 }
 
 # The fixed rules were not sure. The brain says what was meant; without an answer the rules decide.
+$QUESTION = '(?i)^\W*(and |so |but )?(what|whats|who|whos|whom|which|when|where|why|how|is (this|that|it|the|there|my)|are|was|were|does|do you|did)\b'
 function Step-Think($cmd) {
     if ($cmd.said -match '^\W*(open|close|play|search|find|start)\W*$') { $w = $Matches[1].Substring(0, 1).ToUpper() + $Matches[1].Substring(1).ToLower(); Write-Log "only: $w"; Write-Note "$w what? Please say it in one go." 'Yellow'; return }
     $at = [double]$cmd.at
@@ -513,6 +516,7 @@ function Step-Think($cmd) {
     }
     $script:brainAsked = $null
     if ($steps) { Add-BrainPast "they said: $said" }
+    elseif ($script:brainWhy -and $rules.Count -eq 1 -and $rules[0].action -eq 'task' -and -not $rules[0].app -and $said -match $QUESTION) { Write-Note "I could not find that out ($($script:brainWhy)). Please ask again." 'Yellow'; return }   # a question is no task for the app in front
     elseif ($rules) { $steps = $rules }
     else { Write-Note $(if ($script:brainWhy -match 'no answer|no connection|limit') { "I could not reach Google in time ($($script:brainWhy)). Is the internet slow? Please say it again." } else { 'I do not know that command. Please say it another way.' }) 'Yellow'; return }
     foreach ($s in $steps) {
@@ -665,7 +669,7 @@ function Step-Assistant($cmd) {
         'close' {
             $id = [string]$cmd.app
             if ($id -eq 'front') {   # "close it": the app in front, if it is one that I may use. In Brave only the tab.
-                $id = [string](Get-FrontApp)
+                $id = [string](Get-FrontApp -Any)
                 if (-not $id) { Write-Note 'Which app? For example: "Jupiter, close calculator".' 'Yellow'; return }
                 if ($id -eq 'brave') { $id = 'tab' }
             }

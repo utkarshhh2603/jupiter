@@ -124,6 +124,8 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
 
 `hindi.py`: Whisper writes spoken Hindi in Hindi letters; `latin()` writes it the way the rules read it. `command()` looks a second time with that when the first look was not sure. Words to write or to send stay as they were said.
+`Listener.which_app`: when no app was clear, or "open Word" was heard, the sound is read a second time with WhatsApp in the hint. For Word it changes only when WhatsApp fits the sound better, and never for "close".
+
 `Listener.in_hindi`: spoken Hindi of which nothing clear was understood is read a second time without the English hint. Never for a yes, for words to write or for WhatsApp; the name must be in the first reading; private in one of the two means that nothing goes out. `nearest_order`: is it still unclear, the sound is compared with the simple orders in `hindi.ORDERS`, and only a clear winner counts.
 Setting `strict` (off at first, "Jupiter, strict privacy"): an unclear sentence goes to the AI only when `personal.asks()` finds a question, an order or a topic in it. Else the answer is `KEPT`. Without that setting too, a sentence that is held back and is no question, order or topic is no task for the app in front.
 `mended.py`: the first look at a sentence: "for five, no, ten minutes" is ten minutes, "open Brave, no, forget it" does nothing. Words to write or to send stay as they were said.
@@ -170,7 +172,8 @@ A `media` command with an `app` changes the sound of that program only (`Set-App
 - "Play X on YouTube" is done without the AI: search, then the first link that is a video. "Close" with app `tab` closes the tab in front.
   `launch.title`: how the window's title looks. `launch.own`: with the person's own profile.
 - `sites`: websites opened by a fixed link in the browser `in`; `page` is what the window's title must match.
-- `closeAny`: "close" may close every window of this app, because nothing can be lost (Calculator, Spotify).
+- `closeAny`: "close" may close every window of this app, because nothing can be lost (Calculator, Spotify, Media Player, Settings).
+- After a question without an answer from the brain nothing is done: a question is never a task for the app in front (`$QUESTION` in assistant.ps1).
 - `blocked`: never opened, typed into or shown to the AI. With `always`, a page of it stops the AI in Brave too (banks,
   payments, password managers).
 

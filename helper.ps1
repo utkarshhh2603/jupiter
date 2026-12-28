@@ -73,10 +73,28 @@ function Set-AssistantSetting([string]$What, $Value) {
             return New-HelperResult $true "My voice is $(& $title $Value) now. To change it: `"Jupiter, next voice`", or `"use your old voice`"." "Hello, I am $(& $title $Value). This is how I sound now."
         }
         'name' {
-            $name = ([string]$Value -replace '[^\w\u0900-\u097F .-]', '').Trim()
+            $both = ([string]$Value) -split '/'   # "Rahul/" with the same in Hindi letters: written like the first, said like the second
+            $hindi = if ($both.Count -eq 2) { ($both[1] -replace '[^\u0900-\u097F ]', '').Trim() } else { '' }
+            $name = ($both[0] -replace '[^\w\u0900-\u097F .-]', '').Trim()
             if (-not $name) { return New-HelperResult $false 'I did not get your name. Please say it again.' }
+            if ($hindi -or $name -ne (Get-Setting 'name' '')) { Set-Setting 'hindiname' $hindi }   # another name: the old sound goes
             Set-Setting 'name' $name
             New-HelperResult $true "I will call you $name." "I will call you $name." 'the name is set (not saved here)'
+        }
+        'pace' {
+            $was = Get-Pace
+            $pace = switch ([string]$Value) { 'faster' { $was + 0.1 } 'slower' { $was - 0.1 } default { 1.1 } }
+            $pace = [math]::Round([math]::Min(1.5, [math]::Max(0.8, $pace)), 2)
+            Set-Setting 'pace' $pace
+            if ($pace -eq $was -and $Value -ne 'normal') { return New-HelperResult $true "This is as $(if ($Value -eq 'faster') { 'fast' } else { 'slow' }) as I can speak." "This is as $(if ($Value -eq 'faster') { 'fast' } else { 'slow' }) as I can speak." }
+            New-HelperResult $true 'I speak like this now. To change it: "Jupiter, speak faster", "speak slower" or "speak at normal speed".' 'I speak like this now.'
+        }
+        'title' {   # how to speak to the person; their name stays
+            $title = [string]$Value
+            if ($title -eq 'off') { Set-Setting 'title' ''; return New-HelperResult $true 'I use your name again.' 'I use your name again.' }
+            if ($title -notmatch '^[a-z]{2,10}$') { return New-HelperResult $false 'I did not get that. Please say it again.' }
+            Set-Setting 'title' $title
+            New-HelperResult $true "I will call you $title. To change it back: `"Jupiter, call me by my name`"." "Okay, $title."
         }
         default { New-HelperResult $false 'I do not know that setting.' }
     }
@@ -204,7 +222,7 @@ function Invoke-Stopwatch([string]$Do, [DateTime]$Now) {
 function Get-Briefing {
     if ($script:AssistantDryRun) { return New-HelperResult $true 'Would tell about the day.' }
     $now = Get-HelperNow; $c = [Globalization.CultureInfo]::GetCultureInfo('en-US')
-    $name = Get-Setting 'name' ''
+    $name = Get-Setting 'title' ''; if (-not $name) { $name = Get-Setting 'name' '' }
     $hello = if ($now.Hour -ge 4 -and $now.Hour -lt 12) { 'Good morning' } elseif ($now.Hour -ge 12 -and $now.Hour -lt 17) { 'Good afternoon' } else { 'Good evening' }
     $parts = @("$hello$(if ($name) { ", $name" }). It is $($now.ToString('h:mm tt', $c)) on $($now.ToString('dddd, d MMMM', $c)).")
     if (Get-Setting 'city' $null) { $w = Invoke-Weather ([pscustomobject]@{ do = 'show'; day = ''; city = '' }); if ($w.Ok) { $parts += $w.Say } }

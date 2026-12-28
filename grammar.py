@@ -498,7 +498,7 @@ def open_command(p, names, i, j, known_only):
     a, b = trim(p, i, j)
     if a >= b:
         return None
-    entry = names.exact(p.folded[i:j]) or names.exact(p.folded[a:b]) or names.by_id.get(CLOSE_HEARD.get("".join(p.folded[a:b])))
+    entry = names.exact(p.folded[i:j]) or names.exact(p.folded[a:b]) or names.by_id.get(OPEN_HEARD.get("".join(p.folded[a:b])))
     if not entry and b - a == 1 and (folder := FOLDERS.get(p.folded[a])) and not known_only:
         return {"action": "folder", "folder": folder}
     entry = entry or names.find(p.folded[a:b])
@@ -965,9 +965,15 @@ INSIDE = re.compile(r"\b(?:tabs?|popups?|pop|ads?|advertisement|dialog|menu|page
 # How Whisper wrote "Spotify" and "WhatsApp" after "close". Only there: "volume 45" is a number.
 SHUTS = r"(?:close|quit|exit|shut down|shut|kill|leave|remove|get rid of)"
 # Not "close the window": people say that to each other, and "Jennifer" can be heard as "Jupiter".
-CLOSE_THIS = re.compile(rf"(?:close|quit|exit) (?:{THAT}|this window){END}|(?:ise|ye|wo) (?:band|close) {KARO}{END}")
+CLOSE_THIS = re.compile(rf"(?:close|quit|exit) (?:{THAT}|this window|(?:this|that|the|current|the current) (?:app|application|program)){END}|(?:(?:ise|ye|wo|is|iss) (?:(?:app|application|program) )?(?:ko )?)(?:band|close) {KARO}{END}")
 SHUTS_FIRST = re.compile(rf"{SHUTS} (?P<name>.+?){END}")
-CLOSE_HEARD = {"45": "spotify", "fortyfive": "spotify", "spitifi": "spotify", "spitify": "spotify", "wordstamp": "whatsapp", "wordsir": "whatsapp", "wordsapp": "whatsapp", "whatsup": "whatsapp", "wordsup": "whatsapp", "spottyfy": "spotify", "spotfy": "spotify", "crow": "chrome", "voxetreader": "foxit", "solidhere": "solitaire", "youtwo": "youtube", "you2": "youtube"}
+CLOSE_HEARD = {"45": "spotify", "fortyfive": "spotify", "spitifi": "spotify", "spitify": "spotify", "wordstamp": "whatsapp", "wordsir": "whatsapp", "wordsapp": "whatsapp", "whatsup": "whatsapp", "wordsup": "whatsapp", "wordsab": "whatsapp", "wordsap": "whatsapp", "wordsign": "whatsapp", "wordshap": "whatsapp", "wordshop": "whatsapp", "whatsap": "whatsapp", "whatsat": "whatsapp", "whatsout": "whatsapp", "whatsanapp": "whatsapp", "world": "word", "vatsapp": "whatsapp", "vatsap": "whatsapp", "spottyfy": "spotify", "spotfy": "spotify", "crow": "chrome", "voxetreader": "foxit", "solidhere": "solitaire", "youtwo": "youtube", "you2": "youtube"}
+# "WhatsApp kholo" with a Hindi accent, as Whisper wrote it: "watch shape kholo", "vaat safe kholo", "hot save kholo". Nothing else may be in the order.
+LIKE_WHATSAPP = re.compile(r"(?i)((?:^|jupiter)\W*(?:and |please )?)(?:wh?|vh?|bh|h)[aeo]\w{0,3}\W{0,2}s(?:ave|afe|hape|haap|ab|ap)( (?:kholo|khol do|open karo|open kar do|chalu karo)\W*)$")
+# "What app should I use" is a question about apps. "What app" alone is how "WhatsApp" is often written.
+WHAT_APP = re.compile(r"(?i)((?:^|jupiter)\W*(?:and |so |but |tell me )?)what (apps?|applications?) (?=(?:should|shall|is|are|was|were|do|does|did|can|could|would|will|to|has|have|had|am|you|i|we|works?|lets?|helps?|makes?|for)\b)")
+# "Open Word, save" is how Whisper writes a Hindi "WhatsApp". Not after "close": there Word may have something to save.
+OPEN_HEARD = {**CLOSE_HEARD, "wordsave": "whatsapp", "heartsave": "whatsapp", "whats": "whatsapp", "whatsan": "whatsapp", "vats": "whatsapp"}
 TAB = re.compile(rf"(?:(?:the|this|that|current|my|open|is|iss|ye|wo) )*(?:tab|page|website|webpage)(?: ko)?")
 
 
@@ -1345,6 +1351,9 @@ def by_letters(text, names, called=False):
     again = one_look(f"{NAME}, {helpers.hindi.latin(without_name(text))}", names, True)
     if not again or again["action"] in ("write", "openwrite", "edit"):
         return done
+    if again["action"] == "setting" and again["what"] == "name":  # written in Latin letters, and said as in Hindi
+        letters = [w for w in re.findall(r"[\u0900-\u097f]+", text) if helpers.hindi.latin(w).strip().lower() in again["value"].lower().split()]
+        return {**again, "value": f"{again['value'].title()}/{' '.join(letters)}"} if letters else again
     if again.get("app") == "whatsapp" and again["action"] == "task":
         return {**again, "task": without_name(text)}
     if vague(done) and helpers.private(again):
@@ -1374,6 +1383,10 @@ def one_look(text, names, called=False):
             text = f"{NAME}, {meant}"
         if not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):  # "band kar dena ab" is "band karo"
             text = re.sub(r"(?i)(\b(?:karo|do|dena|lagao|chalao|bajao|kholo)) ab(?=\W*$)", r"\1", text)
+            text = WHAT_APP.sub(r"\1which \2 ", text)
+            text = re.sub(r"(?i)((?:^|jupiter)\W*(?:(?:please|can you) )?(?:open|start|launch) )what app(?=\W*$|\W+please\W*$)|((?:^|jupiter)\W*)what app(?= (?:kholo|khol do|open karo)\W*$)", r"\1\2WhatsApp", text)
+            text = LIKE_WHATSAPP.sub(lambda m: f"{m[1]}WhatsApp{m[2]}", text)
+            text = re.sub(r"(?i)\b((?:next|previous|agla|pichla) (?:song|gaana|gana|track),?) (?:kholo|khalo)\b", r"\1 chalao", text)  # "chalao", heard in noise
             text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata|rok|badha|ghata|bada|dikha|suna|daal|dal|nikal|bata|roka|chhod|badal|likh|jod) dena(?=\W*$)", r"\1 do", text)
             if not re.search(r"(?i)\b(?:kaise|kab|kyun?|kya|kahan|mujhe|humein|chahiye|yaad)\b|\bto\b", text):  # "band karna" said as an order
                 text = re.sub(r"(?i)\b(band|chalu|lock|open|close|kam|zyada|tez|start|stop|mute) karna(?=\W*$)", r"\1 karo", text)

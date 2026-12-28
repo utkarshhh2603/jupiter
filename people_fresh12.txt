@@ -1,0 +1,30 @@
+# Made up on 28 December 2026, before the rules.
+open:whatsapp :: open Word sab | open Wordsap | open what sap | open Whats an app | please open Word sup | open vats app
+open:word :: open Word | open Word please | open Microsoft Word | launch Word | Word kholo
+close:whatsapp :: close Word sab | close what sap
+close:word :: close Word | close Microsoft Word | Word band karo
+weather :: weather report | give me the weather report | what is today's weather report | watch the weather report today | show me the weather report for today | aaj ka weather report batao | what's the radar report today | weather update please
+weather tomorrow :: what's the weather report for tomorrow | tomorrow's weather report
+weather=Mumbai :: weather report for Mumbai | tell me the weather report for today in Mumbai | give me today's weather report for Mumbai
+app :: which app is this | what application is this | what is this app | which application is open right now | what app is open on my screen | which app am I using | what is the name of this app | which window is in front | ye kaun sa app hai | kaunsa app khula hai
+close:front :: close that app | close this application | close the app | please close this program | ye app band karo | is app ko band kar do
+set title madam :: call me madam from now on
+set title sir :: call me sir always | call me sir | from now on call me sir | please call me sir | you can call me sir | address me as sir | mujhe sir bolo
+set title boss :: call me boss | always call me boss
+set title off :: stop calling me sir | don't call me sir | call me by my name | call me by my name again
+set name Rahul :: call me Rahul | call me Rahul from now on
+ai: :: what app should I use for photo editing | what app is best for notes | what app do you like
+open:whatsapp :: open what app | what app kholo
+nothing :: he calls me sir | call me later | call me tomorrow
+set pace faster :: speak faster | speak a little faster | talk faster | can you talk a bit faster | increase your voice speed | increase the voice speed | make your voice faster | you speak too slow | you are talking too slowly | your voice is too slow | speed up your voice | jaldi bolo | increase your speaking speed
+set pace slower :: speak slower | please speak slowly | talk a little slower | your voice is too fast | you talk too fast | don't talk so fast | slow down your voice
+set pace normal :: speak at normal speed | talk at a normal pace | speak normally
+faster :: play it faster | speed up
+slower :: slow down | the video is too fast
+vol+ :: speak louder
+nothing :: he talks too fast | my sister speaks slowly
+vol+ :: increase the voice | raise your voice
+vol- :: reduce the voice
+set pace slower :: reduce the voice speed a bit
+set name Rahul/राहुल :: मेरा नाम राहुल है | mera naam राहुल hai | call me राहुल
+set name Priya/प्रिया :: मेरा नाम प्रिया है

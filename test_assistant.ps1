@@ -214,11 +214,17 @@ Say 'routine' @{ do = 'run'; name = 'study mode'; steps = Steps };   Check 'a ro
 $script:name = 'Sam'; $oldSetting = ${function:Get-Setting}; function Get-Setting($n, $d) { if ($n -eq 'name') { $script:name } else { $d } }
 $oldSpeech = ${function:Invoke-Speech}; function Invoke-Speech($t) { [void]$script:did.Add("say $t") }
 Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check 'hello back, with the name' 'say Hi, Sam! What can I do for you?'
+$plain = ${function:Get-Setting}; function Get-Setting($n, $d) { if ($n -eq 'name') { $script:name } elseif ($n -eq 'title') { 'sir' } else { $d } }
+Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check '"call me sir"' 'say Hi, sir! What can I do for you?'
+${function:Get-Setting} = $plain
 function Get-WorldTime($z, $p) { "In $p it is noon ($z)." }
 $keep = $script:song; $script:song = [pscustomobject]@{ Title = 'Kesariya'; Artist = 'Arijit Singh'; Playing = $true }
 Say 'own' @{ do = 'song' };                                           Check 'what plays now, without the AI' 'say Kesariya, by Arijit Singh'
 $script:song = $null; Say 'own' @{ do = 'song' };                     Check 'nothing plays' 'say Nothing is playing now.'
 $script:song = $keep
+function Get-FrontName { $script:frontName }
+$script:frontName = 'Media Player'; Say 'own' @{ do = 'app' };        Check 'which app is this' 'say This is Media Player.'
+$script:frontName = ''; Say 'own' @{ do = 'app' };                    Check 'no app is in front' 'say No app is in front now.'
 Say 'own' @{ do = 'world'; zone = 'Tokyo Standard Time'; place = 'Tokyo' }; Check 'the time in another place' 'say In Tokyo it is noon (Tokyo Standard Time).'
 Say 'show' @{ kind = 'talk'; text = 'I belong to {owner}.' };  Check 'only words for conversation' 'say I belong to Sam.'
 Say 'guest' @{ do = 'hi' };     Check 'somebody else says hi' "say Hi! I am Jupiter, Sam's personal assistant."

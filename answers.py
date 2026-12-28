@@ -234,6 +234,7 @@ CANNOT = [(re.compile(rf"(?:{p})(?: (?:please|now|karo|kar do))?"), text) for p,
 ]]
 RULES = [(what, re.compile(rf"(?:{p})")) for what, p in [
     ("song", r"(?:which|what) (?:song|track|music|tune)(?: (?:is|are))?(?: (?:this|that|it|on|playing|on now|playing now|playing right now|this one|you playing))+|(?:what|which) is (?:this|that|the) (?:song|track|music|tune)(?: called)?|(?:what is|whats) (?:playing|the song|the name of (?:this|the) (?:song|track))(?: (?:now|right now|called|on spotify))?|who (?:sings|sang|is singing|is the singer of|made)(?: (?:this|that|it))(?: (?:song|one|track))?|who is (?:this|the) (?:singer|artist)|(?:name|tell me) (?:this|that|the) song|(?:ye|yeh|yah|abhi) (?:wala )?(?:kaunsa|kaun sa|konsa) (?:gaana|gana|song) (?:hai|chal raha hai|baj raha hai)|(?:ye|yeh|yah) (?:gaana|gana|song) (?:kaunsa|kaun sa|konsa|kiska|kisne gaya) (?:hai|)|(?:kaunsa|kaun sa|konsa) (?:gaana|gana|song) (?:chal|baj) raha hai|(?:ye|yeh|yah) (?:gaana|gana|song) (?:kisne gaya(?: hai)?|kiska hai)"),
+    ("app", r"(?:(?:can you )?tell me )?(?:which|what) (?:app|application|program|window)(?: (?:is|am i|are we|do i have))?(?: (?:this|that|it|open|opened|running|in front|using|in|on|right now|right|now|here|currently|(?:on|in) (?:my|the) (?:screen|window|laptop)))+|what is (?:the name of )?(?:this|that|the current) (?:app|application|program)(?: called)?|what is (?:this|the) (?:app|application|program) (?:that |which )?(?:you (?:just )?(?:have )?opened|(?:is |i have )?(?:open|opened|running))(?: (?:right now|now|(?:on|in) (?:my|the) (?:screen|window|laptop)))*|(?:ye |yeh |abhi )*(?:kaun ?sa|kaun ?si|konsa|konsi) (?:app|application|program)(?: (?:khula|khuli|chal|raha|rahi|open|abhi|hua|hui))*(?: hai)?"),
     ("watch start", r"(?:start|begin|run|open and start)(?: the| a| my)? stop ?watch|stop ?watch (?:start|chalu|shuru|on)(?: karo| kar do)?"),
     ("watch stop", r"(?:stop|pause|end|halt)(?: the| my)? stop ?watch|stop ?watch (?:stop|band|bandh|pause|rok|roko)(?: karo| kar do| do)?"),
     ("watch reset", r"(?:reset|clear|restart)(?: the| my)? stop ?watch|stop ?watch reset(?: karo| kar do)?"),
@@ -249,7 +250,11 @@ RULES = [(what, re.compile(rf"(?:{p})")) for what, p in [
 DICE = re.compile(rf"(?:roll|throw)(?: (?P<n>a|the|one|two|three|2|3|\d))? (?:dice|die|dices)|(?:dice|pasa|paasa) (?:roll|throw|phenko|phek do|phenk do)(?: karo)?")
 BETWEEN_NUMBERS = re.compile(rf"(?:(?:pick|choose|give me|say|think of|generate|tell me) )?(?:a |any |one )?(?:random )?number (?:between|from) (?P<a>{NUM}) (?:and|to|till|se) (?P<b>{NUM})|(?P<a2>{NUM}) (?:se|aur) (?P<b2>{NUM}) (?:ke beech|ke bich|tak)(?: mein| me)?(?: se)?(?: (?:koi|ek))*(?: bhi)? (?:number|sankhya)(?: (?:batao|bolo|chuno|do|bata do|socho))?")
 CHOOSE = re.compile(r"(?:(?:choose|pick|decide|select)(?: one)?(?: for me)?(?: between| from)? |should i (?:have|eat|drink|wear|choose|take|buy|get|watch|play|do) |help me choose(?: between)? )(?P<a>[^,]+?)(?: and | or |, or )(?P<b>.+)|(?P<a2>\w+) (?:or|ya) (?P<b2>\w+)(?:,? you (?:choose|pick|decide|tell me))?")
-NAME = re.compile(r"(?:from now on )?(?:my name is|call me|you can call me|mera naam|remember my name is|remember my name) (?P<n>[^\W\d_]+(?: [^\W\d_]+)??)(?: hai)?")
+NAME = re.compile(r"(?:from now on )?(?:my name is|call me|you can call me|mera naam|remember my name is|remember my name) (?P<n>[^\W\d_]+(?: [^\W\d_]+)??)(?: hai| from now on)?")
+# How to speak to the person. It is not their name: that one stays.
+CALLED = r"(?P<t>sir|maam|madam|boss|chief|captain|master|bro|bhai|dost|buddy|king|queen)"
+TITLE = re.compile(rf"(?:please |always |from now on |you can |you should |just )*(?:call|address) me (?:as )?{CALLED}(?: (?:from now on|always|from now|instead))*|(?:aaj se |ab se |hamesha )*mujhe {CALLED.replace('?P<t>', '?P<t2>')} (?:bolo|bulao|bola karo|bulaya karo|kaho|kaha karo)")
+NO_TITLE = re.compile(rf"(?:please )?(?:(?:stop|quit) calling|do not call|dont call|never call) me {CALLED.replace('?P<t>', '?:')}(?: (?:any ?more|again))?|(?:just |please )*(?:call me by|use) my (?:own |real )?name(?: again| only)?|mujhe {CALLED.replace('?P<t>', '?:')} (?:mat|na) (?:bolo|bulao|kaho)")
 NOT_NAMES = set("a an the back later again now when if up on at in not on when tomorrow today what kya cab taxi an please by from maybe crazy old once soon jupiter you my your his her".split())
 WHO = "I am Jupiter, a voice assistant on this laptop. I open apps, play music and videos, set timers, and do what you teach me."
 HELP = ("You can say: open Spotify; play a song or a video; volume 40; set a timer for 10 minutes; remind me at 6 to call home; will it rain today; add milk to my list; "
@@ -348,8 +353,13 @@ def answer(text):
     if m := BETWEEN_NUMBERS.fullmatch(t):
         a, b = sorted((int(value(m["a"] or m["a2"])), int(value(m["b"] or m["b2"]))))
         return told(f"{random.randint(a, b)}.")
+    if m := TITLE.fullmatch(t):
+        return {"action": "setting", "what": "title", "value": m["t"] or m["t2"]}
+    if NO_TITLE.fullmatch(t):
+        return {"action": "setting", "what": "title", "value": "off"}
     if m := NAME.fullmatch(t):
-        name = p.original(*[i for i in (len(p.words) - len(m["n"].split()) - (t.endswith(" hai")), len(p.words) - (t.endswith(" hai")))])
+        end = len(p.words) - (3 if t.endswith(" from now on") else t.endswith(" hai"))
+        name = p.original(end - len(m["n"].split()), end)
         if not set(m["n"].split()) & NOT_NAMES:
             return {"action": "setting", "what": "name", "value": name[:40]}
     if m := CHOOSE.fullmatch(t):

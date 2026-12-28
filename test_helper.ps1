@@ -296,6 +296,8 @@ try {
     # The voice
     $VOICES = 'heart', 'bella', 'george'; $script:there = $true; $script:ended = 0
     function Test-HumanVoice { $script:there }; function Stop-HumanVoice { $script:ended++ }
+    function Get-Pace { $p = Get-Setting 'pace' 1.1; if ($p -is [bool] -or -not ($p -as [double])) { return 1.1 }; [math]::Min(1.5, [math]::Max(0.8, [double]$p)) }
+    function Get-SaidNames { $n = [string](Get-Setting 'name' ''); $h = [string](Get-Setting 'hindiname' ''); if ($n -and $h) { @{ $n = $h } } else { @{} } }
     function Get-HumanVoice { $v = [string](Get-Setting 'voice' ''); if ($v -in $VOICES) { $v } }
     function Voice($v) { (Set-AssistantSetting 'voice' $v).Say }
     Check 'which voices' (Voice list) 'I can speak as Heart, Bella or George.'
@@ -307,6 +309,13 @@ try {
     $script:there = $false; Check 'not installed: it stays as it is' "$(Voice heart) $(Get-HumanVoice)" 'The human voices are not installed. '
     # The name and the briefing
     Check 'my name is' (Set-AssistantSetting 'name' 'Rahul').Say 'I will call you Rahul.'
+    $hindi = -join [char[]](0x930, 0x93E, 0x939, 0x941, 0x932)
+    Check 'a name in Hindi letters: how it is said' "$((Set-AssistantSetting 'name' "Rahul/$hindi").Say) $((Get-SaidNames)['Rahul'] -eq $hindi)" 'I will call you Rahul. True'
+    Check 'the same name again keeps the sound, another one does not' "$([void](Set-AssistantSetting 'name' 'Rahul'); (Get-SaidNames).Count) $([void](Set-AssistantSetting 'name' 'Priya'); (Get-SaidNames).Count)" '1 0'
+    [void](Set-AssistantSetting 'name' 'Rahul')
+    Check 'speak faster, slower, and never too much' "$([void](Set-AssistantSetting 'pace' 'faster'); Get-Pace) $([void](Set-AssistantSetting 'pace' 'slower'); Get-Pace) $(1..9 | ForEach-Object { [void](Set-AssistantSetting 'pace' 'faster') }; Get-Pace) $((Set-AssistantSetting 'pace' 'faster').Say) $([void](Set-AssistantSetting 'pace' 'normal'); Get-Pace)" '1.2 1.1 1.5 This is as fast as I can speak. 1.1'
+    Check 'call me sir: the name stays' "$((Set-AssistantSetting 'title' 'sir').Say) $(Get-Setting 'title' '') $(Get-Setting 'name' '')" 'Okay, sir. sir Rahul'
+    Check 'call me by my name' "$((Set-AssistantSetting 'title' 'off').Say)$(Get-Setting 'title' '')" 'I use your name again.'
     Check 'signs are not part of a name' (Set-AssistantSetting 'name' '"$(x)"').Say 'I will call you x.'
     [void](Set-AssistantSetting 'name' 'Rahul'); $script:timers = $null; Remove-Item "$script:helperHome\timers.json" -ErrorAction SilentlyContinue; Set-Notes @()
     $old = $script:now; $script:now = [DateTime]'2026-12-28 08:05'; $script:city = Get-Setting 'city' $null; $script:settings.Remove('city'); function Get-Battery { [pscustomobject]@{ BatteryStatus = 2; EstimatedChargeRemaining = 20 } }

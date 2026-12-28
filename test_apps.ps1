@@ -495,6 +495,9 @@ try {
     New-Window 23 'CalculatorApp.exe' 'Calculator'; New-Window 24 'CalculatorApp.exe' 'Calculator'
     Check 'every Calculator goes, also one you opened' "$((Close-App -Id 'calculator').Message) $($closed -join ',')" 'Calculator is closed. 23,24'
     Check 'nothing to close is said plainly' (Close-App -Id 'calculator').Message 'Calculator is not open.'
+    $closed.Clear(); New-Window 25 'Microsoft.Media.Player.exe' 'My holiday - Media Player'; $desk.Front = 25; $script:vaOwned.Clear()
+    Check 'Media Player in front: its name, never its title' "$(Get-FrontName)|$(Get-FrontApp)|$(Get-FrontApp -Any)" 'Media Player||mediaplayer'
+    Check 'Media Player goes, also one you opened' "$((Close-App -Id 'mediaplayer').Message) $($closed -join ',')" 'Media Player is closed. 25'
     $closed.Clear(); $script:onStart = { $desk.Windows['1'].Title = "$([IO.Path]::GetFileName(@($started)[-1].Trim('`"', ' '))) - Notepad"; $desk.Front = 1 }
     $script:vaOwned.Clear(); [void](Add-VaOwned (Get-VaApp 'notepad') $desk.Windows['1'] '' '' @(1))
     Check 'a Notepad window that was already open is not closed' "$((Close-App -Id 'notepad').Message) $($closed.Count)" 'That Notepad window was already open before, so it may hold things of yours. Please close it yourself. 0'

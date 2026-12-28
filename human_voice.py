@@ -2,7 +2,7 @@
 
     voice-env\\Scripts\\python.exe human_voice.py [--home FOLDER] [--to-file FILE.wav]
 
-In (stdin, one JSON line each): {"say": "It is late.", "voice": "heart", "id": 3}  or  {"stop": true}. Closing stdin ends it.
+In (stdin, one JSON line each): {"say": "It is late.", "voice": "heart", "pace": 1.1, "names": {"Rahul": "राहुल"}, "id": 3}  or  {"stop": true}. Closing stdin ends it.
 Out (stdout, one line each): ready, began 3, ended 3, failed 3 WHY. "ended" always comes, also after a stop or a failure.
 --to-file: no sound at all, the speech goes into a file (tests, samples)."""
 import argparse
@@ -17,6 +17,8 @@ HOME = os.path.join(os.environ.get("LOCALAPPDATA", ""), "VoiceAssistant", "human
 MODEL, STYLES = "kokoro-v1.0.onnx", "voices-v1.0.bin"
 VOICES = {"heart": ("af_heart", "en-us"), "bella": ("af_bella", "en-us"), "nicole": ("af_nicole", "en-us"), "emma": ("bf_emma", "en-gb"),
           "michael": ("am_michael", "en-us"), "fenrir": ("am_fenrir", "en-us"), "puck": ("am_puck", "en-us"), "george": ("bm_george", "en-gb")}
+
+PACE, SLOWEST, FASTEST = 1.1, 0.8, 1.5
 
 
 def tell(text):
@@ -97,7 +99,42 @@ def load(home):
     return Kokoro.from_session(ort.InferenceSession(os.path.join(home, MODEL), o, providers=["CPUExecutionProvider"]), os.path.join(home, STYLES))
 
 
-def speech(model, text, voice, stop):
+def tight(a, rate, pace):
+    """The sound without the silence that the model puts around it (up to half a second), and with the short pause that people make."""
+    import numpy as np
+
+    loud = np.flatnonzero(np.abs(a) > 0.01 * max(0.01, float(np.abs(a).max()))) if len(a) else []
+    if len(loud):
+        a = a[max(0, loud[0] - int(rate * 0.03)) : loud[-1] + int(rate * 0.06)]
+    return np.concatenate([a, np.zeros(int(rate * 0.25 / pace), a.dtype)])
+
+
+def as_hindi(model, name):
+    """The sounds of a name in Hindi letters, with sounds that the English voices know, and with weight on its first part: they swallow the rest."""
+    s = re.sub(r"\(\w+\)", "", model.tokenizer.phonemize(name, "hi")).strip().replace("ʂ", "ʃ")
+    s = re.sub(r"r(?=[^aeiouɪʊəʌɛɔæɑːˈˌ]|$)", "ɹ", s)
+    words = []
+    for w in s.split():
+        before = w.split("ˈ")[0]
+        words.append("ˈ" + w.replace("ˈ", "ˌ") if "ˈ" in w and re.search(r"[aeiouɪʊəʌɛɔæɑ]", before) else w)
+    return " ".join(words)
+
+
+def sounds(model, part, language, names):
+    """The sounds of a sentence, with the person's name as in Hindi, or None: in English "Ut" is said as in "but"."""
+    out = model.tokenizer.phonemize(part, language)
+    done = False
+    for name, hindi in names.items():
+        if re.search(rf"\b{re.escape(name)}\b", part):
+            english = model.tokenizer.phonemize(name, language).strip()
+            proper = as_hindi(model, hindi)
+            if not english or not proper or english not in out:
+                continue
+            out, done = out.replace(english, proper), True
+    return out if done else None
+
+
+def speech(model, text, voice, stop, pace=PACE, names={}):
     """The parts of a text as sound. The next part is made while the last one plays."""
     import numpy as np
 
@@ -109,10 +146,11 @@ def speech(model, text, voice, stop):
             for part in sentences(text):
                 if stop.is_set():
                     break
-                a, rate = model.create(part, voice=name, speed=1.0, lang=language)
+                said = sounds(model, part, language, names)
+                a, rate = model.create(said or part, voice=name, speed=pace, lang=language, is_phonemes=bool(said))
                 peak = float(np.abs(a).max()) if len(a) else 0
                 a = a * (0.6 / peak) if peak > 0.01 else a  # the voices are not equally loud
-                ready.put((np.concatenate([a, np.zeros(int(rate * 0.12), a.dtype)]), rate))
+                ready.put((tight(a, rate, pace), rate))
             ready.put(None)
         except Exception as exc:
             ready.put(exc)
@@ -170,7 +208,8 @@ def main():
         n, started = int(x.get("id") or 0), []
         try:
             voice = x.get("voice") if x.get("voice") in VOICES else "heart"
-            speaker.play(speech(model, str(x["say"])[:1500], voice, stop), stop, lambda: started or (started.append(1), tell(f"began {n}")))
+            pace = min(FASTEST, max(SLOWEST, float(x.get("pace") or PACE)))
+            speaker.play(speech(model, str(x["say"])[:1500], voice, stop, pace, x["names"] if isinstance(x.get("names"), dict) else {}), stop, lambda: started or (started.append(1), tell(f"began {n}")))
         except Exception as exc:
             tell(f"failed {n} {type(exc).__name__}: {' '.join(str(exc).split())[:150]}")
         tell(f"ended {n}")

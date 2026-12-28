@@ -128,6 +128,7 @@ if (-not $Live) {
     $rule = @{ action = 'open'; app = 'youtube'; query = 'the same' }
     $script:BrainMs = 400; $script:BrainNextMs = 100
     Check 'no internet: the rules' "$(Try-Brain 'x y' 'cut' $rule) $($script:brainWhy)" 'open youtube [the same] no connection to Google'
+    Check 'no answer to a question: it is no task for the app in front' "$(Try-Brain 'what is the thing in my window?' 'cut' @{ action = 'task'; task = 'what is the thing in my window?' })|$($notes -match 'Please ask again' | Measure-Object | ForEach-Object Count)" '|1'
     Check 'the first is slow: the second model helps' "$(Try-Brain 'x y' @('never', (Steps @{ do = 'open'; app = 'paint' })) $rule) $($sent.Count)" 'open paint 2'
     Check 'the first is full: the second at once' "$(Try-Brain 'x y' @(429, (Steps @{ do = 'open'; app = 'paint' })) $rule) $($sent.Count)" 'open paint 2'
     $t = [Diagnostics.Stopwatch]::StartNew(); Check 'both too slow: the rules' "$(Try-Brain 'x y' 'never' $rule) $($sent.Count) $($t.Elapsed.TotalSeconds -lt 2)" 'open youtube [the same] 2 True'

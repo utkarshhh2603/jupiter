@@ -372,6 +372,25 @@ class Listener:
         again, _, _ = self.recognizer.read("")  # it often misspells the name, so that may differ
         return grammar.alike(text, again) or grammar.alike(grammar.without_name(text), again)
 
+    def which_app(self, command, heard, text, score, called):
+        """(command, heard, text, score) after a second reading that also knows WhatsApp, when no app was clear, or Word was: the hint has
+        "open Word" in it, and "WhatsApp" with a Hindi accent then became "Word". In the hint for everything it made other sentences worse."""
+        r = self.recognizer
+        if not getattr(r, "quick", False) or not command or command.get("then") or not (
+                command["action"] in ("unknown_app", "unclear") or command["action"] == "task" and re.search(r"(?i)\b(?:kholo|khol do)\W*$", text) or command["action"] == "open" and command.get("app") == "word" and not command.get("query")):
+            return command, heard, text, score
+        words, second, _ = r.read(r.plain + " Open WhatsApp. Close WhatsApp. WhatsApp kholo. Word kholo." if called else " ".join([r.named, *(f"{grammar.NAME}, {x}." for x in ("open WhatsApp", "close WhatsApp", "WhatsApp kholo", "Word kholo"))]))
+        words = " ".join(words.split())
+        again = grammar.command(words, self.names, called)
+        if again and again["action"] in ("open", "close") and (again.get("app") == "whatsapp" or again.get("app") == "word" and command["action"] == "unknown_app") and not again.get("query") and not again.get("then") and second > -0.7:
+            if command.get("app") == "word":  # it was clear: only when WhatsApp fits the sound better
+                name = "" if called else f"{grammar.NAME}, "
+                word, whatsapp = r.fit([f"{name}open Word.", f"{name}open WhatsApp."])
+                if whatsapp <= word:
+                    return command, heard, text, score
+            return again, words, words, second
+        return command, heard, text, score
+
     def in_hindi(self, command, heard, text, score, called, spoken):
         """(command, heard, text, score, private) after a second reading, for spoken Hindi of which the first one made nothing clear.
         The hint is in English, and bends Hindi towards it ("gaana roko" to "goana, rock do"). The name has to be in the first reading."""
@@ -493,6 +512,7 @@ class Listener:
         else:
             command = grammar.command(text, self.names, bool(called))
             try:
+                command, heard, text, score = self.which_app(command, heard, text, score, bool(called))
                 command, heard, text, score, private = self.in_hindi(command, heard, text, score, bool(called), phrase.spoken)
             except RuntimeError:  # the graphics card failed: the first reading still counts
                 pass

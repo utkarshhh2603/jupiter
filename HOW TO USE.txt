@@ -17,6 +17,7 @@ ALWAYS ON "Jupiter, start with Windows" or "don't start with Windows". When it s
           Its window is then a button in the taskbar.
 ALOUD     It says answers and problems aloud, in English. "Jupiter, be quiet" turns that off, "Jupiter, speak again" turns it on.
           Its voice: "change your voice to Heart", "next voice", "what voices do you have", "use your old voice".
+          Its speed: "speak faster", "speak slower", "speak at normal speed".
           Eight human voices: Heart, Bella, Nicole, Emma, Michael, Fenrir, Puck, George. They are made on this laptop; nothing is sent.
           It never reads out messages, or what the AI saw.
 VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
@@ -52,7 +53,8 @@ CLOSE     "close calculator"                     "calculator band karo"
           Only windows Jupiter opened. Exceptions: every window of Calculator, Spotify and WhatsApp is
           closed, and "close Brave" closes the Brave window on top, with all its tabs. "Close YouTube" and
           "close WhatsApp on Brave" close only that tab, also when it is behind another one. "Close this tab" closes the one in front.
-          "Close it" or "close this window" closes the app in front. In Brave that is only the tab.
+          "Close it" or "close this app" closes the app in front. In Brave that is only the tab.
+          "Which app is this" tells the name of the app in front, without Google.
 WRITE     "open notepad and write hello world"   "notepad kholo aur hello world likho"
           "write good morning"                   "good morning likho"
           If "write" is misheard, say "type".
@@ -161,6 +163,8 @@ OTHERS    When somebody else says "Hi Jupiter", it says who it is. When they wan
 ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 Fahrenheit in Celsius", "how many lakhs in a million",
           "how many days until 15 August", "what day was 3 June 2001", "how do you spell necessary", "flip a coin", "tea or coffee"
           "good morning" tells the time, the weather, what rings today and your list. "My name is Rahul", and it greets you by name.
+          "Call me sir" (or boss, ma'am, bro): it calls you that. "Call me by my name" turns it back.
+          It says your name wrong? Say it in a Hindi sentence: "mera naam ... hai". The human voice then says it as in Hindi.
           "what time is it in London", "how long until 5 pm", "split 1200 between 4 people", "20 percent off 1500", "18% GST on 500",
           "I was born on 3 June 2001, how old am I", "square root of 144", "14 in Roman numerals", "average of 10, 20 and 30"
           Then go on from the answer: "and in Tokyo?", "what about 30 percent?", "and for 6 people?"

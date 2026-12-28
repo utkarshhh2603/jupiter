@@ -406,7 +406,7 @@ function Get-VaFront {
         elseif ($app -and $app.typing) { $why = "I did not open this $($app.title) window, so I do not type in it. Say `"Jupiter, open $($app.title)`" for a new one." }
         else { $why = 'I type only in windows that I opened. Say "Jupiter, open Notepad" first.' }
     }
-    [pscustomobject]@{ Record = $record; Why = $why; Dialog = $dialog }
+    [pscustomobject]@{ Record = $record; Why = $why; Dialog = $dialog; App = $(if ($w -and -not $blocked -and -not $dialog) { $app }) }
 }
 function Set-VaFront([long]$Handle) {
     $h = [IntPtr]$Handle
@@ -731,7 +731,20 @@ function Open-Folder {
 
 function Test-FrontAllowed { try { Update-VaPending; [bool](Get-VaFront).Record } catch { $false } }
 # The id of the app in front, when the assistant may use that window.
-function Get-FrontApp { try { Update-VaPending; $r = (Get-VaFront).Record; if ($r) { if ($r.App.launch.tab -and -not (Test-VaAppWindow $r.App (Get-VaWindow $r.Handle) '' -New)) { $r.App.launch.in } else { $r.App.id } } } catch { } }   # in a tab the person may have gone on to another page
+# The name of the program in front, for "which app is this": never its title, which can show what is open in it.
+function Get-FrontName {
+    try {
+        $id = Get-FrontApp -Any
+        if ($id) { return [string](Get-VaApp $id).title }
+        $w = Get-VaWindow (Get-VaFrontHandle)
+        if (-not $w) { return '' }
+        $blocked = Get-VaBlocked $w.ProcessName
+        if ($blocked) { return [string]$blocked.title }
+        ([string]$w.ProcessName) -replace '\.exe$', ''
+    } catch { '' }
+}
+# -Any: also an app that the assistant opens but does not type in, such as Settings, and one that the person opened. Only to close it or to say its name.
+function Get-FrontApp([switch]$Any) { try { Update-VaPending; $f = Get-VaFront; $r = $f.Record; if (-not $r -and $Any -and $f.App) { return $f.App.id }; if ($r) { if ($r.App.launch.tab -and -not (Test-VaAppWindow $r.App (Get-VaWindow $r.Handle) '' -New)) { $r.App.launch.in } else { $r.App.id } } } catch { } }   # in a tab the person may have gone on to another page
 # ---- Full screen and lyrics: the app's own buttons, found with Windows UI Automation. Nothing leaves this computer. ----
 
 function Initialize-VaButtons {

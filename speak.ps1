@@ -31,6 +31,10 @@ $script:human = $null        # Process, Lines (what it told), Ready, Id, Busy, T
 $script:humanBroken = $false
 $script:humanHome = Join-Path $env:LOCALAPPDATA 'VoiceAssistant\human-voice'
 function Test-HumanVoice { (Test-Path -LiteralPath (Join-Path $script:humanHome 'kokoro-v1.0.onnx')) -and (Test-Path -LiteralPath (Join-Path $script:humanHome 'voices-v1.0.bin')) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'voice-env\Lib\site-packages\kokoro_onnx')) }
+# How fast it speaks: 0.8 to 1.5. The person changes it with "speak faster".
+function Get-Pace { $p = Get-Setting 'pace' 1.1; if ($p -is [bool] -or -not ($p -as [double])) { return 1.1 }; [math]::Min(1.5, [math]::Max(0.8, [double]$p)) }
+# The person's name in Hindi letters, when they gave it: how the human voice says it.
+function Get-SaidNames { $n = [string](Get-Setting 'name' ''); $h = [string](Get-Setting 'hindiname' ''); if ($n -and $h -match '^[\u0900-\u097F ]+$') { @{ $n = $h } } else { @{} } }
 function Get-HumanVoice { $v = [string](Get-Setting 'voice' ''); if ($v -in $VOICES) { $v } }
 function Start-HumanVoice {
     if ($script:human -or $script:humanBroken -or -not (Get-HumanVoice)) { return }
@@ -98,7 +102,7 @@ function Start-Speaker([string]$Text) {
     if ($voice -and $script:human) {
         $h = $script:human
         $h.Id++; $h.Busy = $true; $h.Text = $Text; $h.At = Get-TalkTime
-        try { Send-HumanVoice @{ say = $Text; voice = $voice; id = $h.Id }; return } catch { $script:humanBroken = $true; Write-Log "   the human voice failed: $($_.Exception.Message)"; Stop-HumanVoice }
+        try { Send-HumanVoice @{ say = $Text; voice = $voice; pace = (Get-Pace); names = (Get-SaidNames); id = $h.Id }; return } catch { $script:humanBroken = $true; Write-Log "   the human voice failed: $($_.Exception.Message)"; Stop-HumanVoice }
     }
     Start-WindowsVoice $Text
 }
@@ -109,6 +113,7 @@ function Start-WindowsVoice([string]$Text) {
         try { $script:speaker.SelectVoice('Microsoft Zira Desktop') } catch { }
     }
     $script:speaker.SetOutputToDefaultAudioDevice()   # the headset may have been plugged in since the last time
+    try { $script:speaker.Rate = [int][math]::Round(((Get-Pace) - 1.1) * 10) } catch { }
     [void]$script:speaker.SpeakAsync($Text)
 }
 function Stop-Speaking {

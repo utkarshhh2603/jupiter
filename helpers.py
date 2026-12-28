@@ -518,8 +518,24 @@ VOICE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
 ]]
 
 
+# How fast Jupiter speaks. "Play it faster" and "slow down" are for the video.
+SPEAKS = r"(?:speak|talk|say it|say things|answer)"
+ITS_VOICE = r"(?:(?:your|the|jupiters) (?:voice|speech|speaking|talking|voice speed|speaking speed|talking speed|speech speed|speed of (?:your|the) voice)|the speed of (?:your|the) voice|(?:voice|speaking|speech) speed)"
+ITS_SPEED = r"(?:(?:your |the |jupiters )?(?:voice|speaking|talking|speech) speed|(?:the )?speed of (?:your|the) voice)"
+A_BIT = r"(?:(?:a |the )?(?:little|bit|little bit|lot|tad)(?: more)? |much |more |even |thoda |thoda sa )*"
+PACE_RULES = [(what, re.compile(rf"(?:(?:can|could|will) you |please )*(?:{pattern})(?: (?:please|now|again))*{END}")) for what, pattern in [
+    ("faster", rf"{SPEAKS} {A_BIT}(?:faster|quicker|quickly|fast|quick)|(?:increase|raise|boost) {ITS_SPEED}(?: a bit| a little)?|speed up {ITS_VOICE}|make {ITS_VOICE} {A_BIT}(?:faster|quicker)|(?:you|your voice)(?: (?:speak|talk|are speaking|are talking|is|are|sounds?))* {A_BIT}(?:too |very |so )?(?:slow|slowly)|(?:do not|dont) (?:speak|talk) so (?:slow|slowly)|{A_BIT}jaldi (?:jaldi )?(?:bolo|bola karo)|(?:itna |itne )(?:dheere|slow) mat bolo"),
+    ("slower", rf"{SPEAKS} {A_BIT}(?:slower|slowly|slow)|(?:decrease|reduce|lower) {ITS_SPEED}(?: a bit| a little)?|slow down {ITS_VOICE}|make {ITS_VOICE} {A_BIT}slower|(?:you|your voice)(?: (?:speak|talk|are speaking|are talking|is|are|sounds?))* {A_BIT}(?:too |very |so )?(?:fast|quick|quickly)|(?:do not|dont) (?:speak|talk) so (?:fast|quickly)|(?:itna |itni )(?:tez|jaldi) mat bolo"),
+    ("normal", rf"{SPEAKS} (?:at |in |with )?(?:a |the |your )?(?:normal|usual|regular) (?:speed|pace)|(?:reset|normal) {ITS_VOICE}|{ITS_VOICE} normal|{SPEAKS} normally"),
+]]
+
+
 def setting(p, names):
     c = " ".join(p.canon)
+    if re.search(r"voice|spe|talk|say|answer|bol", c):
+        for what, pattern in PACE_RULES:
+            if pattern.fullmatch(c):
+                return {"action": "setting", "what": "pace", "value": what}
     if re.search(r"voice|a+wa+z", c) or c.startswith(("speak ", "talk ", "sound ")):
         for what, pattern in VOICE_RULES:
             if m := pattern.fullmatch(c):
@@ -716,13 +732,14 @@ def note(p):
 
 
 # ---- Weather ----
-WEATHER = r"(?:weather|whether|temperature|temp|mausam|forecast|weather forecast)"
-ON_DAY = rf"(?:today|tomorrow|tonight|now|right now|outside|aaj|kal|abhi|bahar|this evening|(?:on )?(?:{'|'.join(WEEK)}))"
+WEATHER = r"(?:(?:weather|whether) (?:report|update|forecast)|weather|whether|temperature|temp|mausam|forecast)"
+ON_DAY = rf"(?:(?:for )?(?:today|tomorrow)|today|tomorrow|tonight|now|right now|outside|aaj|kal|abhi|bahar|this evening|(?:on )?(?:{'|'.join(WEEK)}))"
 RAIN = r"(?:rain|raining|rainy|barish|baarish|umbrella|chhata|chata)"
 WEATHER_RULES = [re.compile(rf"(?:{pattern})(?: (?:please|kya|hai))*") for pattern in (
     rf"(?:(?:whats|what is|hows|how is|how|tell mein|show(?: mein)?|check|give mein|what will)(?: about)? )(?:(?:the|todays|tomorrows|current) )*{WEATHER}(?: (?:is|be|like|going to be))*(?: (?P<d>{ON_DAY}))*(?: (?:in|at|for|of) (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*(?: like)?(?: (?P<d3>{ON_DAY}))*",
     rf"(?P<d>{ON_DAY}) (?:ka |ke )?(?:(?P<city>[^ ]+) (?:mein |ka ))?{WEATHER}(?: (?:kaisa|kaisi|kya|kitna))?(?: (?:hai|rahega|hoga|batao|bata do))*|(?:(?P<city2>[^ ]+(?: [^ ]+)?) (?:mein |ka |ki ))?(?:(?P<d2>{ON_DAY}) (?:ka )?)?{WEATHER} (?:kaisa|kaisi|kya|kitna|batao|bata do)(?: (?:hai|rahega|hoga))*",
     rf"{WEATHER}(?: (?:in|of|for) (?P<city>.+?))(?: (?P<d>{ON_DAY}))?|{WEATHER} (?P<d2>{ON_DAY})|(?:todays|tomorrows) {WEATHER}",
+    rf"(?:(?:whats|what is|watch|tell mein|give mein|show(?: mein)?|check) )?(?:(?:the|a|todays|tomorrows) )*(?:(?:weather|whether) (?:report|update)|(?:radar|video|wetter) report)(?: (?:to you|too|ka day|to day))?(?: (?P<d>{ON_DAY}))*(?: (?:in|at|for|of) (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*",  # "video report": how Whisper wrote it
     rf"(?P<rain>(?:will|is|does|can|should|do|going)(?: (?:it|there|i|we|be|going|to|need|take|carry|bring|an|the|any|have|my))* {RAIN}(?: (?:needed|there))?(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*)",
     rf"(?P<rain>(?:(?:kya|in|mein) )*(?:(?P<d>{ON_DAY}) )?(?:kya )?(?:(?P<city>[^ ]+) mein )?(?:(?P<d2>{ON_DAY}) )?{RAIN} (?:(?:le jaana|le jana|leni|lena|lekar jaana) (?:chahiye|hai|padega|padegi)(?: kya)?|hogi|hoga|hai|aayegi|ayegi|ho rahi hai|padegi|lagega))",
     rf"how (?:hot|cold|warm) (?:is|will)(?: it| be)*(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*|(?:is|will) it(?: (?:be|going to be|get))? (?:hot|cold|warm|sunny|cloudy|windy)(?: outside)?(?: (?P<d3>{ON_DAY}))*")]
