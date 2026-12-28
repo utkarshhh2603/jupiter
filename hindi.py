@@ -17,7 +17,7 @@ karo:करो kar:कर do:दो dena:देना lo:लो le:ले karna:
 kholo:खोलो khol:खोल band:बंद,बन्द roko:रोको rok:रोक badhao:बढ़ाओ,बढाओ badha:बढ़ा,बढा hatao:हटाओ hata:हटा likho:लिखो likh:लिख bhejo:भेजो bhej:भेज bolo:बोलो bol:बोल kaho:कहो dhundo:ढूंढो,ढूँढो,ढूंडो daalo:डालो daal:डाल jodo:जोड़ो jao:जाओ aao:आओ chalo:चलो suno:सुनो dekho:देखो uthana:उठाना utha:उठा jaga:जगा jagana:जगाना samjhao:समझाओ hasao:हँसाओ,हंसाओ
 kya:क्या kab:कब kaun:कौन kaunsa:कौनसा kaise:कैसे kaisa:कैसा kaisi:कैसी kitna:कितना kitni:कितनी kitne:कितने kahan:कहाँ,कहां kyun:क्यों,क्यूँ kis:किस kisne:किसने sa:सा si:सी
 awaaz:आवाज़,आवाज,अवाज volume:वॉल्यूम,वोल्यूम,वाल्यूम gaana:गाना gaane:गाने song:सॉन्ग video:वीडियो,विडियो agla:अगला agli:अगली dusra:दूसरा pichla:पिछला pichli:पिछली peeche:पीछे aage:आगे phir:फिर,फ़िर wapas:वापस thoda:थोड़ा,थोडा thodi:थोड़ी zyada:ज़्यादा,ज्यादा bahut:बहुत,बहत kam:कम tez:तेज़,तेज dheere:धीरे halki:हल्की zor:ज़ोर,जोर
-ek:एक teen:तीन char:चार,चर paanch:पाँच,पांच chhe:छह,छः,छे saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह pandrah:पंद्रह,पन्द्रह bees:बीस tees:तीस chalis:चालीस pachas:पचास saath:साठ aadha:आधा aadhe:आधे saade:साढ़े,साढे,साढ़ी,साढी sava:सवा paune:पौने dedh:डेढ़ dhai:ढाई
+ek:एक teen:तीन char:चार,चर paanch:पाँच,पांच chhe:छह,छः,छे saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह pandrah:पंद्रह,पन्द्रह bees:बीस tees:तीस chalis:चालीस pachas:पचास saath:साठ aadha:आधा aadhe:आधे saade:साढ़े,सारहे,साढे,साढ़ी,साढी sava:सवा paune:पौने dedh:डेढ़ dhai:ढाई
 second:सेकंड,सेकेंड minute:मिनट,मिनिट ghante:घंटे,घण्टे ghanta:घंटा,घण्टा baje:बजे baj:बज bajkar:बजकर subah:सुबह,सुभा,सुबा dopahar:दोपहर shaam:शाम raat:रात aaj:आज kal:कल parso:परसों abhi:अभी ab:अब baad:बाद din:दिन hafte:हफ्ते,हफ़्ते mahine:महीने saal:साल
 yaad:याद dila:दिला dilana:दिलाना timer:टाइमर,टाईमर,टायमर alarm:अलार्म,अलाम reminder:रिमाइंडर list:लिस्ट,लिस्त note:नोट screenshot:स्क्रीनशॉट screen:स्क्रीन brightness:ब्राइटनेस,ब्राईटनेस battery:बैटरी,बैट्री charge:चार्ज time:टाइम,टाईम samay:समय tareekh:तारीख,तारीख़,तारीक mausam:मौसम barish:बारिश garmi:गर्मी thand:ठंड
 kaise:कैसे dhanyavaad:धन्यवाद shukriya:शुक्रिया namaste:नमस्ते bore:बोर khush:खुश thak:थक accha:अच्छा,अच्चा acche:अच्छे yaar:यार bhai:भाई joke:जोक sab:सब kuch:कुछ sirf:सिर्फ,सिर्फ़ wala:वाला wali:वाली wale:वाले liye:लिए,लिये baare:बारे matlab:मतलब
@@ -42,6 +42,8 @@ def word(w):
 
 def latin(text):
     """The sentence in Latin letters. What is in them already stays as it is."""
+    if re.search("कम|तेज|तेज़|बंद|बढ़|बढ|धीमी|धीरे|ज़्यादा|ज्यादा", text):
+        text = text.replace("आवास", "आवाज़")  # "awaaz" is often heard as "aawaas" (housing)
     text = re.sub("[\u0900-\u0963\u0966-\u097f\u200c\u200d]+", lambda m: word(m[0]), text.replace("\u0964", "."))
     text = re.sub(r"(?i)\blist me\b", "list mein", text)
     text = re.sub(r"(?i)\bkhol (?=mausam|barish|garmi|subah|shaam|raat)", "kal ", text)  # "kal" heard as "khol"

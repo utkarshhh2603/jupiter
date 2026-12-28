@@ -1185,6 +1185,12 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:the |my )?(?:screen|display) is (?:bright|too bright|very bright|so bright)|(?:the |my )?brightness is (?:high|too high|very high)", "decrease the brightness"),
     (r"(?:itna|itni|itne) (?:tez|zor se|loud) mat (?:bajao|karo|chalao)|shor (?:kam|band) (?:karo|kar do)|awaaz (?:thodi |zara )?(?:halki|dheemi|dheere) (?:karo|kar do)|(?:gaana|gaane|music|song|ise|video) (?:thoda |zara )?(?:dheere|dheemi awaaz mein|halke) (?:bajao|baja do)|(?:gaana|gaane|music|song) (?:thoda |zara )?dheere (?:chalao|chala do)", "turn the volume down"),
     (r"(?:kuch |mujhe )?sunai nahi (?:de raha|de rahi|deta|aa raha)(?: hai)?|(?:thoda |zara )?aur tez(?: karo| kar do)?", "turn the volume up"),
+    (r"(?:aur )?(?:thoda |thodi )?(?:tez|zyada) (?:karo|kar do|karna|kar dena|karna zara) (?:awaaz|awaz|volume|sound)", "volume up"),
+    (r"(?:awaaz|awaz|volume|sound) (?:ko )?(?:thoda |thodi )?(?:aur )?(?:tez|zyada) (?:karo|kar do|karna|kar dena|karna zara)", "volume up"),
+    (r"(?:aur )?(?:thoda |thodi )?(?:kam|dheema|dheemi) (?:karo|kar do|karna|kar dena|karna zara) (?:awaaz|awaz|volume|sound)", "volume down"),
+    (r"(?:awaaz|awaz|volume|sound) (?:ko )?(?:thoda |thodi )?(?:aur )?(?:kam|dheema|dheemi) (?:karo|kar do|karna|kar dena|karna zara)", "volume down"),
+    (r"(?:awaaz|awaz|sound) (?:ko )?(?:bilkul|poori|puri) (?:band|khatam) (?:karo|kar do|karna|kar dena|karna zara)", "mute"),
+    (r"(?:ye|yeh|is|iss) (?:gaana|gana|gaane|song) (?:ko )?(?:hatao|hata do|band karo|badlo|badal do) (?:aur )?(?:agla|dusra|doosra|next)(?: wala)? (?:lagao|laga do|chalao|chala do|bajao|baja do)", "next song"),
     (r"(?:sab|saari|sari|saare|sare|sabhi) windows? (?:ko )?(?:chh?ot[aie]|neeche) (?:karo|kar do)", "minimize all windows"),
     (r"(?:abhi )?samay kya (?:hai|hua hai|ho raha hai)|ghadi mein kya (?:time|samay|baj raha|baja)(?: hai)?", "what time is it"),
     (r"kal (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya kal (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather tomorrow"),
@@ -1250,7 +1256,7 @@ def command(text, names, called=False):
         return done
     if again.get("app") == "whatsapp" and again["action"] == "task":
         return {**again, "task": without_name(text)}
-    return again if not vague(again) and (vague(done) or again["action"] in ("timer", "note")) else done
+    return again if not vague(again) and (vague(done) or again["action"] in ("timer", "note") or again["action"] == "media" and done["action"] == "task") else done
 
 
 def vague(done):
