@@ -21,6 +21,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Pages, windows, the laptop and the camera, without the AI | `quick.ps1` |
 | Timers, notes, files, weather, routines, what it was taught, settings | `helpers.py`, `helper.ps1` |
 | Small answers: units, dates, spelling | `answers.py` |
+| Conversation | `talk.py` |
 | Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
 | The part that joins them | `assistant.ps1` |
@@ -106,7 +107,7 @@ when it fits. A learned song asked for by its title alone is searched for on Spo
 
 Who is heard: only the person whose voice is in `my-voice.json`, and only after the name. Exceptions: "yes do it" and
 "no" need no name for 30 seconds after a `task` command and while the engine runs. While it runs (the `--quiet-file`
-exists) a clear "stop" from anybody is passed on as `no`. A phrase in another voice is dropped before it is turned into
+exists) a clear "stop" from anybody is passed on as `no`. Without answers to other people (setting `guests`) a phrase in another voice is dropped before it is turned into
 words. A phrase that is only perhaps the person's voice is never carried out: they are asked to say it again.
 
 With `--why` (added when there is a log) the listener also prints `{"action": "missed", "why": voice|maybe|noise|name|unclear|soft, "seconds", "margin",
@@ -118,6 +119,8 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `quick_command` in grammar.py is tried before every other rule except "stop" and "close it", and only fits whole sentences.
 
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
+`talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
+Other people (`Listener.guest`): only a sentence with the name in it gets an answer: `guest` with `do` hi, no or unsure. "no" needs a second of speech and a voice that is clearly different; otherwise it asks. Their words are turned into text on the laptop, but never shown, logged, kept or sent, and never carried out.
 `helpers.later`: "pause in 20 minutes". Only what `helpers.harmless` allows (the player, the volume, full screen, windows, brightness, opening an app); `Invoke-Planned` looks once more, because the steps come from a file. Never the AI, writing, sending, closing or power.
 A plan waits while the AI works or a question is open, and is left out when it is more than 10 minutes late.
 `helpers.private` names what never goes to Gemini: timers, reminders, notes, files, routines, what it was taught and the person's city.

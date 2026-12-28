@@ -210,6 +210,17 @@ Say 'file' @{ do = 'find'; name = 'x' };                             Check 'a fi
 $script:fileList = $true; Say 'pick' @{ n = 2; task = 'the second one' }; Check 'the second of the files' 'file number 2'; $script:fileList = $false
 function Steps { @([pscustomobject]@{ action = 'open'; app = 'paint' }, [pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]@{ action = 'laptop'; do = 'lock' }) }
 Say 'routine' @{ do = 'run'; name = 'study mode'; steps = Steps };   Check 'a routine, in its order' 'open paint|media pause|laptop lock'
+# Conversation, and other people
+$script:name = 'Sam'; $oldSetting = ${function:Get-Setting}; function Get-Setting($n, $d) { if ($n -eq 'name') { $script:name } else { $d } }
+$oldSpeech = ${function:Invoke-Speech}; function Invoke-Speech($t) { [void]$script:did.Add("say $t") }
+Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check 'hello back, with the name' 'say Hi, Sam! What can I do for you?'
+Say 'show' @{ kind = 'talk'; text = 'I belong to {owner}.' };  Check 'only words for conversation' 'say I belong to Sam.'
+Say 'guest' @{ do = 'hi' };     Check 'somebody else says hi' "say Hi! I am Jupiter, Sam's personal assistant."
+Say 'guest' @{ do = 'no' };     Check 'somebody else wants something' "say You are not Sam. I only take Sam's orders."
+Say 'guest' @{ do = 'unsure' }; Check 'perhaps the person' 'say I am not sure who is speaking. Sam, if that is you, please say it again.'
+$q = [pscustomobject]@{ AskedAt = Get-Now }; $script:pending = $q; Say 'guest' @{ do = 'no' }; $same = [object]::ReferenceEquals($q, $script:pending); $script:did.Clear(); if ($same) { [void]$script:did.Add('still open') }; Check 'a question to the person stays open' 'still open'
+$script:name = ''; Say 'guest' @{ do = 'hi' }; Say 'guest' @{ do = 'no' }; Say 'called' @{ text = 'Hi, {name}! Yes?' }; Check 'without a name' 'say Hi! I am Jupiter, a personal assistant.|say I do not know your voice. I only take orders from my owner.|say Hi! Yes?'
+${function:Get-Setting} = $oldSetting; ${function:Invoke-Speech} = $oldSpeech
 $script:did.Clear(); Invoke-Planned @([pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }); Check 'what was planned is done' 'media pause'
 foreach ($no in @{ action = 'task'; task = 'choose red'; app = 'paint' }, @{ action = 'laptop'; do = 'shutdown' }, @{ action = 'open'; app = 'spotify'; query = 'x' }, @{ action = 'write'; text = 'x' }, @{ action = 'close'; app = 'paint' }) {
     $script:did.Clear(); Invoke-Planned @([pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]$no); Check "but nothing of a plan with: $($no.action) $($no.do)" ''

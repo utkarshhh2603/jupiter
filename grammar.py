@@ -338,7 +338,7 @@ EDITS = [
     ("save", rule(rf"save(?: {THAT})?|save (?:the |this |my |a )?(?:file|document)|{OBJECT}?(?:file )?(?:ko )?save {KARO}")),
 ]
 
-BEFORE_NAME = {"hey", "hi", "hello", "ok", "okay", "oh", "and", "so", "now", "please", "suno", "acha"}
+BEFORE_NAME = {"namaste", "hey", "hi", "hello", "ok", "okay", "oh", "and", "so", "now", "please", "suno", "acha"}
 # "me" is written "mein" here, because it is also Hindi for "in".
 HELLO = re.compile(r"hello|hi|hey|listen|suno|wake up|how are you|(?:are )?you (?:there|here|awake|ready|listening)|can you hear mein")
 NOT_TASK = re.compile(r"(?:is|was|from|of|are|has|planet|moons?|saturn|mars|venus|can|could|would|will|happens|means|se|hai|tha|ka|ki|thanks|thank you|shukriya|good (?:job|work|night|bye))\b")
@@ -1183,7 +1183,21 @@ def command(text, names, called=False):
     return done
 
 
+def name_first(text):
+    """ "How are you, Jupiter?" as "Jupiter, how are you?". Only for conversation: "I like Jupiter" is not said to it."""
+    p = Phrase(text)
+    if name_end(p) == len(p.words) and p.canon and p.canon[0] in ("hi", "hello", "namaste"):
+        return f"{NAME}, {p.canon[0]}"  # "Hi Jupiter": hello back. "Hey Jupiter" only calls it.
+    if len(p.words) > 1 and not name_end(p) and p.canon[-1] == "jupiter":
+        rest = p.original(0, len(p.words) - 1).strip(" ,")
+        if helpers.talk.talk(rest) or helpers.talk.greets(rest):
+            return f"{NAME}, {rest}"
+    return text
+
+
 def understood(text, names, called):
+    if m := re.match(r"(?i)(?P<name>\W*(?:(?:hey|ok|okay) )?jupiter\b\W*)?(?:thanks|thank you|great|perfect|awesome)[,.!]+ (?:now |and )?(?=\w+ \w)", text):  # "thanks, now open Spotify"
+        text = (m["name"] or "") + text[m.end():]
     if called or name_end(Phrase(text)):
         if done := helpers.helper_command(without_name(text), names):  # timers, reminders, settings
             return done
@@ -2035,7 +2049,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         return "", False
     if not command:
         c = " ".join(Phrase(said).canon)
-        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?")
+        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c)  # "I had pizza" is told to Jupiter: talk
         return ("", False) if told else (said, True)  # one word can be the answer to its question
     steps = [command, *command.get("then", [])]
     if any(helpers.private(s) or s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):

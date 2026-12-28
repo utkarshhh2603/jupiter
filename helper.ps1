@@ -565,6 +565,7 @@ function Invoke-Learn($Cmd) {
     $lines = @(Get-RoutineLines); $all = @($lines | ForEach-Object { Read-RoutineLine $_ })
     switch ([string]$Cmd.do) {
         'how' { return New-HelperResult $true "Yes, teach me. $example" 'Yes, teach me. Say it in one go: when I say this, do that.' }
+        'what' { return New-HelperResult $false 'I do not know what to save. Ask me for something first, for example "open Hotstar and set the volume to 60", and then say "save that as movie time".' 'I do not know what to save. Ask me for something first, and then say: save that as movie time.' }
         'unclear' { return New-HelperResult $false "I did not get what to do then. $example" 'I did not get what to do then. Please say it in one go.' }
         'step' { return New-HelperResult $false 'I cannot learn that: pictures, recordings and answers like yes or no only work when you say them yourself.' '' 'not learned (words not saved)' }
         'secret' { return New-HelperResult $false 'I do not learn passwords, PINs or card numbers. Please keep them in a password manager.' }

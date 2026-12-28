@@ -144,6 +144,51 @@ check("ordinary talk is not shown on the screen", got is None and shown == "" an
 heard = x.recognizer.heard
 got, shown = hear(x, "Jupiter, open Brave.", OTHER)
 check("another voice does nothing and is not even turned into words", got is None and shown == "" and x.recognizer.heard == heard)
+# Other people get an answer, when that is on: hello back, and no to everything else
+y = fresh()
+y.guests = lambda: True
+
+
+def guest(text, margin=-0.5, long=1.5, after=10.0):
+    clock[0] += after
+    y.recognizer.text, y.recognizer.score, y.recognizer.again, y.person.next = text, -0.1, "", margin
+    phrase, told, shown = v.Phrase(np.zeros(int(16000 * long), np.float32), clock[0] + long, long, long, clock[0]), io.StringIO(), io.StringIO()
+    clock[0] += long
+    with contextlib.redirect_stdout(told), contextlib.redirect_stderr(shown):
+        y.handle(phrase)
+    return "|".join(json.loads(l).get("do") if json.loads(l)["action"] == "guest" else json.loads(l)["action"] for l in told.getvalue().splitlines()) + ("" if not shown.getvalue() else " shown")
+
+
+for t in ("Hi Jupiter", "Hello, Jupiter!", "Hey Jupiter.", "Jupiter", "Jupiter, how are you?", "How are you, Jupiter?", "Good morning, Jupiter.", "Jupiter, who are you?", "Namaste Jupiter"):
+    check(f"somebody else: {t}", guest(t) == "hi", guest(t))
+for t in ("Jupiter, open Brave.", "Jupiter, play Believer on Spotify", "Hey Jupiter, shut down the laptop.", "Jupiter, volume 100", "Jupiter, tell Neha I am late", "Jupiter, what is on my list", "Jupiter, my name is Sam", "Jupiter, when I say red, pause"):
+    check(f"somebody else: {t}", guest(t) == "no", guest(t))
+check("a short piece, or a voice that is only a little different: asked, not sent away", guest("Jupiter, pause", long=0.7) == "unsure" and guest("Jupiter, open Brave.", margin=-0.12) == "unsure")
+for t in ("Open Brave.", "I like Jupiter", "Jupiter is a planet", "What a nice day.", "We talked about Jupiter yesterday", "Jupiter, stop", "Jupiter, yes do it"):
+    check(f"no answer to: {t}", guest(t) == "", guest(t))
+check("not twice within seconds", (guest("Hi Jupiter"), guest("Hi Jupiter", after=1), guest("Jupiter, open Brave.", after=1)) == ("hi", "", "no"))
+check("perhaps the person: hello without the name", guest("Hi Jupiter", margin=-0.04) == "hi shown")
+y.guests = lambda: False
+check("it can be turned off", guest("Hi Jupiter") == "")
+z = fresh()
+for t in ("Hi Jupiter.", "Hello Jupiter", "How are you, Jupiter?", "Jupiter, how are you?"):
+    got = hear(z, t)[0]
+    check(f"the person: {t}", got and got["action"] == "called" and got.get("text"), got)
+check("the name alone, and hey, only call it", hear(z, "Jupiter.")[0] == {"action": "called"} and hear(z, "Hey Jupiter")[0] == {"action": "called"})
+check("thank you, Jupiter", (hear(z, "Thank you, Jupiter.")[0] or {}).get("kind") == "talk")
+check("but not every sentence that ends so", hear(z, "I like Jupiter.")[0] is None and hear(z, "Open Jupiter.")[0] is None)
+got = hear(z, "Jupiter, I am bored.")[0]
+check("after its question the answer needs no name", got["kind"] == "talk" and got["text"].endswith("?") and hear(z, "A joke.", after=3.0)[0].get("kind") == "talk", got)
+b = fresh()
+b.brain = True
+for t in ("I think my brother took it", "maybe something with ghosts in it", "what do you think about cricket"):
+    first = hear(b, "Jupiter, I am bored.")[0]
+    got = hear(b, t, after=3.0)[0]
+    check(f"without the name nothing unclear goes to the AI: {t}", first["kind"] == "talk" and "said" not in first and not got, got)
+got = (hear(b, "Jupiter, I am bored."), hear(b, "Play Believer on Spotify.", after=3.0)[0])[1]
+check("a clear request does", got and got["action"] == "task" and not got.get("said"), got)
+got = (hear(b, "Jupiter, I am bored."), hear(b, "Jupiter, what do you think about cricket?", after=3.0)[0])[1]
+check("and with the name it may ask the AI", got and got["action"] == "think", got)
 got, shown = hear(x, "Jupiter, open Brave.", UNSURE)
 check("an unsure voice is asked to repeat", got is None and "not sure that was your voice" in shown)
 check("an unsure voice without a command is left alone", hear(x, "What a nice day.", UNSURE) == (None, ""))

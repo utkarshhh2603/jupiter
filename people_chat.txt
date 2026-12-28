@@ -1,0 +1,29 @@
+# Task or conversation? "chat": it talks back and does nothing. "called": it says hello and listens for the next sentence.
+called :: hi | hello | hey | hi there | how are you | how are you doing today | kaise ho | kya haal hai | whats up | what's up | are you there | can you hear me
+chat :: I am bored | I'm bored | I'm so bored today | main bore ho raha hoon | bore ho raha hoon yaar
+chat :: I am sad | I'm feeling sad | I feel low today | I had a bad day | my mood is off | I'm not feeling good | mera mood kharab hai
+chat :: I am tired | I'm very tired today | mujhe neend aa rahi hai | I need a break | I'm so sleepy
+chat :: I'm nervous about my exam | I am stressed | I'm worried
+chat :: I passed my exam | my exam went well | I'm so happy today | I got the job
+chat :: tell me a joke | tell me another joke | a joke | joke sunao | make me laugh | can you tell me a funny joke
+chat :: tell me a fact | tell me something interesting | tell me a fun fact | a fun fact
+chat :: thank you | thanks a lot | thank you so much | shukriya | thanks for your help
+chat :: you are great | you're awesome | good job | well done | you are the best | that was funny | shabash
+chat :: you are stupid | you're useless | I hate you | tum pagal ho
+chat :: I love you | do you love me | will you marry me
+chat :: good night | bye | goodbye | see you later
+chat :: what are you doing | are you a robot | are you human | who made you | who is your owner | how old are you | where are you | do you sleep | do you eat
+chat :: what's your favourite color | what is your favorite song | sing a song | sing me a song | can you dance | motivate me
+chat :: let's talk | I want to talk to you | talk to me | mujhse baat karo | can we chat
+chat :: I'm good | I am fine | I'm doing well | it was good | not so good
+open:spotify :: open Spotify | hi, open Spotify | hey can you open Spotify | I want you to open Spotify | thanks, now open Spotify
+pause :: pause | ok pause it | please pause
+vol=40 :: volume 40 | set the volume to 40 please
+ai:spotify=* :: play the song I am bored on Spotify
+ai:spotify=I Love You :: play I Love You on Spotify
+ai:spotify=Good Night :: play Good Night on Spotify
+search:youtube=funny jokes :: search funny jokes on YouTube
+write:I am sad :: write I am sad
+note add=tell a joke :: add tell a joke to my list
+ai: :: I am bored, play something | what do you think about cricket | should I study today | why is the sky blue | my brother is coming tomorrow
+nothing :: I had pizza today | okay | nice | wow

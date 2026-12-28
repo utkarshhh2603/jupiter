@@ -33,6 +33,8 @@ HOLD = 0.3  # seconds around loud sound that still count, so soft ends of words 
 PAUSES = 8  # decibels between a song and its softer moments; more than that is somebody talking
 ROOM = 100  # tenths of a second that tell how loud the room is
 STEP = RATE // 50  # loudness is measured every 20 ms
+GUEST = 6  # seconds before other people get the same answer again
+SURELY_OTHER = -0.2  # below this it is clearly somebody else (speaker.py), when they spoke for a second or more
 FOLLOW = 8  # seconds after a command in which harmless ones need no name (helpers.follow_up)
 CALL = 8  # seconds to go on speaking after the name alone
 ANSWER = 30  # seconds after a task in which "yes do it" or "no" needs no name
@@ -258,7 +260,7 @@ class Recognizer:
 
 
 class Listener:
-    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False, talk=lambda: (0.0, 0.0, False, False), follow=lambda: False):
+    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False, talk=lambda: (0.0, 0.0, False, False), follow=lambda: False, guests=lambda: False):
         self.library = library.Library(learned, own, library.famous() if learned or own else (), library.usual_words() if learned or own else None)  # names and titles the person uses (library.py)
         self.recognizer = recognizer
         self.why = why  # tell assistant.ps1 what was heard and not done, for the log (never the words)
@@ -271,6 +273,9 @@ class Listener:
         self.talk = talk  # when Jupiter itself spoke last (began, ended), whether an alarm rings, and whether a question of Jupiter is open
         self.follow = follow  # whether the person wants to go on without the name
         self.followed = -math.inf  # when the last command ended
+        self.chatted = None  # the phrase after which Jupiter asked something in a conversation
+        self.guests = guests  # whether other people get an answer
+        self.guested = -math.inf, ""  # when, and with what
         self.called = None  # the phrase that was only the name, until the next one comes
         self.asked = -math.inf  # when a task was heard, which the person then has to agree to
         self.ignored = {}  # what was left out since the last status line, and how often
@@ -372,6 +377,30 @@ class Listener:
             say(f"I could not work with that ({type(exc).__name__}: {str(exc)[:120]}). Please say it another way.")
             return None
 
+    def guest(self, phrase, whose):
+        """Somebody else says "Jupiter, ...": a greeting gets one back, a request gets a no. Their words are not shown, kept or sent. True when they were answered."""
+        if not self.guests() or phrase.spoken > 8:
+            return False
+        self.recognizer.listen(phrase.audio)
+        text, score, silent = self.recognizer.read(self.recognizer.named)
+        text = grammar.name_first(" ".join(text.split()))
+        if not re.search(r"\w", text) or self.noise(text, score, silent, phrase.spoken) or not grammar.name_end(grammar.Phrase(text)):
+            return False
+        command = grammar.command(text, self.names)
+        if grammar.helpers.talk.greets(grammar.without_name(text)):
+            do = "hi"
+        elif command and command["action"] in ("yes", "no", "stop") or not command and grammar.NOT_TASK.match(" ".join(grammar.Phrase(grammar.without_name(text)).canon)):
+            return False  # "Jupiter is a planet"
+        elif not self.sure({"action": "task"}, text, score):
+            return False
+        else:  # a short piece of speech says little about whose it is: the person must never be told that they are somebody else
+            do = "no" if whose < SURELY_OTHER and phrase.spoken >= 1 else "unsure"
+        if do == self.guested[1] and phrase.began - self.guested[0] < GUEST:
+            return True  # they had that answer just now
+        self.guested = phrase.ended, do
+        print(json.dumps({"action": "guest", "do": do, "at": round(phrase.ended, 3)}), flush=True)
+        return True
+
     def understand(self, phrase):
         started = time.perf_counter()
         running = self.running()
@@ -382,12 +411,16 @@ class Listener:
         if other and not running and phrase.began < silent_since + 0.5 and phrase.ended > spoke:
             return self.ignore("from my own voice")
         if other and not running:
+            if self.guest(phrase, whose):
+                return None
             self.missed("voice", phrase, whose)
-            return self.ignore("from other voices")  # not even turned into words
+            return self.ignore("from other voices")
         self.recognizer.listen(phrase.audio)
         text, score, silent = self.recognizer.read(self.recognizer.plain if called else self.recognizer.named)
         heard = " ".join(text.split())
         text = grammar.without_own_name_as_singer(heard)
+        if not other:
+            text = grammar.name_first(text)
         if not re.search(r"\w", text) or self.noise(text, score, silent, phrase.spoken):
             self.missed("noise", phrase)
             return self.ignore("without clear words")
@@ -415,6 +448,11 @@ class Listener:
             command = grammar.helpers.follow_up(text, self.names)
             going_on = bool(command)
         said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running and not going_on else ("", False)
+        chatted = called and called is self.chatted and not grammar.name_end(grammar.Phrase(text))
+        if chatted and unsure:  # an answer to its own question, without the name: only what is clear, and nothing of it goes out
+            command, said = None, ""
+        elif chatted:
+            said = ""
         if said and unsure:
             command = {"action": "think", "said": said, "rules": [command, *command.pop("then", [])] if command else []}
         if not command:
@@ -441,14 +479,21 @@ class Listener:
             say(f'Heard: "{text}"?  Not clear enough, please say it again.')
             return None
         say(f'Heard: "{text}"  ({phrase.waited + time.perf_counter() - started:.1f}s after you stopped)')
-        if command["action"] == "called":
+        if whose < 0 and command["action"] == "called" and command.get("text") and self.guests():  # perhaps somebody else: not the person's own hello
             self.called = phrase
+            print(json.dumps({"action": "guest", "do": "hi", "at": round(phrase.ended, 3)}), flush=True)
+            return "guest"
+        if command["action"] == "called" or command.get("kind") == "talk" and command["text"].endswith("?"):  # it asked something: the answer needs no name
+            self.called = phrase
+            self.chatted = phrase if command["action"] == "show" else None
         elif command["action"] in ("task", "think") or command.get("ask") or command["action"] == "routine":  # a question comes, and its yes needs no name
             self.asked = phrase.ended
         elif command["action"] in ("yes", "no"):
             self.asked = -math.inf
         if command["action"] not in ("called", "yes", "no", "write", "openwrite"):  # after dictated words the next ones are not commands
             self.followed = phrase.ended
+        steps = [command, *command.get("then", [])]
+        grammar.helpers.did(grammar.without_name(text).strip(" ,.!?"), [{k: v for k, v in s.items() if k != "then"} for s in steps], time.time())
         for step in [command, *command.pop("then", [])]:  # "close Spotify and open YouTube": one line each, in this order
             print(json.dumps({**step, **({"said": said} if said else {}), "at": round(phrase.ended, 3)}), flush=True)
         return command["action"]
@@ -664,6 +709,7 @@ def main():
     ap.add_argument("--noise", type=float, default=0.0, help="tests: add noise to --wav")
     ap.add_argument("--learn", action="store_true", help="learn the person's voice again")
     ap.add_argument("--any-voice", action="store_true", help="listen to everybody, also from far away")
+    ap.add_argument("--guests", action="store_true", help="tests: answer other people in --wav too")
     ap.add_argument("--my-voice", help="tests: listen in --wav only to the voice in this file")
     ap.add_argument("--floor", type=float, help="tests: ignore sound in --wav below this many decibels")
     ap.add_argument("--think", action="store_true", help="pass on what the rules do not understand, for brain.ps1")
@@ -686,7 +732,8 @@ def main():
     def new_listener():
         large = None if args.model or args.no_gpu else on_graphics_card(args.language, own)
         running = lambda: bool(args.quiet_file) and os.path.exists(args.quiet_file)
-        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why, talk=lambda: talk_times(args.talk_file), follow=lambda: args.wav is None and setting("follow", True) is not False)
+        return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why, talk=lambda: talk_times(args.talk_file), follow=lambda: args.wav is None and setting("follow", True) is not False,
+                        guests=lambda: args.guests or args.wav is None and setting("guests", True) is not False)
 
     if args.list_mics:
         import sounddevice as sd

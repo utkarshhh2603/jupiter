@@ -13,6 +13,8 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
   meant. It can only choose from what Jupiter can already do.
 - **Bigger tasks** ("play Believer on Spotify", "tell Neha on WhatsApp that I will be late") are done by Google Gemini and an engine
   that sees the window and does the clicking. The engine is a part of the open-source program [Freefall](https://github.com/walidboulanouar/freefall).
+- **It knows a task from a conversation:** "volume 40" is done without a word, "I am bored" gets an answer. Somebody else who says "Hi Jupiter" is
+  greeted, but it takes orders only from your voice.
 - **You can teach it by voice:** "when I say movie time, open Hotstar and set the volume to 60". Then "movie time" is enough. That stays on your laptop.
 - **It answers aloud,** with a voice of Windows or one of eight human voices that are made on your laptop ("change your voice to Heart").
   Units, dates, spelling and the like it answers by itself, without the internet.

@@ -137,7 +137,7 @@ NAMED = [
     # Nothing to look for: the page that is open stays.
     (task("play some music", "spotify"), "Jupiter, play some music"), (task("gaana bajao", "spotify"), "Jupiter, gaana bajao"),
     (pick(1, "play the first video"), "Jupiter, play the first video"),
-    (None, "Jupiter, thanks", "pause", "next", "mute", "volume up", "gaana band karo"), (sound("play", "play it again"), "Jupiter, play it again"),
+    (None, "pause", "next", "mute", "volume up", "gaana band karo"), (sound("play", "play it again"), "Jupiter, play it again"),
     (pick(2, "play the second one on YouTube"), "Jupiter, play the second one on YouTube"),
     (app("solitaire"), "Jupiter, play solitaire"),
     (task("play Believer in Brave", "youtube", "Believer"), "Jupiter, play Believer in Brave"),
@@ -289,7 +289,7 @@ NAMED = [
     (task("tell Rahul on WhatsApp that I work in Excel and like Telegrams", "whatsapp"), "Jupiter, tell Rahul on WhatsApp that I work in Excel and like Telegrams"),
     (task("send the YouTube link to Rahul on WhatsApp", "whatsapp"), "Jupiter, send the YouTube link to Rahul on WhatsApp"),
     (task("read the last message from Rahul on WhatsApp", "whatsapp"), "Jupiter, read the last message from Rahul on WhatsApp"),
-    (task("tell me a joke"), "Jupiter, tell me a joke"), (task("send the money on Paytm to Rahul"), "Jupiter, send the money on Paytm to Rahul"),
+    (task("send the money on Paytm to Rahul"), "Jupiter, send the money on Paytm to Rahul"),
     (task("send hi to Rahul on Telegram"), "Jupiter, send hi to Rahul on Telegram", "Jupiter, send hi to Rahul on Telegramm"),
     (task("open Spotify and write hello", "spotify"), "Jupiter, open Spotify and write hello"),
     ({"action": "openwrite", "app": "brave", "text": "youtube.com"}, "Jupiter, open Brave and type youtube.com"),
@@ -300,9 +300,11 @@ NAMED = [
     (task("send hello on Whatsap and draw it in Paint", "whatsapp"), "Jupiter, send hello on Whatsap and draw it in Paint"),
     (task("व्हाट्सएप पर हेलो भेजो", "whatsapp"), "जुपिटर व्हाट्सएप पर हेलो भेजो"),
     (app("brave"), "Jupiter, open Brave.", "Jupiter. Open brave.", "Jupyter open Brave browser", "Jupiter, Jupiter, open Brave!", "Okay Jupiter, can you open Brave?", "जूपिटर, ओपन ब्रेव"),
-    ({"action": "called"}, "Jupiter", "Jupiter.", "Jupyter!", "Hey Jupiter", "जुपिटर", "जुपितर।", "Jupiter, are you there?", "Jupiter, can you hear me?", "Jupiter, how are you?", "Hello Jupiter", "Jupiter, suno"),
+    ({"action": "called"}, "Jupiter", "Jupiter.", "Jupyter!", "Hey Jupiter", "जुपिटर", "जुपितर।", "Hello Jupiter", "Jupiter, suno"),
+    ({"action": "called", "text": "*"}, "Jupiter, are you there?", "Jupiter, can you hear me?", "Jupiter, how are you?", "Jupiter, hi"),
+    ({"action": "show", "kind": "talk", "text": "*"}, "Jupiter, tell me a joke", "Jupiter, thank you.", "Jupiter, thanks", "Jupiter, good job"),
     (NO, "Jupiter, stop.", "Jupiter ruko", "Jupiter, no"), (STOP, "Jupiter, stop listening", "Hey Jupiter, stop listening please"), (YES, "Jupiter, yes, do it.", "Jupiter, haan karo"),
-    (None, "Jupiter is scary", "Jupyter was fun", "Jupiter, close the window", "Jupiter, open the door", "Jupiter Ascending is not a good film", "Jupiter blah", "Jupiter, is it alive", "Jupiter, thank you.", "Thanks, Jupiter", "Jupiter, good job", "Jupyter from the plane"),
+    (None, "Jupiter is scary", "Jupyter was fun", "Jupiter, close the window", "Jupiter, open the door", "Jupiter Ascending is not a good film", "Jupiter blah", "Jupiter, is it alive", "Thanks, Jupiter", "Jupyter from the plane"),
 ]
 
 # Ordinary talk in the room, half-heard commands, and yes or no inside a sentence.
@@ -349,6 +351,8 @@ def main():
             got = grammar.command(said, NAMES)
             if got and got["action"] == "media" and expected and expected.get("task", "") is None:
                 got = {**got, "task": None}
+            if got and expected and expected.get("text") == "*" and got.get("text"):
+                got = {**got, "text": "*"}  # one of several answers
             if got != expected:
                 wrong += 1
                 print(f"WRONG {said!r}\n   got      {got}\n   expected {expected}")

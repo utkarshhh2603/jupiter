@@ -57,6 +57,36 @@ with tempfile.TemporaryDirectory() as home:
     check("another word for a channel", "Zebra Crossing Tales" in str(say("play the latest video of my cousin's channel on YouTube")), say("play the latest video of my cousin's channel on YouTube"))
     check("words to write stay as they were said", say("write hot shot").get("text") == "hot shot", say("write hot shot"))
     check("notes too", say("add hot shot to my list").get("items") == ["hot shot"], say("add hot shot to my list"))
+    # "Save that as ...": what was asked for last
+    h = g.helpers
+    def ask(*texts):
+        h.recent.clear()
+        for t in texts:
+            c = say(t)
+            h.did(t, [{**c, "then": None}, *(c.get("then") or [])] if c else [], h.clock())
+    ask()
+    check("nothing to save yet", say("save that as cinema").get("do") == "what", say("save that as cinema"))
+    ask("open Spotify", "open Hotstar and set the volume to 60")
+    want = {"action": "learn", "do": "add", "name": "cinema", "text": "open Hotstar and set the volume to 60"}
+    for t in ("save that as cinema", "call that cinema", "remember this as cinema", "do that when I say cinema", "when I say cinema, do that", "when I say cinema do what I just did", "save what I just said as cinema", "ok save it as cinema"):
+        check(t, say(t) == want, say(t))
+    check("the last two", say("save the last two things as cinema").get("text") == "open Spotify, open Hotstar and set the volume to 60", say("save the last two things as cinema"))
+    check("more than there were", say("save the last four things as cinema").get("do") == "what")
+    check("a name that does something already", say("save that as pause").get("do") == "taken", say("save that as pause"))
+    write([say("save the last two things as cinema")])
+    check("and then it works", does("cinema") == "open spotify|open hotstar|media volume 60", does("cinema"))
+    h.did("something unclear", [{"action": "think"}], h.clock())
+    check("what the AI had to guess is not saved", say("save that as party").get("do") == "what", say("save that as party"))
+    ask("volume up")
+    check("do it again", does("do it again") == does("repeat that once more") == does("same again") == does("phir se karo") == does("volume up"), (does("do it again"), does("same again"), does("phir se karo")))
+    ask("play lofi on Spotify")
+    check("but not what the AI does", say("do it again").get("do") == "redo no", say("do it again"))
+    h.recent[:] = [(h.clock() - 1000, *h.recent[0][1:])]
+    check("nor what is long ago", say("do it again").get("do") == "redo nothing", say("do it again"))
+    ask("write hello there"); check("dictated words are not kept", h.recent == [], h.recent)
+    ask("open Spotify")
+    check("other sentences stay", say("play that").get("action") != "learn" and say("call Neha").get("action") != "learn" and say("save the file").get("action") != "learn" and say("say that again").get("do") == "again", (say("play that"), say("save the file")))
+    h.recent.clear()
     chill = say(TAUGHT[-1])
     check("a taught word in what is taught next", chill.get("action") == "learn", chill)
     write([chill])

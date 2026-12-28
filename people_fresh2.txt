@@ -27,4 +27,4 @@ note about=wifi router :: what did I tell you about the wifi router | where did 
 vol=30 :: volume thirty | volume ko 30 karo | make the volume 30 percent | sound 30
 brightness 50 :: screen brightness 50 | brightness half | make the screen 50 percent bright
 nothing :: he taught me how to swim | the dice were loaded | spell of rain | mornings are good | my voice is gone | the old voice was better in that film | two hours later | I mean it | when I say it he laughs
-learn unclear :: when I say movie time, do that | when I say movie time, do what I just did | when I say movie time, do the same thing
+learn what :: when I say movie time, do that | when I say movie time, do what I just did | when I say movie time, do the same thing

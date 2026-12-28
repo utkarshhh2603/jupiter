@@ -142,6 +142,7 @@ function Get-PlainTask([string]$task) { ($task.ToLowerInvariant() -replace "[^\w
 function Get-SpokenAnswers {
     Step-Speaking; Step-Timers -Busy
     while ($cmd = Read-Command) {
+        if ($cmd.action -eq 'guest') { continue }   # not while the AI works
         if ($cmd.action -eq 'think') {   # there is no time to think in the middle of a task: what the rules made of it counts
             $first = @($cmd.rules | Where-Object { $_ })[0]
             if (-not $first) { Write-Note "Jupiter is still working, so I skipped: $($cmd.said). Say it again when it has finished." 'Yellow'; continue }
@@ -453,16 +454,37 @@ function Invoke-Own([string]$Do) {
         }
         'ask name' { $n = Get-Setting 'name' ''; if ($n) { Write-Note "You are $n." 'Green' '(the name; not saved)'; Invoke-Speech "You are $n." } else { Write-Note 'You have not told me. Say, for example: "Jupiter, my name is Sam".' 'Yellow' -Quiet; Invoke-Speech 'You have not told me your name yet.' } }
         'brief' { Show-Result (Get-Briefing) }
+        'redo nothing' { Write-Note 'There is nothing to repeat yet.' 'Yellow' }
+        'redo no' { Write-Note 'By myself I repeat only simple things, such as the volume or "next". Please say it again in full.' 'Yellow' }
     }
 }
 
+# The person's name, where a sentence of talk.py has a place for it. Without a name the place goes.
+function Get-Named([string]$Text) {
+    $n = [string](Get-Setting 'name' '')
+    $Text = if ($n) { $Text.Replace('{name}', $n) } else { $Text -replace ',? ?\{name\}', '' }
+    $Text.Replace('{owner}', $(if ($n) { $n } else { 'one person' }))
+}
+# Somebody else spoke to Jupiter. It answers and does nothing: a question that is open, and what is running, stay as they are.
+function Show-Guest([string]$Do) {
+    $n = [string](Get-Setting 'name' '')
+    $text = switch ($Do) {
+        'hi' { if ($n) { "Hi! I am Jupiter, $n's personal assistant." } else { 'Hi! I am Jupiter, a personal assistant.' } }
+        'no' { if ($n) { "You are not $n. I only take $n's orders." } else { 'I do not know your voice. I only take orders from my owner.' } }
+        'unsure' { "I am not sure who is speaking. $(if ($n) { "$n, if" } else { 'If' }) that is you, please say it again." }
+        default { return }
+    }
+    Write-Note $text 'Cyan' "somebody else spoke: $Do (words not saved)"
+    Invoke-Speech $text
+}
 function Show-Words($cmd) {
-    $color = if ($cmd.kind -in 'answer', 'song', 'time') { 'Green' } else { 'Yellow' }
+    if ($cmd.kind -eq 'talk') { $cmd.text = Get-Named $cmd.text }
+    $color = if ($cmd.kind -in 'answer', 'song', 'time', 'talk') { 'Green' } else { 'Yellow' }
     Write-Note $cmd.text $color "($($cmd.kind); words not saved)"
     Invoke-Speech $cmd.text
     if ($cmd.kind -eq 'ask') { $script:brainAsked = [pscustomobject]@{ Question = [string]$cmd.text; At = Get-Now }; Start-CallSound }
     if ($script:resultBox) { $script:resultBox.Dispose() }
-    $script:resultBox = Show-Box 'Jupiter' $cmd.text $(if ($cmd.kind -in 'answer', 'ask') { 15 } else { 8 })
+    $script:resultBox = Show-Box 'Jupiter' $cmd.text $(if ($cmd.kind -in 'answer', 'ask', 'talk') { 15 } else { 8 })
 }
 
 # The fixed rules were not sure. The brain says what was meant; without an answer the rules decide.
@@ -549,6 +571,7 @@ function Step-Routine($Steps) {
 
 # Carries out one command. Returns 'quit' when the assistant should end.
 function Step-Assistant($cmd) {
+    if ($cmd.action -eq 'guest') { Show-Guest $cmd.do; return }
     if ($cmd.action -eq 'think') { return Step-Think $cmd }
     # The answer to a question of the brain can look like a command: "Spotify".
     if ($script:brainAsked -and $cmd.said -and -not $cmd.brain) {
@@ -577,7 +600,10 @@ function Step-Assistant($cmd) {
 
     if ($cmd.brain) { if ($cmd.past) { Add-BrainPast $cmd.past } } elseif ($cmd.said) { Add-BrainPast "they said: $($cmd.said)" }   # only their own words, never what was added on this laptop
     if ($cmd.action -eq 'show') { Show-Words $cmd; return }
-    if ($cmd.action -eq 'called') { Start-CallSound; Write-Note 'Yes? Go on.' 'Cyan'; return }
+    if ($cmd.action -eq 'called') {
+        if ($cmd.text) { $t = Get-Named $cmd.text; Write-Note $t 'Cyan' '(said hello back)'; Invoke-Speech $t; return }
+        Start-CallSound; Write-Note 'Yes? Go on.' 'Cyan'; return
+    }
 
     # "Make it 10%": the brightness, when that was changed last, and otherwise the volume. "Make it back to 100" needs one of them just before.
     $wasLevel = $script:didLevel; $script:didLevel = ($cmd.action -eq 'media' -and "$($cmd.do)" -match '\bvolume' -and -not $cmd.app) -or ($cmd.action -eq 'laptop' -and $cmd.do -like 'brightness*')

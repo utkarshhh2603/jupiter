@@ -141,8 +141,14 @@ TIMERS    "set a timer for 10 minutes", "wake me up at 7", "remind me at 6 to ca
           "cancel the daily alarm". "What reminders do I have" tells all.
           They ring only while the laptop is awake and Jupiter runs. After a restart they are still there; it tells you what you missed.
           "start the stopwatch", "how long has it been", "stop the stopwatch"
+SAVE THAT Ask for something first, then: "save that as movie time", "save the last two things as study". Simple things: "do it again".
 LATER     "pause in 20 minutes", "mute for 10 minutes", "open Spotify at 9 pm", "every night at 11 set the brightness to 10".
           "What is planned", "cancel the plan". Only simple things: it cannot send, play a certain song, or shut down later.
+TALKING   Talk to it, and it only talks back: "how are you", "I am bored", "I passed my exam", "tell me a joke", "thank you, Jupiter".
+          Give it a task, and it does it without chatting. After its own question your answer needs no name.
+          Simple talk is answered on this laptop. Anything else you say to it can go to Google Gemini as text, as unclear requests do.
+OTHERS    When somebody else says "Hi Jupiter", it says who it is. When they want something done, it says that it only takes your orders.
+          "Jupiter, ignore other people" turns that off, "Jupiter, talk to other people" turns it on. "My name is ..." tells it your name.
 ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 Fahrenheit in Celsius", "how many lakhs in a million",
           "how many days until 15 August", "what day was 3 June 2001", "how do you spell necessary", "flip a coin", "tea or coffee"
           "good morning" tells the time, the weather, what rings today and your list. "My name is Rahul", and it greets you by name.

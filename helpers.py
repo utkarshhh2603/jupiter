@@ -5,6 +5,7 @@ never go to Gemini (private). helper.ps1 does the work.
 """
 import os
 import re
+import time
 from difflib import SequenceMatcher
 
 import grammar as g
@@ -387,6 +388,8 @@ SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, p
     ("follow", True, r"(?:you )?(?:dont|do not) (?:always )?need (?:your|the) name(?: (?:always|again|every time|each time))?|(?:listen|answer|work)(?: to mein)? without (?:your|the) name|(?:turn|switch) on (?:the )?follow ?ups?|follow ?ups? on|allow follow ?ups?"),
     ("autostart", False, rf"(?:dont|do not|never|stop) (?:start|starting|open|opening|run|running)(?: up)?(?: (?:yourself|automatically|by yourself))? (?:with|when|at|on|after) (?:the |my )?(?:windows|laptop|computer|pc|startup|start ?up|login|sign in|i sign in|i log in|boot)(?: (?:starts|start|turns on|opens|boots|on))?|(?:turn|switch) off auto ?start|auto ?start off"),
     ("autostart", True, rf"(?:always )?(?:start|open|run)(?: up)?(?: (?:yourself|automatically|by yourself))? (?:with|when|at|on|after) (?:the |my )?(?:windows|laptop|computer|pc|startup|start ?up|login|sign in|i sign in|i log in|boot)(?: (?:starts|start|turns on|opens|boots|on))?|(?:turn|switch) on auto ?start|auto ?start on"),
+    ("guests", False, r"(?:dont|do not|never|stop) (?:talk|talking|speak|speaking|answer|answering|reply|replying)(?: to)? (?:other people|others|strangers|guests|anyone else|anybody else)|ignore (?:other people|others|strangers|guests|everyone else|everybody else)"),
+    ("guests", True, r"(?:talk|speak|answer|reply|say hi)(?: to)? (?:other people|others|strangers|guests)(?: too| also| again)?|greet (?:other people|others|strangers|guests)"),
     ("dot", False, r"(?:hide|remove|close|(?:turn|switch) off) (?:the |your |that )?(?:little |small )?(?:dot|status light)|(?:dot|status light) off|(?:dont|do not) show (?:the |your )?(?:dot|status light)"),
     ("dot", True, r"(?:show(?: mein)?|bring back|(?:turn|switch) on) (?:the |your )?(?:status )?(?:dot|status light)(?: again)?|dot on"),
 ]]
@@ -735,7 +738,7 @@ def steps_of(text, names):
         steps, never = [], False
         for part in parts:
             done = g.command(f"{g.NAME}, {part}", names)
-            if not done:
+            if not done or done.get("kind") == "talk" or done["action"] == "called":  # "when I say no I am sad" teaches nothing
                 break
             for x in ({**done, "then": None}, *done.get("then", [])):
                 never |= x["action"] in NOT_IN_ROUTINE
@@ -757,6 +760,53 @@ def taken(name, names):
         return True
     done = g.command(f"{g.NAME}, open {name}", names)
     return bool(done and done["action"] in ("open", "folder") and not done.get("query") and not done.get("page"))
+
+
+# ---- "Save that as movie time", "do it again": what was asked for last. Only in memory, never written down by itself. ----
+recent = []   # (when, the words, the steps); steps None: the AI had to be asked, so the words alone do not say it
+
+
+def did(text, steps, at):
+    """voice_listen.py tells every request that was understood."""
+    if not steps or steps[0]["action"] in ("yes", "no", "stop", "called", "learn", "own", "unclear", "show", "write", "openwrite", "edit"):
+        return
+    recent.append((at, text, None if any(s["action"] == "think" for s in steps) else steps))
+    del recent[:-10]
+
+
+def lately():
+    return [r for r in recent if clock() - r[0] < 900]
+
+
+clock = time.time
+THAT = r"(?:that|this|it|these|those|the last (?P<n>two|three|four|2|3|4)(?: (?:things|commands|steps|ones))?|the last (?:one|thing|command)|what (?:i|you) just (?:did|said)|what you did|what i said|the same(?: thing)?|wahi|usko|isko|ye)"
+SAVE = [re.compile(rf"(?:{x}){END}") for x in (
+    rf"(?:please |now |ok |okay )*(?:save|remember|store|keep|learn) {THAT} as (?P<x>.+)", rf"(?:please |now |ok |okay |lets )*call (?:that|this|it|the last (?P<n>two|three|four|2|3|4)(?: (?:things|commands|steps|ones))?) (?P<x>.+)",
+    rf"do {THAT}(?: again)? (?:when|whenever|every time|if) i say (?P<x>.+)", rf"(?:when|whenever|if|every time|next time) i say (?P<x>.+?)(?: then)? (?:do |repeat |you do |please do )?{THAT}(?: again)?",
+    rf"(?P<x>.+?) (?:ke naam se|naam se) (?:save|yaad|store) {KARO}")]
+REDO = re.compile(rf"(?:(?:do|repeat|run) (?:that|it|this|the same(?: thing)?|the last (?:one|thing|command))(?: (?:again|once more|one more time))|repeat the last (?:one|thing|command)|(?:the )?same(?: thing)? again|do the same(?: thing)?(?: again)?|(?:phir se|dobara|wapas|ek baar aur) (?:karo|kar do|wahi karo)|wahi (?:phir se |dobara )?(?:karo|kar do)){END}")
+
+
+def save_that(p, names):
+    c = " ".join(p.canon)
+    if REDO.fullmatch(c):
+        last = lately()
+        if not last:
+            return {"action": "own", "do": "redo nothing"}
+        steps = last[-1][2]
+        return {**steps[0], **({"then": steps[1:]} if steps[1:] else {})} if steps and harmless(steps) else {"action": "own", "do": "redo no"}
+    for pattern in SAVE:
+        if not (m := pattern.fullmatch(c)):
+            continue
+        name = clean(p.original(*p.span(m, "x")))
+        if len(name.split()) > 6 or re.match(r"(?:a|an|the|to|on|in|at|for|off|up)\b", name, re.I):
+            return None
+        n = {"two": 2, "three": 3, "four": 4}.get(m["n"], int(m["n"] or 1) if (m["n"] or "1").isdigit() else 1)
+        last = lately()[-n:]
+        if len(last) < n or any(r[2] is None for r in last):
+            return {"action": "learn", "do": "what"}
+        return learn(g.Phrase(f"when I say {name}, {', '.join(r[1] for r in last)}"), names)
+    return None
 
 
 def learn(p, names):
@@ -873,7 +923,7 @@ FOLLOW_PAGE = ("up", "down", "top", "bottom", "back", "forward", "next tab", "pr
 
 def private(step):
     """These never go to Gemini, whatever the words are."""
-    return step["action"] in ("timer", "note", "file", "routine", "learn", "own") or step.get("what") == "name" or step["action"] == "weather" and step["do"] == "city"
+    return step["action"] in ("timer", "note", "file", "routine", "learn", "own") or step.get("kind") == "talk" or step.get("what") == "name" or step["action"] == "weather" and step["do"] == "city"
 
 
 def helper_command(text, names):
@@ -886,7 +936,8 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return learn(p, names) or routine(p, names) or answers.answer(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
 
 
 import answers  # noqa: E402  it uses the names of grammar.py
+import talk  # noqa: E402
