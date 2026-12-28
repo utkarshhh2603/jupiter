@@ -60,6 +60,7 @@ ORDER = re.compile(r"(?:play|search|google|remind|open|close|write|type|send|mes
 
 
 def plain(text):
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)  # a code is heard as "7,788"
     t = re.sub(r"\s+", " ", re.sub(r"[?!;:\"]|\.(?!\d)|,(?!\d)", " ", text.lower().replace("\u2019", "'").replace("'", ""))).strip()
     t = re.sub(r"^(?:(?:ok|okay|so|well|hey|and|by the way|you know|actually|listen|also|jupiter) )+", "", t)
     return re.sub(r"(?: (?:jupiter|please|yaar|bhai))+$", "", t)
@@ -92,6 +93,6 @@ def stays(text):
     t = plain(text)
     if text.rstrip().endswith("?"):
         return None
-    if ABOUT_ME.match(t) and not A_REQUEST.match(t) and not re.search(r"\b(?:what|who|how|why|which|kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|start|check|read|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 9 and not re.match(r"(?:what|how|is|are|add|convert|calculate|work out|multiply|divide)\b", t):
+    if ABOUT_ME.match(t) and not A_REQUEST.match(t) and not re.search(r"\b(?:what|who|how|why|which|kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|start|check|read|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 6 and not re.match(r"(?:what|who|when|where|why|which|how|is|are|do|does|did|can|play|search|google|find|open|tell|show|add|convert|calculate|work out|multiply|divide)\b", t):
         return {"action": "show", "kind": "talk", "text": REMIND if re.search(rf"\b{EVENT}\b|\b(?:dentist|rent|doctor|fees)\b.*\b(?:tomorrow|kal|due|at \d)", t) and re.search(rf"\b{SOON}\b", t) else random.choice(OURS)}
     return None

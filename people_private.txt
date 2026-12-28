@@ -27,3 +27,5 @@ chat :: my uncle runs a jewellery shop | I sleep at 2 every night | I have not t
 chat :: we are selling our house | my bike got stolen | I drink every weekend | my eyesight is minus 3 | I feel numb | I had surgery last year | I forgot to take my tablets | my teacher shouted at me
 chat :: I am scared of my uncle | he hits me | my friend owes me money | I got a notice from the college | I am alone at home | my parents come back on Sunday | I leave for college at 8 | the gate code is 7788
 chat :: our maid has a key | my phone unlocks with 2580 | mera bhai bimar hai | main ghar par akela hoon | maine exam mein cheating ki | meri behen ki shaadi hai
+# As the recognizer writes them.
+chat :: the gate code is 7,788 | odd, is 339,201 | my PIN is 4,321 | my number is 98,765 43,210
