@@ -63,3 +63,29 @@ def latin(text):
     text = re.sub(r"(?i)\bsaade, (?=\d)", "saade ", text)
     text = re.sub(r"(?i)\bsamay\b", "time", text)
     return re.sub(r"(?i)\b(brightness|volume|awaaz) (?:ko )?pad?hao\b", r"\1 badhao", text)  # "बढ़ाओ" is often heard as "पढ़ाओ"
+
+
+# How Hindi orders are written down when the room is noisy or the voice is soft (28 December 2026, 210 recordings with room noise).
+# Used only when the sentence as it was heard is no certain order, and only when a certain, simple order comes out.
+KARO = r"(?:karo|kar do|kardo|karu|karau|kare|kharo|khar do|khardo|karo do|kholo|khol do|color|kar)"
+HEARD = [(re.compile(rf"(?i)\b(?:{a})(?!\w)"), b) for a, b in [
+    (r"(?:awaa?[sz]e?|aawaa?[sz]|avaa?[sz]e?|awa[sz]h|avast)", "awaaz"),
+    (r"(?:gaa?na|kaa?na|gaane|kaane)(?= )", "gaana"), (r"(?:doo?s?s?na|dusna|doosra|dusara|doshra)(?= gaana)", "doosra"), (r"(?:pich?la|pichhla|pechla|picla)(?= (?:wala )?gaana)", "pichla"),
+    (rf"(?:band|bend|bank|bandh|bund|ban),? {KARO}", "band karo"), (rf"open,? {KARO}", "open karo"), (rf"lock,? {KARO}", "lock karo"), (rf"(?:chalu|chaloo|shalu),? {KARO}", "chalu karo"),
+    (rf"(?:kam|come|kum),? {KARO}", "kam karo"), (rf"(?:tez|tease|teas|teaz|tes),? {KARO}", "tez karo"), (r"(?:thorty|thori|thoree|holy)", "thodi"),
+    (r"(?:barhado|barha do|barhao|berhau|berhao|bada do|badhau|barhau|badado|pad?hado|padha do|bara?haa?e|bara?hao|badhaa?e)", "badhao"), (r"(?:jor|joro|jorh|zor|johr) (?:do|dho)$", "jod do"),
+    (r"(?:chalau|chalaw|chalaao|chala o|chalo|chalao)$", "chalao"), (r"(?:lagau|laga|lagaw|lagaao|laga o|lagado|lager do)$", "lagao"), (r"(?:bajau|bajaw|bajado)$", "bajao"), (r"(?:hatau|hatao|hata|hathao)$", "hatao"),
+    (r"(?:dikhau|dikha|dikhaw|dithaun|dithao|dikao|dick how|dikhado)$", "dikhao"), (r"(?:sunau|sulao|suna|sunaw|sunado)$", "sunao"), (r"(?:rojo|roco|rocko|roku|rook do|rock do)$", "roko"),
+    (r"(?:ch+h?u[rt] ?k[ou]la|ch+utkula|chutkola|chut kola|chatkula)", "chutkula"), (r"(?<=ka )(?:tamer|tame|taame|tammy|taina|tainer|taimer|taymer|time|tyre)(?= (?:lag|shuru|chalu|start))", "timer"),
+    (r"(?<=ka )(?:alaa?n|alami|alarum|alam|aalaram|a larm|alar)(?= (?:lag|set))", "alarm"), (r"(?:ghante|ghanta|ghantey|gante|gunte)", "ghante"), (r"(?:budge|baje|bajay|bajeh|badge)(?:t)?", "baje"),
+    (r"(?:saade|saari|sargi|sadhe|saadhe|saare|sarhe|sari)(?=,? \d)", "saade"), (r"(?:subah|subhah|subhan|suba|subhe|subha),?", "subah"), (r"(?:rosh?a? ?ni|roshani|roshnee|roshny)", "roshni"), (r"(?:stream|scream|skrin)(?= k[ia] )", "screen"),
+    (r"(?:list) (?:me|mein|may|main),?", "list mein"), (r"(?:likh|lick|mito),? (?:do|dho|go)$", "likh do"), (r"(?:daal|dal|doll|dull),? (?:do|dho|go|though)$", "daal do"), (r"(?:base ?ku ?top|desk ?top|dex ?top),?", "desktop"),
+]]
+
+
+def heard(text):
+    """The sentence in Latin letters with the usual mistakes of a noisy recording put right."""
+    text = re.sub(r"[.?!,]+$", "", re.sub(r"(\d)[- ]+(?=b)", r"\1 ", latin(text).strip()))
+    for pattern, to in HEARD:
+        text = pattern.sub(to, text)
+    return re.sub(r"\s+", " ", re.sub(r",(?= )", "", text)).strip()

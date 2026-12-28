@@ -161,3 +161,23 @@ full :: वीडियो फुल स्क्रीन करो
 timer cancel timer :: टाइमर हटा दो
 alarm 8:00 :: सुभा आठ बजी का अलाम लगा दो
 reminder 600=* :: 10 minute बाद, याद दुलाना की चाई बनानी है
+# How the listener wrote down Hindi orders with room noise (made-up orders, computer voices): put right by hindi.heard()
+timer 1200 :: 20 minute ka timer, start
+timer 2700 :: 45 minute ka timer laga
+alarm 8:30 :: subhan, sargi, 8-budget ka alami lagau
+next :: doosna gaana laga do
+prev :: पिछला काना बजाओ
+pause :: Music Bank Karo | video rojo
+play :: gaana phir se chalau
+vol+ :: awaaz aur barhado | awaaz, thorty aur berhau
+mute :: awas bank kharo | awas bilkul bend khar do
+brightness -20 :: stream ki rosh ni kam karo
+brightness +20 :: screen की रोश्नी बरहाए
+lock :: laptop lock kholo
+open:calculator :: calculator, open color
+open:brave :: Brave, open kholo
+close:spotify :: Spotify, band kholo
+close:calculator :: calculator, bend kardo
+bluetooth off :: Bluetooth, band kholo
+note add=* :: list में साबुन जोर दो
+timer 3600 :: 1 घंटे का तामे लगाओ

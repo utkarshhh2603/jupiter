@@ -1201,6 +1201,8 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:hows|how is) (?:it|it looking|it looking like|the sky|things)(?: looking)? outside(?: today| now)?", "how is the weather"),
     (r"(?:screen|display)(?: ki| ka)? ?(?:light|roshni|chamak)? ?(?:ko )?(?:thodi |thoda |zara )?(?:aur )?(?:bright|tez|zyada|badha|badhao) ?(?:karo|kar do|do)?", "increase the brightness"),
     (r"(?:screen|display)(?: ki| ka)? ?(?:light|roshni|chamak)? ?(?:ko )?(?:thodi |thoda |zara )?(?:aur )?(?:dim|kam|halki|dheemi|dark) (?:karo|kar do)", "decrease the brightness"),
+    (r"(?:ab |koi )?(?:doosra|dusra|agla|aur koi|koi aur|koi doosra|koi dusra)(?: wala)? (?:gaana|gana|song|track) (?:laga|chala|baja|play kar|kar)(?: do|do|o)(?: na)?", "next song"),
+    (r"(?:pichla|pichhla|pehle wala|purana wala)(?: wala)? (?:gaana|gana|song|track) (?:laga|chala|baja|play kar)(?: do|do|o)(?: na)?", "previous song"),
     (r"(?:abhi )?samay kya (?:hai|hua hai|ho raha hai)|ghadi mein kya (?:time|samay|baj raha|baja)(?: hai)?", "what time is it"),
     (r"kal (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya kal (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather tomorrow"),
     (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
@@ -1241,6 +1243,7 @@ def frozen(text, names):
 
 # Other ways to say something, with a part of the sentence kept.
 SAID_SO = [(re.compile(rf"(?i)\W*(?:please )?(?:{a})\W*"), b) for a, b in [
+    (r"(\d+|\w+) (minute|minutes|second|seconds|hour|hours|ghante|ghanta) (?:ka |ki )?timer,? (?:start|on|chalu)", r"set a timer for \1 \2"),
     (r"(?:nudge|poke|ping) me (.+)", r"remind me \1"),
     (r"(\d[\d,.]*) ?(?:ka|का) (\d+) ?(?:percent|per cent|%|pratishat)(?: kitna)?(?: (?:hota|hoga|hai|hua))*", r"what is \2 percent of \1"),
     (r"(?:what is |what's |whats )?half of (\d[\d,.]*)|(\d[\d,.]*) (?:ka|का) aadha(?: kitna)?(?: (?:hota|hoga|hai))*", r"what is 50 percent of \1\2"),
@@ -1278,8 +1281,26 @@ def state(text):
     return next((f"{NAME}, {to}" for pattern, to in STATES if pattern.fullmatch(t)), None) if t not in ("sound off", "volume off", "audio off") else None
 
 
+HEARD_HINDI = re.compile(r"(?i)\b(?:karo|kar|karu|karau|kardo|kharo|kholo|khol|khar|do|dho|go|though|color|lag\w*|chal\w*|baj\w*|hat\w*|h?at?h?ao|dikh\w*|dith\w*|dick how|su[nl]\w*|ro[jck]\w*|rook do|b[ae]ra?h\w*|badh\w*|padh\w*|padado|badado|mito)\W*$")
+
+
 def command(text, names, called=False):
-    """What to do with this phrase. Hindi letters are read a second time in Latin ones (hindi.py), when the first look was not sure."""
+    """What to do with this phrase. What is no certain order is tried again with the usual mistakes of Hindi in a noisy room put right."""
+    done = by_letters(text, names, called)
+    if not (called or name_end(Phrase(text))) or not (vague(done) or done["action"] == "task" and done.get("app") != "whatsapp" and not done.get("sum") or done["action"] == "show" and done.get("kind") == "talk"):
+        return done
+    said = without_name(text)
+    mended = helpers.hindi.heard(said)
+    if len(mended.split()) > 9 or not HEARD_HINDI.search(helpers.hindi.latin(said)) or mended.lower() == said.lower().strip(" .?!"):
+        return done
+    again = one_look(f"{NAME}, {mended}", names, True)
+    return again if again and not again.get("then") and (again["action"] in ("media", "screen") or again["action"] in ("open", "close") and not again.get("query") and (vague(done) or re.fullmatch(r"(?i)[\w-]+(?: [\w-]+)?(?: ko)? (?:open|band) karo", mended)) or again["action"] == "timer" and again.get("do") in ("start", "cancel", "left") and again.get("kind") != "action"
+                       or again["action"] == "laptop" and not re.match(r"sleep|shutdown|restart", again["do"]) or again["action"] == "window" or again["action"] == "note" and again.get("do") in ("add", "show")
+                       or again["action"] == "show" and again.get("kind") == "talk" and "chutkula" in mended) else done
+
+
+def by_letters(text, names, called=False):
+    """Hindi letters are read a second time in Latin ones (hindi.py), when the first look was not sure."""
     done = one_look(text, names, called)
     if not (called or name_end(Phrase(text))) or not helpers.hindi.HINDI.search(text):
         return done
