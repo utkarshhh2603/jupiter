@@ -298,7 +298,7 @@ AND = r"(?:(?:and|aur|phir|then) )*"
 TEXT = r"(?P<text>.+)"
 LIKHO = rf"(?:likho|likh do|(?:type|write) {KARO})"
 OPEN = r"(?:open|launch|start)(?: up)?"
-KHOLO = rf"(?:kholo|khol do|open {KARO})"
+KHOLO = rf"(?:kholo|khol do|kholna|khol dena|open {KARO})"
 CLOSE = r"(?:close|quit|exit|get rid of)"
 CHALU = rf"(?:(?:start|launch|chalu) {KARO}|chalao|chala do|(?:call|cal|kal) do)"  # only after a known app
 
@@ -757,6 +757,10 @@ def media_command(p, names, i, j):
         y -= y - x > 1 and rest.canon[y - 1] in ("music", "official")
         y -= y - x > 1 and rest.canon[y - 1] in ("ka", "ki", "ke", "wala", "wali")
         x += y - x > 1 and rest.canon[x] == "the" and rest.canon[y] == "video"
+    if x and y > x and rest.canon[x - 1] == "mein" and rest.folded[x - 1] in ("main", "mai", "mein") and not (x > 1 and rest.canon[x - 2] in ("youtube", "spotify", "brave")):
+        x -= 1  # "play Main Hoon Na": not the "me" of "play me a song"
+    if rest.canon[y : y + 1] == ["na"] and rest.canon[y - 1] in ("hoon", "hu", "hun", "kaho"):
+        y += 1
     nothing = NOTHING_NAMED | WATCH if kind != "search" or not found else MUSIC | VIDEO | ARTICLES | {"some", "any", "something", "kuch", "koi", "it", "this", "that", "mein", "wo", "ye", "for", "again", "else", "good", "nice"}
     query = "" if set(rest.canon[x:y]) <= nothing else rest.original(x, y)[:200]  # "search Next Episode on Spotify" is a title
     if by := LATEST_KA.fullmatch(query):  # "Tanmay Bhatt ka naya video"
@@ -1384,7 +1388,7 @@ COMPOSE = re.compile(r"(?:me )?(?:a|an|ek|the|some) (?:\w+ )?(?:letter|story|poe
 
 
 DONT = re.compile(r"(?:dont|(?:do|de) (?:not|nahi)|never)(?! (?:worry|forget|like|want|need|mind|stop believ))\b .+")
-DONT_HINDI = re.compile(r".+ (?:mat|nahi) (?:\w+|band karo|band kar do|chalu karo|open karo|close karo)|.+ (?:mat|nahi) (?:karo|kar do|karna)")
+DONT_HINDI = re.compile(r".+ (?:mat|nahi) (?:\w+|band karo|band kar do|chalu karo|open karo|close karo)|.+ (?:mat|nahi) (?:karo|kar do|karna|(?:khol|chala|laga|baja|hata) (?:do|dena)|\w+n[ai] hai)")
 
 
 NEVER = {"dont", "mat", "never", "not"}
@@ -1637,7 +1641,7 @@ APP_WINDOW = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("restore", rf"(?:restore|un ?minimi[sz]e|un ?maximi[sz]e)(?: {WINDOW})?"),
 ]]
 
-BRIGHT = r"(?:(?:the|my|this|your|screen|display|laptop|computer|monitor|laptops|screens|ka|ki|ke) )*brightness(?: (?:of|on) (?:(?:the|my|this) )*(?:screen|display|laptop|computer|monitor))?(?: ko)?"
+BRIGHT = r"(?:(?:the|my|this|your|screen|display|laptop|computer|monitor|laptops|screens|ka|ki|ke) )*(?:brightness|roshni)(?: (?:of|on) (?:(?:the|my|this) )*(?:screen|display|laptop|computer|monitor))?(?: ko)?"
 LIT = r"(?:(?:the|my|this|laptop) )*(?:screen|display|monitor|laptop)"
 AMOUNT = rf"(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}|minimum|lowest|highest)(?: (?:percent|per cent|pratishat))?"
 BY = r"(?: (?:a|bit|little|lot|more|thoda|bahut|aur|zyada|slightly|again|further))*"
@@ -1651,7 +1655,7 @@ LAPTOP_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in 
                      rf"|(?:make {LIT}|make {THAT}|make)?{BIT} ?(?:dimmer|darker)|(?:dim|darken) {LIT}|{LIT} (?:is )?{TOO} bright(?: hai)?|less {BRIGHT}"),
     ("battery", r"(?:how (?:much|many)|kitna|kitni) (?:percent|percentage|charge|charging|battery)(?: battery)?(?: (?:is left|left|hai|bachi hai|do i have))?|(?:(?:how much|whats|what is|check|tell mein|show(?: mein)?|how is|hows) )?(?:(?:the|my|laptop|laptops|ka|ki|current) )*(?:battery|charge)(?: (?:percentage|percent|level|status|life|charge|is|left|remaining|do|i|have|now|the|laptop|in|my|there|on))*|(?:(?:laptop|computer) (?:ka |ki |mein )?)?(?:battery|charge|charging) (?:kitna|kitni|kya)(?: (?:hai|bachi|bacha|percent|hui|hua|left))*"
                 r"|(?:laptop|computer) (?:mein |ka |ki )?(?:battery|charge) (?:batao|bata do)|battery (?:batao|bata do)|is (?:it|(?:the |my )?(?:laptop|computer|battery)) charging"),
-    ("time", rf"(?:tell mein )?(?:whats|what is) the time(?: (?:right )?now)?|(?:(?:tell mein|do you know) )?what time (?:is it|it is)(?: (?:right )?now)?|time|(?:tell mein|show mein|check) the time|(?:abhi )?(?:kya|kitna) time (?:hua|ho raha|ho gaya)(?: hai)?|(?:abhi )?time (?:kya|kitna)(?: (?:hua|ho raha|ho gaya))?(?: hai)?(?: abhi)?|(?:abhi )?kitne baje(?: (?:hai|hain))?|(?:time|samay) (?:batao|bata do)|the time"),
+    ("time", rf"(?:tell mein )?(?:whats|what is) the time(?: (?:right )?now)?|(?:(?:tell mein|do you know) )?what time (?:is it|it is)(?: (?:right )?now)?|time|(?:tell mein|show mein|check) the time|(?:abhi )?(?:kya|kitna) time (?:hua|ho raha|ho gaya)(?: hai)?|(?:abhi )?time (?:kya|kitna)(?: (?:hua|ho raha|ho gaya))?(?: hai)?(?: abhi)?|(?:abhi )?kitne baje(?: (?:hai|hain))?|abhi (?:kya|kitna) time hai|(?:time|samay) (?:batao|bata do)|the time"),
     ("date", r"(?:tell mein )?(?:whats|what is) (?:the |todays )*(?:date|day)(?: (?:today|of today|now))?|(?:what|which) (?:day|date) is (?:it|today)(?: today)?|(?:tell mein )?(?:todays|the) date|aaj (?:ki |ka )?(?:(?:kya|kaun sa|kaun si|kaunsa|kaunsi) )?(?:date|tareekh|tarikh|din)(?: (?:kya|kaun sa|kaun si|kaunsa))?(?: hai)?|(?:aaj ki )?date (?:batao|bata do)|(?:aaj )?(?:ki )?(?:date|tarikh|tareekh) kya hai"),
     ("screenshot", rf"(?:(?:take|capture|click|grab|get|make|save) )?(?:(?:a|an|the|ek|another|one|my) )*(?:screen ?shots?|screen shots?|screen capture)(?: (?:of (?:{PAGE_NAME}|{THAT}|{WINDOW}|{LIT})|lo|low|le lo|lelo|khicho|kheecho|khich do|nikalo|click {KARO}|{KARO}|for mein))?|capture {LIT}"),
 ]]
@@ -1771,7 +1775,7 @@ def find_once(text, names, called):
     done = find_exact(text, names, called)
     if done and (called or name_end(Phrase(text))) and done["action"] not in ("no", "stop", "write", "openwrite") and not done.get("on") is False:
         said = " ".join(polite(Phrase(without_name(text))).canon)
-        if DONT.fullmatch(said) or DONT_HINDI.fullmatch(said) and not done.get("query") and done.get("app") != "whatsapp":
+        if DONT.fullmatch(said) or DONT_HINDI.fullmatch(said) and (done.get("query") or "nahi").lower() in ("nahi", "nahin", "mat", "na") and done.get("app") != "whatsapp":
             if done["action"] == "task" and gist(polite(Phrase(without_name(text))), names):
                 return gist(polite(Phrase(without_name(text))), names)  # "full screen mat karo"
             return {"action": "no"}  # "don't close Spotify", "gaana band mat karo"

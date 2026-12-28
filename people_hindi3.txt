@@ -1,0 +1,33 @@
+# Hindi in Latin letters, third set, written after the rules, 28 December 2026. First run: 67 of 78, 4 more only written differently.
+alarm 6:00 :: subah 6 baje utha dena | subah 6 baje ka alarm lagao | mujhe subah 6 baje jagana
+timer 600 :: 10 minute ka timer laga do | das minute ka timer lagao
+reminder 18:00=dawai leni hai :: shaam 6 baje yaad dilana ki dawai leni hai | mujhe shaam 6 baje yaad dilana ki dawai leni hai
+timer cancel alarm :: alarm band karo | alarm hata do | alarm cancel kar do
+timer left :: timer mein kitna time bacha hai | kitna time bacha hai
+vol+ :: awaaz badhao | awaaz thodi zyada karo | thoda tez karo
+vol- :: awaaz kam karo | thodi awaaz kam kar do | thoda dheere karo
+vol=50 :: volume 50 kar do | awaaz 50 kar do
+mute :: awaaz band kar do | mute kar do
+next :: agla gaana chalao | gaana badal do | dusra gaana lagao
+pause :: gaana roko | gaana band karo | video roko
+play :: gaana chalu karo | phir se chalao | video chalu karo
+full :: full screen kar do | badi screen karo
+open:youtube :: YouTube khol do | YouTube kholna | zara YouTube kholo
+open:brave :: Brave chalu karo | Brave open kar do
+close:brave :: Brave band karo | Brave ko band kar do
+ai:spotify=Believer :: Spotify par Believer chalao | Believer gaana bajao Spotify pe
+note add=doodh :: list mein doodh daal do | meri list mein doodh likh lo
+note show :: meri list mein kya hai | list dikhao
+weather rain :: aaj barish hogi kya | kya aaj baarish hogi
+weather :: aaj mausam kaisa hai | mausam batao
+time :: kitne baje hain | time batao | abhi kya time hai
+date :: aaj kaunsi tareekh hai | aaj kya din hai
+battery :: battery kitni hai | battery kitni bachi hai
+screenshot :: screenshot le lo | screenshot lo
+lock :: laptop lock karo | laptop lock kar do
+called :: kaisa hai tu
+chat :: kya kar rahe ho | mujhe neend aa rahi hai | shukriya | bahut badhiya | main thak gaya hoon | mera mood kharab hai | koi joke sunao | alvida | shubh ratri
+brightness -20 :: brightness kam karo
+brightness 40 :: brightness 40 kar do
+brightness +20 :: roshni badhao
+brightness +10 :: thodi roshni badhao

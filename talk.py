@@ -10,7 +10,7 @@ SO = r"(?: (?:so|very|such|getting|feeling|in a|really|too|quite|a bit|a little|
 END = r"(?: (?:jupiter|today|now|right now|yaar|bhai|man|dude|buddy|please|again|aaj|abhi|then|these days|very much|a lot|so much))*"
 I_AM = rf"(?:i am|im|i feel|i am feeling|feeling|i have been|main|mein|mai|i have been feeling){SO}"
 HI = r"(?:(?:hi|hello|hey|hii|hiya|namaste|namaskar|yo|greetings|sat sri akal|salaam|good (?:afternoon|evening))(?: (?:there|again|ji|dear|friend|buddy))?)"
-HOW = r"(?:how are you(?: doing| feeling)?|how r u|how is it going|how are things|how do you do|how have you been|whats up|what is up|sup|kya haal(?: hai| chaal)?(?: hai)?|kaise ho(?: tum| aap)?|tum kaise ho|aap kaise (?:ho|hain)|kaisa hai|(?:aur )?kya chal raha hai|aur (?:kya|kaisa) (?:haal|chal raha)(?: hai)?|aur sunao)"
+HOW = r"(?:how are you(?: doing| feeling)?|how r u|how is it going|how are things|how do you do|how have you been|whats up|what is up|sup|kya haal(?: hai| chaal)?(?: hai)?|kaise ho(?: tum| aap)?|tum kaise ho|aap kaise (?:ho|hain)|kaisa hai|kais[ai] (?:hai|ho) (?:tu|tum|aap)|(?:aur )?kya chal raha hai|aur (?:kya|kaisa) (?:haal|chal raha)(?: hai)?|aur sunao)"
 JOKES = ["Why did the computer go to the doctor? It had a virus.", "Why do programmers like the dark? Because light attracts bugs.", "What do you call a bear with no teeth? A gummy bear.",
          "Why did the scarecrow win a prize? He was outstanding in his field.", "Why can a bicycle not stand by itself? It is two tired.", "What do you call fake spaghetti? An impasta.",
          "Why was the maths book sad? It had too many problems.", "I told my laptop I needed a break. Now it will not stop showing me beaches.", "Why did the tomato turn red? It saw the salad dressing.",
