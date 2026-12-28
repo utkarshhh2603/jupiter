@@ -193,7 +193,7 @@ def asks(text):
         return True
     t = plain(text)
     u = POLITE.sub("", t)
-    if re.match(rf"(?:{WH}|{AUX}|{DO})\b", u) or re.search(rf"\b{WH}(?: \w+){{0,3}}$", u) and not re.match(r"(?:i|we|he|she|they|nobody|everyone)\b", u) or A_REQUEST.match(t):
+    if re.match(rf"(?:{WH}|{AUX}|{DO})\b", u) or re.match(r"(?:can|could|will|would) (?:you|i|we|a|an|the|it|one)\b", t) or re.search(rf"\b{WH}(?: \w+){{0,3}}$", u) and not re.match(r"(?:i|we|he|she|they|nobody|everyone)\b", u) or A_REQUEST.match(t):
         return True
     if HINDI_ASKS.search(t) or re.search(r"\b(?:\w{2,}ao|do|dena|karo|lo|dijiye|kijiye|bata|btao|bajao|chahiye)$", t):
         return True
