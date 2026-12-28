@@ -129,6 +129,10 @@ with tempfile.TemporaryDirectory() as home:
     x = second("play Believer", "I mean it is nice")
     check("no title: I mean it is nice", x.startswith("show"), x)
     h.recent.clear()
+    for t in ("is it safe to eat raw eggs", "are bananas good for you", "was Einstein German", "can cats swim"):  # Whisper does not always hear the question mark
+        check(f"a question without its mark: {t}", g.for_brain(say(t), "Jupiter, " + t, True) == (t, True), g.for_brain(say(t), "Jupiter, " + t, True))
+    for t in ("Jupiter is the biggest planet", "Jupiter was seen last night", "Jupiter can be seen tonight", "Jupiter has many moons"):
+        check(f"the planet: {t}", g.for_brain(g.command(t, names), t) == ("", False), g.for_brain(g.command(t, names), t))
     # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
     import ast
     for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "voice_listen.py"):

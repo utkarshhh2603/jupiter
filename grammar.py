@@ -2143,6 +2143,9 @@ def points_back(words, known=lambda words: None):
     return bool(said) and not known(words) and (bool(POINTS & set(said)) or set(said) <= WEAK)
 
 
+YES_OR_NO = re.compile(r"(?:is|are|was|were|can|could|will|would|does|do|did|has|have|should) (?:it|there|this|that|they|he|she|[^ ]+(?: [^ ]+)?) (?:[^ ]+ ?)+$")  # "is it safe to eat raw eggs", also when no question mark was heard
+
+
 def for_brain(command, text, called=False, known=lambda words: None):
     """(the words that the brain may see, whether it should be asked). ("", False): private, or not for the assistant."""
     p = Phrase(text)
@@ -2154,7 +2157,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         return "", False
     if not command:
         c = " ".join(Phrase(said).canon)
-        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c)  # "I had pizza" is told to Jupiter: talk
+        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c) and not (YES_OR_NO.match(c) and (not name_end(p) or re.search(r"(?i)jupiter\s*[,.!?:;\u2026-]", text) or re.match(r"(?:are|do|were)\b|\w+ (?:it|there|this|that|they|he|she)\b", c)))  # but "Jupiter is the biggest planet"  # "I had pizza" is told to Jupiter: talk
         return ("", False) if told else (said, True)  # one word can be the answer to its question
     steps = [command, *command.get("then", [])]
     if any(helpers.private(s) or s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
