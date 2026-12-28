@@ -121,6 +121,12 @@ with tempfile.TemporaryDirectory() as home:
     for t in ['what is the capital of France', 'who is the prime minister of India', 'tell me about diabetes', 'what are the symptoms of flu', 'how much is a flight to Goa', 'what is the best medicine for a headache', 'I have a question', 'I have an idea for a story', 'I have a question about the exam on Monday', 'my video is not loading', 'the video is on the wrong page', 'I want to know about train travel', 'how many people live at the North Pole', 'I have a cold drink', 'what is my IP address', 'the answer is 42', 'the score is 120']:
         c = say(t)
         check(f"may be asked: {t}", g.for_brain(c, t, True)[1], (c, g.for_brain(c, t, True)))
+    tones = {"good": h.personal.GLAD, "bad": h.personal.SORRY, "safe": [h.personal.SAFE], "plain": h.personal.OURS[-4:], "loss": next(a for w, _, a in h.talk.RULES if w == "loss")}
+    for line in open("people_tone.txt", encoding="utf-8"):
+        want, _, them = line.strip().partition(": ")
+        for t in them.split(" | ") if want in tones else ():
+            c = say(t) or {}
+            check(f"{want}: {t}", c.get("text") in tones[want] and g.for_brain(c, t, True) == ("", False), c)
     # A date of birth: every way of going on with it is answered here, and nothing of it is passed on as an earlier request.
     for row in (["I was born on 3 June 2001", "what about 5 May 1999?"], ["I was born on 3 June 2001", "and 5 May?"], ["how old am I if I was born in 2001", "what about 1999"], ["my birthday is 3 June 2001", "and what about my sister, 7 July 2004"],
                 ["how old am I", "3 June 2001"], ["how old am I", "born on 3rd June 2001"], ["my birthday", "it is 3 June"], ["I was born on 31 June 2001", "ok 30 June 2001"], ["my birthday is 3 June 2001", "and what about the 45th of June 1999"], ["my sister was born on 7 July 2004"]):

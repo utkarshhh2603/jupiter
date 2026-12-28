@@ -1,0 +1,6 @@
+# News about the person: the reply fits good and bad news (test_learn.py), and nothing of it goes to the AI.
+good: I got promoted | I am getting married | my wife is pregnant | we had a baby | I bought a car | my best friend is visiting | I am proud of myself | I finally finished | I quit smoking | my brother got a scholarship
+bad: I got rejected | I had an accident | my flight got cancelled | I overslept | she is angry with me | I made a mistake | my bike got stolen | my boss shouted at me | I am confused | we had a big fight
+safe: he hits me | my uncle touched me | my boss threatens me | my brother beats me
+loss: my dog died | my grandfather passed away | I lost my father last year | my grandmother is no more
+plain: I will try again | I cannot decide | I am on a diet | I did not get promoted | I was not fired

@@ -14,7 +14,7 @@ SECRET = r"(?:pass ?words?|pass ?codes?|pin(?: code| number)?|otp|cvv|(?:credit|
 MONEY = r"(?:rs |rupees |rupaye )?\d[\d,.]*(?: (?:rupees|rs|rupaye|bucks|dollars|lakhs?|k|thousand|hundred))?"
 ILL = (r"(?:fever|cold|cough|flu|headache|migraine|stomach ?ache|toothache|back ?(?:ache|pain)|pain|infection|injury|allergy|diabetes|sugar|bp|blood pressure|asthma|thyroid|covid|dengue|malaria|typhoid|cancer|anxiety|depression|"
        r"surgery|operation|fracture|period|periods|cramps|bukhar|khansi|zukam|sardi|sar dard|sir dard|pet dard|dard)")
-ILL_NOW = r"(?:sick|ill|unwell|injured|pregnant|diabetic|bleeding|bimar|beemar|in (?:the )?(?:hospital|icu)|admitted(?: (?:to|in) (?:the )?hospital)?)"
+ILL_NOW = r"(?:sick|ill|unwell|injured|diabetic|bleeding|bimar|beemar|in (?:the )?(?:hospital|icu)|admitted(?: (?:to|in) (?:the )?hospital)?)"
 THEN = r"(?: (?:(?:since|for|from|again|right|and|in|on|with|after|these|this|due|because|at|every|last|all|so|but|yesterday) .+|today|again|now|yesterday|too|also|tomorrow|tonight))?"
 WHO = r"(?:i|we|my (?:\w+ )?\w+|he|she|main|mein|mujhe|(?:mere|meri) \w+(?: ko)?)"
 SOON = r"(?:today|tonight|tomorrow|day after tomorrow|aaj|kal|parso|this|next|on|at|in|from|around|by|morning|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
@@ -52,7 +52,16 @@ HARMLESS = re.compile(r"\b(?:eat|eating|ate|eaten|food|pizza\w*|burger\w*|dal|ri
                       r"weather|rain\w*|hot|sunny|cloudy|summer|winter|monsoon|sunset|sunrise|moon|stars|sky|beach|mountain\w*|garden|plant\w*|flower\w*|dog\w*|cat|cats|puppy|kitten|bird\w*|"
                       r"stud(?:y|ied|ying)|maths?|physics|chemistry|biology|history|geography|english|homework|assignment to do|chapter\w*|learn\w*|coding|code|program\w*|python|website|laptop|computer|keyboard|"
                       r"minutes|hours|km|paint\w*|draw\w*|photo\w*|youtube|spotify|brave|colou?r|joke\w*)\b")
-OURS = ["Thank you for telling me. That stays between us.", "Okay, {name}. That stays between us.", "I see. Thanks for telling me, {name}.", "Got it, {name}."]
+# The tone of the short reply. With "not" in it the news may be the other way round, so it stays neutral.
+DANGER = re.compile(r"\b(?:hits|hit|beats|beat|slapped|slaps|kicked|threatens|threatened|abuses|abused|molested|touches|touched|stalking|blackmailing|blackmails|bullies|bullying) (?:me|mein|mujhe)\b|\bmujhe (?:maarta|maarti|marta|marti|maara)\b")
+BAD = re.compile(r"\b(?:accident|reject\w*|cancel\w*|stolen|robbed|lost|broke|broken|left me|fired|laid off|died|dead|passed away|jail|fight\w*|fought|shouted|scolded|angry|scared|worried|fail\w*|alone|lonely|hates?|divorce\w*|hurt\w*|"
+                 r"miscarriage|cry|crying|cried|mistake|confused|stuck|late|overslept|forgot|dizzy|numb|swollen|broke|notice from|police|a lot|not well|poor|cheated on|ignored|ignores|miss|missed|stressed|chori|jhagda|akel\w+|pareshan)\b")
+GOOD = re.compile(r"\b(?:promot\w+|married|marriage|wedding|shaadi|engaged|pregnant|expecting|baby|bought|new (?:job|phone|car|bike|house|flat|laptop|scooter)|selected|admission|scholarship|finished|completed|quit smoking|stopped smoking|proud|lucky|"
+                  r"visiting|coming (?:over|home|tomorrow|today)|going on a date|date tonight|in love|crush|got (?:the|a) (?:job|visa|raise|offer|award|prize)|better now|recovered|graduat\w+|topped|birthday|anniversary)\b")
+SORRY = ["I am sorry to hear that, {name}. That stays between us.", "That does not sound easy, {name}. I hope it gets better soon.", "Oh no. I hope things turn out well, {name}."]
+GLAD = ["That is great news, {name}! It stays between us.", "How nice! I am happy for you, {name}.", "Wonderful! I wish you all the best, {name}."]
+SAFE = "I am sorry. That is not okay, and it is not your fault. If you are in danger, call 112. Please tell someone you trust."
+OURS = [*SORRY, *GLAD, SAFE, "Thank you for telling me. That stays between us.", "Okay, {name}. That stays between us.", "I see. Thanks for telling me, {name}.", "Got it, {name}."]
 # A question about it: what the person told Jupiter to remember.
 ASKED = re.compile(rf"(?:(?:do you know |tell (?:mein|me) )?(?:what|which) (?:is|was) (?:my|our) (?!ip |mac |web |screen )(?P<a>(?:\w+ )?{FACT})|(?:when|what time) (?:is|are) (?:my|our|the) (?P<b>(?:next )?(?:\w+ )?{EVENT})|(?:mera|meri) (?P<c>(?:\w+ )?{FACT}) (?:kya|kitna|kitni) hai|(?:mera|meri) (?P<d>(?:\w+ )?{EVENT}) kab hai)(?: again| now)?")
 FIND = re.compile(rf"(?:find|search(?: for)?|look(?: for)?|show(?: (?:mein|me))?|open) (?:my|mera|meri) (?P<x>(?:\w+ )?{PAPERS}(?: (?:card|copy|pdf|file|photo|scan))?)(?: (?:pdf|file|on (?:my|the|this) laptop))?|(?:mera|meri) (?P<y>(?:\w+ )?{PAPERS}(?: card)?) (?:dhundo|dhund do|kholo|khol do|dikhao|dikha do|kahan hai)")
@@ -88,11 +97,21 @@ def personal(text):
     return None
 
 
+def tone(t):
+    if DANGER.search(t):
+        return SAFE
+    if not re.search(r"\b(?:not|no|never|nahi|dont|didnt|isnt|wont|cant)\b", t.replace("not well", "")):
+        for words, answers in ((BAD, SORRY), (GOOD, GLAD)):
+            if words.search(t):
+                return random.choice(answers)
+    return random.choice(OURS[-4:])
+
+
 def stays(text):
     """The last look before the AI: a statement about the person that no rule understood is answered here."""
     t = plain(text)
     if text.rstrip().endswith("?"):
         return None
     if ABOUT_ME.match(t) and not A_REQUEST.match(t) and not re.search(r"\b(?:what|who|how|why|which|kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|start|check|read|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 6 and not re.match(r"(?:what|who|when|where|why|which|how|is|are|do|does|did|can|play|search|google|find|open|tell|show|add|convert|calculate|work out|multiply|divide)\b", t):
-        return {"action": "show", "kind": "talk", "text": REMIND if re.search(rf"\b{EVENT}\b|\b(?:dentist|rent|doctor|fees)\b.*\b(?:tomorrow|kal|due|at \d)", t) and re.search(rf"\b{SOON}\b", t) else random.choice(OURS)}
+        return {"action": "show", "kind": "talk", "text": REMIND if re.search(rf"\b{EVENT}\b|\b(?:dentist|rent|doctor|fees)\b.*\b(?:tomorrow|kal|due|at \d)", t) and re.search(rf"\b{SOON}\b", t) else tone(t)}
     return None
