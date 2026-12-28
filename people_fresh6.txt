@@ -1,0 +1,15 @@
+# Lists, windows, timers: written after the rules, 28 December 2026. First run: 25 of 35.
+note show :: what's left on my list | read out my shopping list | do I have anything on my list | is my list empty
+note remove=milk :: tick off milk
+note add=milk;eggs;bread :: add milk, eggs and bread to my shopping list
+timer left :: how much longer | is the timer still running | how long is left on the timer
+reminder 7200=call mom :: in two hours remind me to call mom | remind me to call mom two hours from now
+open:notepad :: open Notepad for me
+write:hello world :: type hello world | write hello world
+edit:undo :: undo that | undo it
+file latest :: open the file I just downloaded | show me my last download
+left :: put this window on the left | move this window to the left
+desktop :: minimise everything | show the desktop | minimize all windows
+open:spotify :: go to Spotify
+open:brave :: switch to Brave
+zoom in :: zoom in | make the text bigger | the text is too small | this text is so tiny
