@@ -233,5 +233,9 @@ with tempfile.TemporaryDirectory() as home:
     check("after that it knows nothing", not r.load(names) and not r.words and does("open hot shot") == before["open hot shot"], (r.all, r.words))
     r.path = ""
     r.load(names)
+for said in ("मुझे याद दिलाना", "रिमाइंडर लगा दो डॉक्टर वाला", "वो रिमाइंडर आगे कर दो", "लिस्ट वाली चीज़ हटा दो ना", "अलार्म की आवाज़ बदलो", "पासवर्ड भूल गया मैं", "मेरा पासवर्ड abc123 है", "राहुल को मैसेज कर दो कि मैं बीमार हूँ",
+             "नेहा को बता देना पैसे भेज दिए", "याद रखना मेरी बाइक गेट तीन पर है", "ओटीपी 4532 है", "कार्ड नंबर नोट करो"):
+    text = "Jupiter, " + said
+    check(f"Hindi letters, private: {said}", g.for_brain(g.command(text, names), text, True)[0] == "")
 print(f"{wrong} wrong" if wrong else "all passed")
 sys.exit(1 if wrong else 0)

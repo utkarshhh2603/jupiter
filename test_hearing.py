@@ -147,6 +147,21 @@ check("Hindi: private in the first reading stays private", not got or got["actio
 check("Hindi: a clear order is read once", hear(h, "Jupiter, open Brave.", again="Jupiter, गाना रोक दो")[0]["action"] == "open")
 got, shown = hear(h, "Jupiter, write kal milte hain.", again="Jupiter, गाना रोक दो")
 check("Hindi: words to write stay as they were", got and got["action"] == "write", got)
+# The sound compared with simple orders (Listener.nearest_order). The stand-in says how well each sentence fits.
+def fits_best(order, by=20.0, read=0.0):
+    return lambda sentences: [read, read] + [(-5.0 if order in x else -5.0 - by) for x in sentences[2:]]
+h.recognizer.fit = fits_best("गाना रोक")
+check("Hindi in noise: the order that fits the sound", hear(h, "Jupiter, gana rop do.", again="जूपिटर, गाना रोप्टो")[0]["do"] == ["pause"])
+h.recognizer.fit = fits_best("गाना रोक", by=4)
+got, shown = hear(h, "Jupiter, gana rop do.", again="जूपिटर, गाना रोप्टो")
+check("Hindi in noise: not when another order fits nearly as well", not got or got["action"] != "media", got)
+h.recognizer.fit = fits_best("गाना रोक", read=20.0)
+got, shown = hear(h, "Jupiter, gana rop do.", again="जूपिटर, गाना रोप्टो")
+check("Hindi in noise: not when what was read fits much better", not got or got["action"] != "media", got)
+h.recognizer.fit = fits_best("")
+got, shown = hear(h, "Jupiter, papa ki kidney.", again="जूपिटर, पापा की किडनी खराब है")
+check("Hindi in noise: never for something private", not got or got["action"] not in ("media", "think", "task", "open", "close"), got)
+h.recognizer.fit = lambda sentences: [0.0] * len(sentences)
 h.recognizer.chosen = "en"
 got, shown = hear(h, "Jupiter, goana, rock do.", again="जूपिटर, गाना रोक दो")
 check("English is not read a second time for this", not got or got["action"] != "media", got)

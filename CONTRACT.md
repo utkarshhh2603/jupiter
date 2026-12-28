@@ -124,7 +124,7 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
 
 `hindi.py`: Whisper writes spoken Hindi in Hindi letters; `latin()` writes it the way the rules read it. `command()` looks a second time with that when the first look was not sure. Words to write or to send stay as they were said.
-`Listener.in_hindi`: spoken Hindi of which nothing clear was understood is read a second time without the English hint. Never for a yes, for words to write or for WhatsApp; the name must be in the first reading; private in one of the two means that nothing goes out.
+`Listener.in_hindi`: spoken Hindi of which nothing clear was understood is read a second time without the English hint. Never for a yes, for words to write or for WhatsApp; the name must be in the first reading; private in one of the two means that nothing goes out. `nearest_order`: is it still unclear, the sound is compared with the simple orders in `hindi.ORDERS`, and only a clear winner counts.
 `mended.py`: the first look at a sentence: "for five, no, ten minutes" is ten minutes, "open Brave, no, forget it" does nothing. Words to write or to send stay as they were said.
 `personal.py`: what people tell about themselves (numbers, addresses, secrets, money, health, appointments). `personal()` has fixed rules; `stays()` is the last look before the brain, for
 statements that nothing understood. Both answer with kind "talk", so `for_brain` passes nothing on and the log has no words. `people_private.txt` with `test_learn.py` checks that. Kind "answer" is private too.

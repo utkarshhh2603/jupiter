@@ -138,3 +138,24 @@ open:edge :: माइक्रोसॉफ्ट एज खोलो
 open:settings :: सेटिंग्स खोल दो
 open:calculator :: कैलकुलेटर खोल दो
 ai:spotify=Arijit Singh :: Arijit Singh ke gaanye lagao
+# Traps with words of orders in them, from the round with room noise: 20 of 20 started nothing.
+stays :: पापा वीडियो देख रहे थे | मुझे गाना नहीं आता | मुझे टाइम नहीं मिलता | भाभी ब्रेव हैं बहुत | मेरे भाई ने गाना छोड़ दिया | आवाज़ से मुझे डर लगता है | चाचा का अलार्म बजता रहता है | दीदी ने स्क्रीनशॉट भेजा था मेरा
+vol+ :: आवाज़ बढ़ा दो | आवाज़ और तेज़ करो
+vol- :: आवाज़ कम कर दो
+next :: अगला गाना लगा दो
+prev :: पिछला गाना लगाओ
+pause :: वीडियो बंद करो
+screenshot :: स्क्रीनशॉट लेना
+open:brave :: ब्रेव खोलो ज़रा
+close:spotify :: स्पॉटिफाई बंद करना
+close:notepad :: नोटपैड बंद करना
+lock :: लैपटॉप लॉक कर दो
+wifi off :: वाईफाई बंद कर दो
+bluetooth on :: ब्लूटूथ चालू कर दो
+battery :: बैटरी कितनी है अभी
+time :: समय क्या है
+date :: आज की तारीख क्या है
+weather tomorrow :: कल का मौसम कैसा होगा
+note show :: लिस्ट दिखाओ
+full :: वीडियो फुल स्क्रीन करो
+timer cancel timer :: टाइमर हटा दो

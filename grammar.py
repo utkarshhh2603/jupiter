@@ -1256,6 +1256,8 @@ def command(text, names, called=False):
         return done
     if again.get("app") == "whatsapp" and again["action"] == "task":
         return {**again, "task": without_name(text)}
+    if vague(done) and helpers.private(again):
+        return again  # "remind ..." without a time asks for it, and nothing goes to the AI
     return again if not vague(again) and (vague(done) or again["action"] in ("timer", "note") or again["action"] == "media" and done["action"] == "task") else done
 
 
@@ -1282,6 +1284,9 @@ def one_look(text, names, called=False):
         if not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):  # "band kar dena ab" is "band karo"
             text = re.sub(r"(?i)(\b(?:karo|do|dena|lagao|chalao|bajao|kholo)) ab(?=\W*$)", r"\1", text)
             text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata) dena(?=\W*$)", r"\1 do", text)
+            if not re.search(r"(?i)\b(?:kaise|kab|kyun?|kya|kahan|mujhe|humein|chahiye|yaad)\b|\bto\b", text):  # "band karna" said as an order
+                text = re.sub(r"(?i)\b(band|chalu|lock|open|close|kam|zyada|tez|start|stop|mute) karna(?=\W*$)", r"\1 karo", text)
+                text = re.sub(r"(?i)\b(screen ?shot) lena(?=\W*$)", r"\1 lo", text)
         text = state(text) or text
         if IS_SO.fullmatch(" ".join(Phrase(without_name(text)).folded)):
             return None  # "the camera is on" does not open it
@@ -1293,7 +1298,9 @@ def one_look(text, names, called=False):
         if not kept:  # words to write, to note or to send stay as they were said
             return done
     done = understood(text, names, called)
-    if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) ", x := helpers.hindi.latin(without_name(text))):
+    if done and done["action"] == "timer" and done.get("do") == "ask" and re.match(rf"(?i)\W*(?:mere |meri )?{helpers.personal.HINDI_FAMILY} k[aei] ", without_name(text)) and (told := helpers.personal.stays(without_name(text), True)):
+        return told  # "chacha ka alarm bajta rehta hai"
+    if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) |\W*mujhe .*\bnah?in? (?:a?ata|a?ati|a?ate|mil[a]*ta|mil[a]*ti|mila|mili|pata|lagta|lagti)\b", x := helpers.hindi.latin(without_name(text))):
         return helpers.personal.stays(x, True)  # "mere paas paise nahi hai" refuses nothing
     if done and done.get("app") == "whatsapp" and done["action"] == "task":
         if re.search(r"(?i)\bne\b.*\b(?:diya|liya|kiya|bheja|bola|kaha|likha)(?: (?:hai|tha|\w+ (?:pe|par|mein)))?\W*$", without_name(text)):

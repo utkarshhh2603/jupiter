@@ -28,6 +28,19 @@ shaadi:शादी talaq:तलाक,तलाक़ breakup:ब्रेक�
 bye:बाय laptop:लैपटॉप,लेपटॉप,लैपटाप computer:कंप्यूटर,कम्प्यूटर lock:लॉक wifi:वाईफाई,वाइफाइ,वाईफ़ाई,वाय-फाय bluetooth:ब्लूटूथ window:विंडो,विन्डो windows:विंडोज़,विंडोज tab:टैब page:पेज folder:फोल्डर,फ़ोल्डर file:फाइल,फ़ाइल screenshot:स्क्रीनशाट chhoti:छोटी chhota:छोटा bada:बड़ा badi:बड़ी samay:समय bye:बायबाय doodh:दूध ande:अंडे bread:ब्रेड cheeni:चीनी chai:चाय paani:पानी chawal:चावल sabzi:सब्ज़ी,सब्जी
 message:मैसेज,मेसेज whatsapp:व्हाट्सएप,वॉट्सऐप,वाट्सएप,व्हाट्सऐप youtube:यूट्यूब spotify:स्पॉटिफाई,स्पॉटिफाय,स्पोटिफाई brave:ब्रेव notepad:नोटपैड google:गूगल,गूगुल
 """
+# Simple orders as Whisper writes them. When a noisy sentence was not clear, the sound itself is compared with these (Listener.nearest_order).
+ORDERS = """
+आवाज़ बढ़ाओ|आवाज़ कम करो|आवाज़ धीमी करो|आवाज़ तेज़ करो|आवाज़ थोड़ी कम करो|आवाज़ थोड़ी बढ़ाओ|आवाज़ बंद करो
+volume बढ़ाओ|volume कम करो|थोड़ा तेज़ करो|थोड़ा कम करो|अगला गाना चलाओ|अगला गाना|दूसरा गाना चलाओ
+अगला वीडियो चलाओ|पिछला गाना चलाओ|गाना रोको|गाना रोक दो|गाना बंद करो|वीडियो रोको|वीडियो रोक दो|वीडियो चलाओ
+full screen करो|full screen हटाओ|वीडियो बड़ा करो|brightness बढ़ाओ|brightness कम करो|screenshot लो
+screenshot ले लो|laptop lock करो|Wi-Fi बंद करो|Wi-Fi चालू करो|Bluetooth बंद करो|Bluetooth चालू करो|Spotify खोलो
+Spotify बंद करो|Brave खोलो|Brave बंद करो|YouTube खोलो|YouTube बंद करो|notepad खोलो|notepad बंद करो
+calculator खोलो|calculator बंद करो|time क्या हुआ है|कितने बजे हैं|time बताओ|आज कौन सा दिन है|आज क्या तारीख है
+battery कितनी है|मौसम कैसा है|आज मौसम कैसा है|बाहर का मौसम कैसा है|कल मौसम कैसा रहेगा|मेरी list दिखाओ
+list में क्या है|alarm हटा दो|alarm बंद करो|timer बंद करो|timer में कितना time बचा है|सब window छोटी करो
+कैसे हो|एक joke सुनाओ|एक चुटकुला सुनाओ
+""".strip().replace("\n", "|").split("|")
 KNOWN, ALIKE = {}, {}  # exactly this word; and with vowels that are easily mixed up ("है" and "हे")
 for item in WORDS.split():
     lat, ds = item.split(":")

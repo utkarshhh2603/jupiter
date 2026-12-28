@@ -7,6 +7,7 @@ stderr, commands to stdout (see CONTRACT.md)."""
 import argparse
 import collections
 import contextlib
+import difflib
 import json
 import math
 import os
@@ -276,6 +277,7 @@ class Listener:
         self.chatted = None  # the phrase after which Jupiter asked something in a conversation
         self.guests = guests  # whether other people get an answer
         self.guested = -math.inf, ""  # when, and with what
+        self.orders = None  # simple Hindi orders and what they do, once they are needed
         self.called = None  # the phrase that was only the name, until the next one comes
         self.asked = -math.inf  # when a task was heard, which the person then has to agree to
         self.ignored = {}  # what was left out since the last status line, and how often
@@ -396,7 +398,30 @@ class Listener:
         again = grammar.command(words, self.names, called)
         if again and not grammar.vague(again) and again["action"] not in ("yes", "no", "stop", "called", "write", "openwrite", "edit") and not str(again.get("app")).startswith("whatsapp"):
             return again, words, words, second, False
-        return command, heard, text, score, not grammar.for_brain(again, words, called)[0]  # private in one of the two: nothing goes out
+        if not grammar.for_brain(again, words, called)[0]:
+            return command, heard, text, score, True  # private in one of the two: nothing goes out
+        if order := self.nearest_order(text, words, called):
+            return grammar.command(order, self.names, called), order, order, 0.0, False
+        return same
+
+    def nearest_order(self, text, words, called):
+        """The simple order that this sound is, or None: "gana rop do" is "gaana rok do". Only when it fits the sound nearly as well as
+        what was read, much better than every other order, and is written alike. Measured with 173 Hindi sentences in room noise."""
+        key = lambda s: "".join(grammar.Phrase(grammar.helpers.hindi.latin(grammar.without_name(s))).canon)
+        if self.orders is None:
+            self.orders = {x: (key(x), json.dumps({k: v for k, v in (grammar.command(f"{grammar.NAME}, {x}", self.names) or {}).items() if k not in ("task", "said")}, sort_keys=True)) for x in grammar.helpers.hindi.ORDERS}
+        read = [key(text), key(words)]
+        like = {x: max(difflib.SequenceMatcher(None, k, r, autojunk=False).ratio() for r in read) for x, (k, _) in self.orders.items()}
+        near = sorted(like, key=like.get, reverse=True)[:10]
+        if like[near[0]] < 0.55:
+            return None
+        name = "" if called else f"{grammar.NAME}, "
+        first, second, *each = self.recognizer.fit([text, words] + [name + x for x in near])
+        fits, best = max(zip(each, near))
+        others = [f for f, x in zip(each, near) if self.orders[x][1] != self.orders[best][1]]
+        if like[best] < 0.55 or fits - max(first, second) < -13 or fits - max(others, default=-math.inf) < 7:
+            return None
+        return name + best
 
     def handle(self, phrase):
         """Print the command in this phrase, if there is one, and return its action."""

@@ -117,8 +117,8 @@ OPENING = re.compile(r"(?!(?:what|who|whom|whose|when|where|why|how|which|is|are
 
 
 # Hindi: the person or the family anywhere, and the end of a statement. A request ends with an order ("lagao", "karo").
-HINDI_FAMILY = r"(?:papa|abba|abbu|ammi|maa|mummy|mumma|mom|dad|bhai|bhaiya|behen|behan|didi|biwi|pati|beta|beti|dada|dadi|nana|nani|chacha|mama|ladke|ladki|boss|padosi|dost)"
-HINDI_END = r"\b(?:hai|hain|tha|thi|the|hoon|hun|gaya|gayi|gaye|diya|liya|li|kiya|hua|hui|hue|raha|rahi|rahe|aaya|aayi|aaye|mara|maara|lagta|lagti|paata|paati|karta|karti|aata|aati|hota|hoti|sakta|sakti|hoga|hogi|nahi)(?: (?:main|mujhe|mujhko|hai|hain|tha|thi|the|yaar|na|ab|aaj|kal))*$"
+HINDI_FAMILY = r"(?:papa|abba|abbu|ammi|maa|mummy|mumma|mom|dad|bhai|bhaiya|behen|behan|didi|biwi|pati|beta|beti|dada|dadi|nana|nani|chacha|chachi|mama|mami|bhabhi|jija|uncle|aunty|ladke|ladki|boss|padosi|dost)"
+HINDI_END = r"\b(?:hai|hain|tha|thi|the|hoon|hun|gaya|gayi|gaye|diya|liya|li|kiya|hua|hui|hue|raha|rahi|rahe|aaya|aayi|aaye|mara|maara|lagta|lagti|paata|paati|karta|karti|a?ata|a?ati|rehta|rehti|rahta|rahti|hota|hoti|sakta|sakti|hoga|hogi|nahi)(?: (?:main|mujhe|mujhko|hai|hain|tha|thi|the|yaar|na|ab|aaj|kal|bahut|shayad))*$"
 HINDI_TOUCHY = re.compile(r"\b(?:paison?|paise|tangi|karz|udhaar|kiraya|naukri|tankhwah|hospital|aspatal|bimar|beemar|bukhar|dard|operation|ilaaj|dawai|tabiyat|cancer|kidney|dil ka|heart|sugar|bp|exam|result|fail|shaadi|talaq|jhagda|rishta|police|case|adalat|maut|guzar|mar gay[aie]|zameen|ghar|raaz|secret|sharm|dar|rona|akela|akeli)\b")
 HINDI_TOLD = re.compile(rf"(?=.*\b(?:mujhe|mujhse|mujhko|mujh|mera|meri|mere|maine|main|hum|humne|humse|humein|hamara|hamari|hamare|{HINDI_FAMILY} (?:ne|ko|ka|ki|ke|se|wale|log))\b).*{HINDI_END}|.*\b(?:hoon|hun|hu)(?: (?:main|yaar|na|ab|aaj))*$")
 # Turned around, as in English: Hindi that asks nothing and orders nothing is told, so it stays.
@@ -145,6 +145,8 @@ def stays(text, deep=False):
         return None  # "mujhe Goa jaana hai, kab jaana sahi rahega"
     if re.search(r"\b\w{3,}ao$", t) and HINDI_WORDS.search(t):
         return None  # "mujhe hasao"
+    if deep and re.match(rf"(?:mere |meri |hamare )?(?!bhai (?!ne\b|ka\b|ki\b|ko\b)|dost (?!ne\b|ka\b|ki\b|ko\b)){HINDI_FAMILY} ", t) and re.search(HINDI_END, t) and not HINDI_ASKS.search(t):
+        return {"action": "show", "kind": "talk", "text": tone(t)}  # "papa video dekh rahe the": about the family, also with a harmless word in it
     if deep and len(HINDI_WORDS.findall(t)) + 2 * len(re.findall(r"\b\w+(?:ega|egi|enge|engi|unga|ungi|oonga|oongi)\b", t)) >= 2 and not HINDI_ASKS.search(t) and (TOUCHY.search(t) or not HARMLESS.search(t)):
         return {"action": "show", "kind": "talk", "text": tone(t)}
     if (ABOUT_ME.match(t) or deep and (HINDI_TOLD.match(t) or HINDI_TOUCHY.search(t) and re.search(HINDI_END, t))) and not A_REQUEST.match(t) and not re.search(r"\b(?:kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 6 and not re.match(r"(?:what|who|when|where|why|which|how|is|are|do|does|did|can|play|search|google|find|open|tell|show|add|convert|calculate|work out|multiply|divide)\b", t):
