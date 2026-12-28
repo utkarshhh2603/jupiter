@@ -59,3 +59,5 @@ pause :: gaana rok dena | video rok dena
 vol+ :: volume badha dena
 vol=5 :: set volume to 5
 ai:spotify=* :: play 7 am by Ritviz | play 3 am | play the 10 minute meditation
+mute + action 6:00?=unmute :: mute till 6
+mute + action 21:00=unmute :: mute until 9 pm

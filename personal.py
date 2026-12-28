@@ -178,6 +178,11 @@ POLITE = re.compile(r"^(?:(?:please|can you|could you|will you|would you|just|no
 SHORT_NEWS = re.compile(r"(?:(?:just|already|again|almost|still|finally) )?(?:failed|feeling|felt|feel|lost|got|had|have|missed|broke|quit|bad day|good day|no (?:money|sleep|friends|job|luck|one)|too (?:tired|sad|stressed)|so (?:tired|sad|stressed)|very (?:tired|sad|low)|not (?:feeling|sleeping|eating|well)|house number|flat (?:number|no)|room number)\b|[a-z]+ (?:and [a-z]+ )?[a-z]{2,}s (?:a|an|the|his|her|my|our|their|at|with|from|all|every|too|so|like|in|on|to)\b|.* (?:me|us|myself)$|.*\b(?:caught|scolded|slapped|touched|touches|suspended|expelled|miscarried|pending)\b")
 
 TOPIC = re.compile(r"(?:(?:the |some )?(?:\w+ ){0,2})?(?:symptoms?|side effects?|remed(?:y|ies)|causes?|treatments?|cures?|types?|kinds?|stages?|rates?|rules|tips|steps|ways|places|flights|trains|hotels|jobs|courses|laws?|age|price|cost|average|meaning|history|ideas|names|benefits|uses|ilaaj|ilaj|matlab|fayde|nuksan|jagah|exercises|stretches|times|tricks?|recipes?)(?: \w+){0,5}$")
+# "The longest river in the world", "difference between a virus and a bacteria", "a poem about rain"
+KNOWLEDGE = re.compile(r"(?:(?:the|a|an|some|one|two|three|five|ten) )?(?:\w+ ){0,2}(?:difference|summary|facts|poem|story|quotes|captions?|full form|definition|synonyms?|opposite|word|capital|population|currency|plot|cast|author|list|plan|wishes|recipe|movies|books|songs|games|something|name|reviews?) (?:of|for|about|between|to|like|on|in|with)\b.*|(?:(?:the|a) )?(?:first|last|next|best|worst|most|least|top|latest|national|sabse|(?!(?:test|guest|protest|request|interest|west|rest|chest|arrest|forest|honest|harvest|nest|latest|contest|invest|manifest)\b)\w{3,}est)\b(?: \w+){1,7}$|(?:the )?weather\b.*|the (?:\w+ ){1,3}of (?!(?:my|our|his|her|their)\b)\w+.*|(?:\w+ ){1,4}for (?:beginners|kids|children|students|adults|\w{3,}ing\b.*|a (?:trek|trip|party|wedding|picnic|beginner|puppy|friend))|(?:things|places|ways|movies|books|games) to \w+.*|.+ ke (?:tareeke|tarike|liye tips|upay|nuskhe)")
+INFORM = re.compile(r"(?:the )?(?:steps|ways) to (?:reset|fix|clean|update|connect|restart|install|set up)\b.*|(?:the |some )?(?:difference|distance|meaning|definition|facts|full form|advantages|disadvantages|origin|formula|(?:chemical )?symbol|slogan|outline|essay|height|population|gharelu nuskhe) (?:between|of|about|for|on)\b(?!.*\b(?:my|our|his|her|their)\b)|.+ ke liye (?:gharelu )?(?:nuskhe|upay|tips)$|(?:the )?\w{3,}est (?:movie|film|book|song|match|war|bridge|building|river|train|word) ever\b|an? (?:\w+ )?(?:slogan|outline|essay|trick) (?:for|on|about)\b")
+# Only for strict privacy: "the first kiss with Rohan", "a list of debts"
+SECRETS = re.compile(r"\b(?:kiss\w*|run(?:ning)? away|(?:last|first) (?:message|text|call|chat|night|fight|date|kiss)|(?:message|text|call|chat)s? (?:from|with)|debts?|alcohol|jail|breakup|pregnan\w+|tumou?rs?|cancer|date with|jhagda|rash|bruise\w*|lump|affair|kidney|kilos|dads|moms|boy from|girl from|scan|report from|warning letter|letter from|key under|with [a-z]+s (?:husband|wife))\b")
 NUMBERS = re.compile(r"(?:\b(?:zero|one|two|three|four|five|six|seven|eight|nine|double|ek|do|teen|char|paanch|chhe|saat|aath|nau)\b ?){3,}|(?<!under )(?<!below )(?<!above )(?<!over )(?<!year )(?<!in )\b\d{4,}")
 WORKS_WITH = re.compile(r"\b(?:videos?|songs?|music|subtitles?|page|tab|browser|volume|website|youtube|spotify|brave|chrome|brightness)\b")
 
@@ -193,11 +198,20 @@ def asks(text):
     if HINDI_ASKS.search(t) or re.search(r"\b(?:\w{2,}ao|do|dena|karo|lo|dijiye|kijiye|bata|btao|bajao|chahiye)$", t):
         return True
     ours = re.search(r"\b(?:i|im|me|my|mine|we|us|our|he|she|his|her|they|their|mera|meri|mere|mujhe|hamara|papa|mummy|mom|dad)\b", t)
-    if TOPIC.match(t) and not ours and not re.search(rf"\b{VERB}\b", t):
+    if INFORM.match(t):
         return True
+    if SECRETS.search(t):
+        return False
+    if (TOPIC.match(t) or KNOWLEDGE.match(t) and not TOUCHY.search(t)) and not ours and not re.search(rf"\b{VERB}\b", t):
+        return True
+    if re.search(r"\bsabse\b|\b(?:ka|ki|ke) (?:ilaaj|ilaj|matlab|upay|tareeka|tarika|rajdhani|fayda|nuksan)$", t) and not ours and not re.search(HINDI_END, t):
+        return True
+    if re.search(HINDI_END, t) or re.search(r"\bagain$", t):
+        return False
     if NUMBERS.search(t) or TOUCHY.search(t) or SHORT_NEWS.match(t) or re.match(r"\w+ (?:\w+ )?\w+ing (?:out|down|up|off|again|every|all|at|with|from)\b", t) or re.search(r"\b(?:baaki|baki|bacha|bachi)\b", t):
         return False
-    return bool(DEVICE.search(t) or WORKS_WITH.search(t)) or len(HINDI_WORDS.findall(t)) < 2 and not re.search(rf"\b{VERB}\b", t)
+    # Without any sign of a question only a few words may go: "Romeo and Juliet summary", not "an old man stares at the girls".
+    return bool(DEVICE.search(t) or WORKS_WITH.search(t)) or len(t.split()) <= 4 and len(HINDI_WORDS.findall(t)) < 2 and not re.search(rf"\b{VERB}\b", t)
 
 
 KEPT = {"action": "show", "kind": "talk", "text": "I kept that on this laptop. If it was a question, please begin with: tell me."}

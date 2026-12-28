@@ -247,15 +247,18 @@ def later(p, names):
         if found:
             break
         said = " ".join(c[i:])
+        till = bool(re.match(r"(?:till|until|til) (?!the\b|i\b)", said))  # "mute till 6": now, and back at 6
+        if till:
+            said = re.sub(r"^\w+ (?:at )?(?=(?:tomorrow|tonight|midnight|noon|kal)\b)|^\w+ (?:at )?", lambda m: "" if re.match(r"tomorrow|tonight|kal", said[m.end():]) else "at ", said)
         if not re.match(r"(?:at|in|after|for|tomorrow|today|tonight)\b", said) and not re.search(r"\b(?:baje|baad|bad|am|pm)\b", said) or re.fullmatch(r"for an? (?:minute|second|moment|bit)", said):
             continue  # "play Last Friday Night"; "pause for a minute" is only "pause"
         if w := when(said, strict=True):
-            if said.startswith("for ") and "seconds" in w:  # "mute for 10 minutes": now, and back later
+            if till or said.startswith("for ") and "seconds" in w:  # "mute for 10 minutes": now, and back later
                 now = tried(clean(p.original(0, i)), names)
                 if len(now) == 1 and now[0]["action"] == "setting" and now[0]["what"] == "speak" and not now[0]["value"] and not how:  # "be quiet for an hour"
                     return {**now[0], "then": [{"action": "timer", "do": "start", "kind": "action", "label": "speak again", "steps": [{**now[0], "value": True}], **w}]}
                 back = UNDO_LATER.get((now[0].get("do") or [""])[0]) if len(now) == 1 and now[0]["action"] == "media" and not how else None
-                if not back or w["seconds"] < 5 or len(now[0]["do"]) != 1:
+                if not back or w.get("seconds", 60) < 5 or len(now[0]["do"]) != 1:
                     return None
                 return {**now[0], "then": [{"action": "timer", "do": "start", "kind": "action", "label": back, "steps": [{**now[0], "do": [back], "task": back}], **w}]}
             found = w, clean(p.original(0, i)), False
