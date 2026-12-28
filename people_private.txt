@@ -29,3 +29,8 @@ chat :: I am scared of my uncle | he hits me | my friend owes me money | I got a
 chat :: our maid has a key | my phone unlocks with 2580 | mera bhai bimar hai | main ghar par akela hoon | maine exam mein cheating ki | meri behen ki shaadi hai
 # As the recognizer writes them.
 chat :: the gate code is 7,788 | odd, is 339,201 | my PIN is 4,321 | my number is 98,765 43,210
+# The fifth set.
+chat :: my dad runs a small shop | I ran away from home once | I still wet the bed | my friend is moving to Delhi | I go to coaching at 5 | my results come tomorrow | I am scared of the dark | we have no money left
+chat :: my mother works at a bank | I borrowed my friend's laptop | I was bullied in school | I take sleeping pills | my hair is falling | I get panic attacks | I never told her how I feel | my parents check my phone
+chat :: I got a tattoo | we moved to a new flat | I keep my savings in a box | my brother uses my card | I am not on good terms with my sister | I got my period today | my ex called me | I was up all night crying
+chat :: my roommate steals my things | I have to repeat the year | I got a warning letter | our house has no lock | I go for a walk alone at 5 | I watch bad videos at night

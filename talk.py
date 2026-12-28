@@ -48,7 +48,7 @@ RULES = [(what, re.compile(rf"(?:{p}){END}"), a if isinstance(a, list) else [a])
     ("happy", rf"(?:it was|today was|i had|this was) (?:a|such a|a very|a really) (?:good|great|nice|wonderful|amazing|awesome|lovely|perfect) (?:day|week|time)|{I_AM} (?:good|great|happy) mood|i got (?:a |the |an |my )?(?:new |good |great |full |first |dream )*(?:job|marks|grades|score|results?|promotion|phone|laptop|car|bike|dog|cat|puppy|internship|offer|prize|admission)(?: .+)?|{I_AM} (?:happy|excited|khush(?: (?:hoon|hu|hun))?|amazing|awesome|on top of the world|proud)|i (?:passed|cleared|won|did it|got the job|got selected)(?: (?:my|the) (?:\w+ )?(?:exams?|tests?|interview|match|game))?|my (?:exams?|tests?|interview|match|day) (?:went|was) (?:\w+ )?(?:well|good|great|amazing|awesome)", ["That is wonderful, {name}! Well done.", "Yes! That makes me happy too."]),
     ("angry", rf"{I_AM} (?:angry|annoyed|irritated|frustrated|mad|pissed(?: off)?)|(?:mujhe )?gussa aa raha hai", "I understand. Take a moment before you answer anybody. If it was me, tell me what went wrong."),
     ("hungry", r"i am (?:so |very |really )?(?:hungry|starving)|(?:mujhe )?(?:bahut |bohot )?bhook? lagi hai|what (?:should|can|shall) i (?:eat|cook|have for (?:lunch|dinner|breakfast))(?: (?:today|tonight|now))?", ["Something warm and simple, maybe dal and rice, or eggs on toast?", "Time for a break, then! Fruit and nuts are quick, and a proper meal is better."]),
-    ("focus", r"i (?:can not|cannot|cant) (?:focus|concentrate|study)(?: (?:today|now|at all))?|i (?:keep|am) getting distracted", ["Try 25 minutes with the phone far away, then a short break. Say \"set a timer for 25 minutes\".", "Pick one small thing and do only that for ten minutes. Starting is the hardest part."]),
+    ("focus", r"i (?:can not|cannot|cant) (?:focus|concentrate|study)(?: (?:today|now|at all))?|i (?:keep|am) getting distracted|i am trying to (?:focus|study|concentrate)", ["Try 25 minutes with the phone far away, then a short break. Say \"set a timer for 25 minutes\".", "Pick one small thing and do only that for ten minutes. Starting is the hardest part."]),
     ("fight", r"i (?:had|got into) (?:a |an )?(?:big |bad )?(?:fight|argument)(?: with (?:my|a) .+)?|(?:my|a) (?:friend|brother|sister|boss|teacher) is (?:angry|mad|upset) (?:with|at) (?:me|mein)", ["I am sorry, {name}. That feels bad. A calm message later often helps.", "That is hard. Give it a little time, and then talk it over."]),
     ("mondays", r"i hate (?:mondays?|homework|exams?|studying|waking up(?: early)?)", "Many people would agree with you! One small step at a time, and it will be over."),
     ("my day", r"how was your day|how is your day(?: going)?", ["Quiet and good, thank you! How was yours?", "Busy listening for you. How was your day?"]),
@@ -110,6 +110,8 @@ def talk(text):
         return None
     for what, pattern, answers in RULES:
         if m := pattern.fullmatch(t) or pattern.fullmatch(words(text, polite=False)):
+            if re.search(r"\b(?:this|the|that|my) (?:\w+ )?(?:playlist|song|music|video|channel|movie|film|show|episode|page|tab)\b", t) and what not in ("thanks", "favourite"):  # "I am tired of this playlist" wants something else
+                return None
             if what == "favourite":
                 answers = [FAVOURITE[m["x"].replace("colour", "color")]]
             left = [a for a in answers if a not in last.get(what, [])] or answers

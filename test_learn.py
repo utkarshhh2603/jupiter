@@ -121,6 +121,9 @@ with tempfile.TemporaryDirectory() as home:
     for t in ['what is the capital of France', 'who is the prime minister of India', 'tell me about diabetes', 'what are the symptoms of flu', 'how much is a flight to Goa', 'what is the best medicine for a headache', 'I have a question', 'I have an idea for a story', 'I have a question about the exam on Monday', 'my video is not loading', 'the video is on the wrong page', 'I want to know about train travel', 'how many people live at the North Pole', 'I have a cold drink', 'what is my IP address', 'the answer is 42', 'the score is 120']:
         c = say(t)
         check(f"may be asked: {t}", g.for_brain(c, t, True)[1], (c, g.for_brain(c, t, True)))
+    for t in [x.strip() for line in open("people_ask.txt", encoding="utf-8") if line[0] != "#" for x in line.split(" | ")]:
+        c = say(t)
+        check(f"a request: {t}", not c or c.get("kind") != "talk", c)
     tones = {"good": h.personal.GLAD, "bad": h.personal.SORRY, "safe": [h.personal.SAFE], "plain": h.personal.OURS[-4:], "loss": next(a for w, _, a in h.talk.RULES if w == "loss")}
     for line in open("people_tone.txt", encoding="utf-8"):
         want, _, them = line.strip().partition(": ")
