@@ -168,6 +168,10 @@ for strict, said, want in ((False, "Jupiter, Meera wears a wig.", "think"), (Tru
     got, shown = hear(h, said)
     check(f"strict privacy {'on' if strict else 'off'}: {said}", got and got["action"] == want, got)
 h.strict = lambda: False
+got, shown = hear(h, "Jupiter, bank balance is 200 rupees.")
+check("a private sentence is no task for the app in front", got and got["action"] == "show", got)
+got, shown = hear(h, "Jupiter, how to open a bank account?")
+check("a question stays one", got and got["action"] == "task", got)
 got, shown = hear(h, "Jupiter, goana, rock do.", again="जूपिटर, गाना रोक दो")
 check("English is not read a second time for this", not got or got["action"] != "media", got)
 x = fresh()

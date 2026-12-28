@@ -525,6 +525,8 @@ class Listener:
             command, said = None, ""
         elif chatted:
             said = ""
+        if self.brain and not said and command and command["action"] == "task" and not command.get("app") and not command.get("then") and grammar.vague(command) and not grammar.helpers.personal.asks(grammar.helpers.hindi.latin(grammar.without_name(text))):
+            command = dict(grammar.helpers.personal.KEPT)  # "bank balance is 200 rupees": kept from the AI, so it is no task for the app in front either
         if said and unsure and self.strict() and not grammar.helpers.personal.asks(grammar.helpers.hindi.latin(said)):
             command, said = dict(grammar.helpers.personal.KEPT), ""
         if said and unsure:
