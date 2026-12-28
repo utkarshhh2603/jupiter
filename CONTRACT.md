@@ -22,6 +22,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Timers, notes, files, weather, routines, what it was taught, settings | `helpers.py`, `helper.ps1` |
 | Small answers: units, dates, spelling, the clock, money, numbers | `answers.py`, `everyday.py` |
 | Sentences that are corrected halfway | `mended.py` |
+| Hindi in its own letters | `hindi.py` |
 | Conversation; what stays on the laptop | `talk.py`, `personal.py` |
 | Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
@@ -122,6 +123,7 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
 `talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
 
+`hindi.py`: Whisper writes spoken Hindi in Hindi letters; `latin()` writes it the way the rules read it. `command()` looks a second time with that when the first look was not sure. Words to write or to send stay as they were said.
 `mended.py`: the first look at a sentence: "for five, no, ten minutes" is ten minutes, "open Brave, no, forget it" does nothing. Words to write or to send stay as they were said.
 `personal.py`: what people tell about themselves (numbers, addresses, secrets, money, health, appointments). `personal()` has fixed rules; `stays()` is the last look before the brain, for
 statements that nothing understood. Both answer with kind "talk", so `for_brain` passes nothing on and the log has no words. `people_private.txt` with `test_learn.py` checks that. Kind "answer" is private too.

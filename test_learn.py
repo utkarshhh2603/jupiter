@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory() as home:
         check(f"asked: {t}", g.for_brain(say(t), "Jupiter, " + t, True)[0], g.for_brain(say(t), "Jupiter, " + t, True))
     # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
     import ast
-    for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "voice_listen.py"):
+    for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "hindi.py", "voice_listen.py"):
         seen, twice = set(), []
         for node in ast.parse(open(f, encoding="utf-8").read()).body:
             for n in [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []:

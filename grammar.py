@@ -182,12 +182,12 @@ bhej: भेज
 bhej do: bhejdo भेजदो
 bajao: bajaao bajaiye बजाओ बजाइए
 baja: बजा
-lagao: lagaao lagaiye लगाओ लगाइए
+lagao: lagaao lagau lagav lagaiye लगाओ लगाइए
 laga: लगा
 sunao: sunaao sunaiye सुनाओ सुनाइए
 dhundo: dhoondo dhundho dhoondho khojo ढूंढो ढूंढ़ो खोजो
 dhund: dhoond dhundh ढूंढ
-gaana: gana gaane gane गाना गाने गानें
+gaana: gana goana gaane gane गाना गाने गानें
 video: वीडियो विडियो
 batao: bataiye बताओ बताइए
 bata: बता
@@ -206,8 +206,8 @@ kam: कम
 zyada: jyada ziyada ज्यादा ज़्यादा
 ghatao: ghata घटाओ
 tez: tej तेज तेज़
-dheemi: dheema dhimi dhima dheere धीमी धीमा धीरे
-roko: rokho रोको
+dheemi: dheema dhimi dhima dheere dheerae धीमी धीमा धीरे
+roko: rokho rocko रोको
 rok: रोक
 dikhao: dikhaao dikhaiye दिखाओ दिखाइए
 dikha: दिखा
@@ -251,7 +251,7 @@ forward: फॉरवर्ड
 kitna: कितना
 kitni: कितनी
 kitne: कितने
-baje: बजे
+baje: bajay बजे
 kya: क्या
 """
 CANON = {}
@@ -1237,6 +1237,22 @@ def state(text):
 
 
 def command(text, names, called=False):
+    """What to do with this phrase. Hindi letters are read a second time in Latin ones (hindi.py), when the first look was not sure."""
+    done = one_look(text, names, called)
+    if not (called or name_end(Phrase(text))) or not helpers.hindi.HINDI.search(text):
+        return done
+    if done and done["action"] in ("write", "openwrite", "edit") or done and done.get("app") == "whatsapp" and done["action"] == "task":
+        return done  # the words of the person, as they were said
+    again = one_look(f"{NAME}, {helpers.hindi.latin(without_name(text))}", names, True)
+    if not again or again["action"] in ("write", "openwrite", "edit"):
+        return done
+    if again.get("app") == "whatsapp" and again["action"] == "task":
+        return {**again, "task": without_name(text)}
+    clear = lambda x: x and x["action"] not in ("unclear", "unknown_app") and not (x["action"] == "task" and unsure(x, lambda words: False))
+    return again if clear(again) and (not clear(done) or again["action"] in ("timer", "note")) else done
+
+
+def one_look(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
     if called or name_end(Phrase(text)):
@@ -1265,7 +1281,7 @@ def command(text, names, called=False):
             return helpers.personal.stays(without_name(text), True)  # "Neha ne block kar diya WhatsApp pe": told, no task
         return done
     if (called or name_end(Phrase(text))) and (not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "task" and unsure(done, lambda words: False)):
-        return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text), bool(done) and done.get("app") != "whatsapp") or done
+        return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text), done.get("app") != "whatsapp" if done else for_brain(None, text, called)[1]) or done
     return done
 
 
@@ -2182,7 +2198,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         return "", False
     said = without_name(text) if name_end(p) else text
     said = said.strip(" ,.!")
-    if not said or PRIVATE.search(said):
+    if not said or PRIVATE.search(said) or PRIVATE.search(helpers.hindi.latin(said)):
         return "", False
     if not command:
         c = " ".join(Phrase(said).canon)
