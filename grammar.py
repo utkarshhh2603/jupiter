@@ -543,7 +543,7 @@ def mentions(p, names, i, j):
 
 # To somebody: "send hi to Priya", "Priya ko hi bhejo". In LETTER no app is named, so it must be clearer: "tell me" is not one.
 MESSAGE = re.compile(rf"(?:send|text|message|reply|tell|ask) .+|.+ ko .*(?:bhejo|bhej do|message|bolo|bol do|batao|bata do)\b.*")
-LETTER = re.compile(rf"(?:send|text|message) .+ .+|(?:tell|ask) (?!mein |us ).+ .+|.+ ko (?:.+ )?(?:bhejo|bhej do|message {KARO})\b.*|(?!(?:mein|mujhe) ).+ ko (?:bolo|bol do|batao|bata do) .+|(?:drop|shoot) .*(?:message|text) to .+")
+LETTER = re.compile(rf"(?:send|text|message) .+ .+|(?:tell|ask) (?!mein |us ).+ .+|.+ ko (?:.+ )?(?:bhejo|bhej do|message {KARO})\b.*|(?!(?:mein|mujhe) ).+ ko (?:bolo|bol do|batao|bata do) .+|(?:drop|shoot) .*(?:message|text) to .+|(?:drop|shoot|give|leave) (?!mein |us |it |the |a |this |that )[^ ]+(?: [^ ]+)? (?:a )(?:message|text|line)(?: .+)?|reply to (?!the |this |that )[^ ]+ .+|ping (?!pong |the )[^ ]+ (?:that|saying|ki) .+|let (?!mein |us |it |the |this |that )[^ ]+ know .+|(?!(?:mein|mujhe) ).+ ko likho ki .+")
 MUSIC = {"song", "songs", "gaana", "music", "playlist", "album"}
 VIDEO = {"video", "videos"}
 WATCH = {"match", "matches", "highlights", "livestream", "trailer", "episode"}  # nobody plays these on Spotify
@@ -1191,6 +1191,13 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:nahi )?kuch nahi(?: chahiye)?", "never mind"),
     (r"(?:meri |mera )?list padh(?: ke|kar) (?:sunao|suna do|batao)|kya (?:kya )?(?:kharidna|lena|lana) hai", "show my list"),
     (r"(?:have you |you )?got the time|(?:do|would) you have the time", "what time is it"),
+    (r"(?:thodi der|ek minute|do minute|zara) (?:ke liye )?(?:roko|rok do|ruko)", "pause"),
+    (r"(?:ye|yeh|yah) (?:wala |waala |gaana )?nahi (?:agla|dusra|next)(?: (?:wala|gaana|chalao|lagao))?", "next song"),
+    (r"(?:peeche|pehle) wala (?:gaana|song)(?: (?:chalao|lagao|bajao))?", "previous song"),
+    (r"(?:thoda |zara )?aur zor se(?: (?:bajao|chalao|karo))?", "turn the volume up"),
+    (r"chup kar(?:o|ao|a do) (?:laptop|computer|ise|isko)(?: ko)?|(?:laptop|computer|ise|isko) (?:ko )?chup kar(?:o|ao|a do)", "mute"),
+    (r"screen ki (?:light|roshni) (?:thodi )?(?:badhao|badha do|tez karo|zyada karo)", "turn the brightness up"),
+    (r"(?:bahar|aaj|aaj bahar) (?:bahut )?(?:garmi|thand|sardi|dhoop) hai(?: kya)?|kya (?:bahar|aaj) (?:garmi|thand|sardi|dhoop) hai", "weather today"),
     (r"(?:hang|hold) on (?:and )?pause(?: it| this| that)?", "pause"),
     (r"(?:jump|skip|move) (?:on )?to the next (?:track|song|one)", "next song"),
     (r"(?:its|it is|this is|that is|thats) (?:hurting|killing) my ears|my ears hurt|(?:its|it is) (?:too much )?for my ears", "turn the volume down"),
@@ -1219,6 +1226,8 @@ def state(text):
     t = re.sub(r"\s+", " ", re.sub(r"[^\w ]+", " ", without_name(text).lower().replace("\u2019", "").replace("'", ""))).strip()
     if m := re.fullmatch(r"(?i)\W*(?:please )?(?:get|take|clear) (?P<x>[\w ]+?) (?:off|out of|away from) (?:my|the) (?:screen|sight|desktop)\W*", without_name(text)):
         return f"{NAME}, close {m['x']}"  # "get Spotify off my screen"
+    if m := re.fullmatch(r"(?is)\W*(?:please )?write (?:to )?(?P<who>\w+(?: \w+)?) on whats ?app\b[\s,:]*(?:that |saying )?(?P<x>.+)", without_name(text)):
+        return f"{NAME}, send a WhatsApp message to {m['who']} saying {m['x']}"  # not words to type into the open window
     if m := re.fullmatch(r"(?i)\W*(?:please )?fire up (?P<x>[\w ]+?)\W*", without_name(text)):
         return f"{NAME}, open {m['x']}"
     if m := re.fullmatch(r"(?i)\W*i (?:just )?(?:need|want|have|would like) to know ((?:the|what|how|when|who|where|if) .+)", without_name(text)):
@@ -1237,6 +1246,9 @@ def command(text, names, called=False):
             return {"action": "no"}  # "open Brave, no, forget it"
         if meant != said:
             text = f"{NAME}, {meant}"
+        if not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):  # "band kar dena ab" is "band karo"
+            text = re.sub(r"(?i)(\b(?:karo|do|dena|lagao|chalao|bajao|kholo)) ab(?=\W*$)", r"\1", text)
+            text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata) dena(?=\W*$)", r"\1 do", text)
         text = state(text) or text
         if IS_SO.fullmatch(" ".join(Phrase(without_name(text)).folded)):
             return None  # "the camera is on" does not open it
@@ -1248,6 +1260,8 @@ def command(text, names, called=False):
         if not kept:  # words to write, to note or to send stay as they were said
             return done
     done = understood(text, names, called)
+    if done and done.get("app") == "whatsapp":
+        return done
     if (called or name_end(Phrase(text))) and (not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "task" and unsure(done, lambda words: False)):
         return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text), bool(done) and done.get("app") != "whatsapp") or done
     return done
@@ -2122,6 +2136,7 @@ PRIVATE = re.compile(
     r"pass ?words?|pass ?code|otp|pin|cvv|(?:credit|debit|atm|card) (?:card|number)|bank\w*|upi|buy|order|purchase|pay|payment|book (?:a|an|the|me|my)|delete|remove|erase|cancel|"
     r"(?:un)?subscribe|(?:un)?follow|submit|sign|log ?in|upload|transfer|donate|likh\w*|bhej\w*|bol(?:o|na|do|de)?|kharid\w*|hata\w*|mita\w*)\b"
     r"|\b(?:inform|notify|remind\w*|yaad (?:dila|kara|kar|rakh)\w*|my (?:\w+ )?(?:list|notes?)|(?:meri|mere) (?:list|notes?)|congratulate|apologi[sz]e|invite|ring|call(?! (?:it|this|that)\b)|wish (?!i\b|to\b)\w+|note|kaho|kehna|keh do|kehdo|let (?!me\b|us\b)\w+)\b"
+    r"|\bping (?!pong\b|test\b|google\b|time\b)\w+|\bdrop (?:\w+ )?a line\b|\bget word to\b|\bforward (?:this|that|it|the \w+) to\b|\b(?:buzz|nudge|alert|update) (?!me\b|it\b|the\b|my\b|all\b)\w+ (?:that|about|when)\b"
     r"|\b(?:tell|ask) (?!me\b|us\b)|\bko\b.*\bbata\w*"
     r"|लिख|भेज|बोल|मैसेज|मेसेज|व्हाट्सएप|वॉट्सऐप|वाट्सएप|पासवर्ड|ओटीपी|खरीद|ख़रीद|हटा|मिटा|डिलीट|ऑर्डर|(?:^| )को .*बता", re.I)
 # Words that point at something said before, or leave the choice open.

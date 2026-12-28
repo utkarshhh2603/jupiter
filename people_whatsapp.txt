@@ -1,0 +1,5 @@
+# Ways to ask for a WhatsApp message, written before the rules, 28 December 2026. First run: 9 of 14.
+ai:whatsapp :: drop Rahul a message saying I'll be late | let Priya know on WhatsApp that I reached | WhatsApp Aman happy birthday | send happy birthday to Neha on WhatsApp | shoot a text to mom, on my way | reply to Rahul saying okay | Rahul ko likho ki kal milte hain | Priya ko WhatsApp pe bolo good night | send Rahul a WhatsApp saying call me | message Rohit that the class is cancelled | tell Aman on WhatsApp I am coming | mummy ko message bhejo ki main pahunch gaya | inform Neha on WhatsApp that the meeting moved | write to Rahul on WhatsApp, see you soon
+ai:whatsapp :: ping Rahul that I left | let mom know I am safe | drop Neha a text that the money is sent | drop Rahul a line saying hi
+write:hello world :: write hello world
+nothing :: let it know | he let me know yesterday

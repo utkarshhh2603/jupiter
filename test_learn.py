@@ -133,6 +133,8 @@ with tempfile.TemporaryDirectory() as home:
         check(f"a question without its mark: {t}", g.for_brain(say(t), "Jupiter, " + t, True) == (t, True), g.for_brain(say(t), "Jupiter, " + t, True))
     for t in ("Jupiter is the biggest planet", "Jupiter was seen last night", "Jupiter can be seen tonight", "Jupiter has many moons"):
         check(f"the planet: {t}", g.for_brain(g.command(t, names), t) == ("", False), g.for_brain(g.command(t, names), t))
+    for t in ["give Rahul a message that the code is 5512", "buzz Neha that I am outside", "let my landlord know the rent is late", "forward this to Priya", "tell my wife I will be late", "Rahul se kaho ki paise bhej de", "Priya ko bata dena ki main nahi aa raha", "mom ko bol dena khana kha liya", "drop a line to Aman that I am sick", "write Neha that I miss her", "get word to Rahul that the deal is off", "ask Rohit on WhatsApp if he has my money", "ping Rahul that I left", "drop Rahul a message saying I'll be late", "reply to Rahul saying okay", "Rahul ko likho ki kal milte hain", "mummy ko message bhejo ki main pahunch gaya", "write to Rahul on WhatsApp, see you soon", "let mom know I am safe"]:  # words of a message are never sent
+        check(f"not to the AI: {t}", g.for_brain(say(t), "Jupiter, " + t, True) == ("", False), g.for_brain(say(t), "Jupiter, " + t, True))
     # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
     import ast
     for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "voice_listen.py"):

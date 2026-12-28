@@ -1,0 +1,25 @@
+# Hindi in Latin letters, fifth set, written before the rules, 28 December 2026. First run: 43 of 55.
+open:brave :: Brave khol do yaar | zara Brave kholna | Brave chalu karo
+close:spotify :: Spotify band karo ab | Spotify ko band kar dena
+ai:spotify=* :: koi romantic gaana lagao | purane gaane chalao | Kishore Kumar ke gaane sunao | Tum Hi Ho baja do
+ai:youtube=* :: YouTube par cricket highlights lagao | cooking ka video dikhao | Bhuvan Bam ka naya video chalao
+pause :: gaana roko | ek minute roko video | thodi der ke liye roko
+play :: phir se chalao | gaana chalu karo wapas
+next :: agla gaana | ye wala nahi, agla | gaana badlo
+prev :: pichla gaana lagao | peeche wala gaana
+vol+ :: awaaz badhao | aur zor se | volume thoda upar karo
+vol- :: awaaz kam karo | thoda dheere karo | volume neeche karo
+mute :: awaaz band karo | chup karo laptop ko
+timer 300 :: paanch minute ka timer lagao
+reminder 300 :: panch minute baad batana
+alarm 6:00? :: chhe baje ka alarm laga do
+note add=doodh :: doodh list mein likh do | list mein doodh add kar do
+brightness -20 :: screen ki roshni kam karo | brightness kam kar do
+brightness +20 :: brightness badha do | screen ki light badhao
+battery :: battery kitni hai | charge kitna bacha hai
+date :: aaj kya tareekh hai | aaj kaunsa din hai
+weather :: aaj mausam kaisa hai | bahar garmi hai kya
+search:brave=* :: Google pe sasta laptop dhundo | internet par train ka time dekho
+screenshot :: screenshot le lo | screen ka photo khicho
+nothing :: usne gaana band kar diya | battery wali dukaan band hai
+chat :: main bore ho raha hoon | shukriya yaar | subah bakhair | kaise ho dost
