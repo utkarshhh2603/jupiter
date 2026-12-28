@@ -1190,6 +1190,7 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
     (r"(?:nahi )?kuch nahi(?: chahiye)?", "never mind"),
     (r"(?:meri |mera )?list padh(?: ke|kar) (?:sunao|suna do|batao)|kya (?:kya )?(?:kharidna|lena|lana) hai", "show my list"),
+    (r"(?:have you |you )?got the time", "what time is it"),
     (r"i (?:need|want|have) to know (?:what )?(?:the )?time(?: it is)?|can i know the time", "what time is it"),
 ]]
 IS_SO = re.compile(rf"{THINK}(?:the |my )?(?:camera|webcam) is (?:on|open|off)(?: now)?")
@@ -1434,7 +1435,7 @@ def gist(p, names):
 COMPOSE = re.compile(r"(?:me )?(?:a|an|ek|the|some) (?:\w+ )?(?:letter|story|poem|essay|paragraph|email|application|report|summary|article|speech|list)\b", re.I)
 
 
-DONT = re.compile(r"(?:dont|(?:do|de) (?:not|nahi)|never)(?! (?:worry|forget|like|want|need|mind|stop believ))\b .+")
+DONT = re.compile(r"(?:dont|(?:do|de) (?:not|nahi)|never)(?! (?:worry|forget|let mein forget|like|want|need|mind|stop believ))\b .+")
 DONT_HINDI = re.compile(r".+ (?:mat|nahi) (?:\w+|band karo|band kar do|chalu karo|open karo|close karo)|.+ (?:mat|nahi) (?:karo|kar do|karna|(?:khol|chala|laga|baja|hata) (?:do|dena)|\w+n[ai] hai)")
 
 

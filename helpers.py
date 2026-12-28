@@ -85,14 +85,14 @@ ASK = r"(?:remind mein|reminder|yaad dila\w*|mujhe yaad)"
 TIMER_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("timer", rf"{SET}?{THE}(?:(?P<label>(?!timer|countdown)[^ ]+(?: [^ ]+)?) )??{TIMER} (?:(?:for|of|to|on|in) )?(?P<time>{TIME})(?: (?:for|to) (?P<label2>.+?))?(?: {LAGAO})?"),
     ("timer", rf"{SET}?{THE}(?P<time>{TIME}) (?:ka |ke |ki |wala )?(?:(?P<label>(?!timer|countdown)[^ ]+) )?{TIMER}(?: (?:for|to) (?P<label2>.+?))?(?: {LAGAO})?"),
-    ("timer", rf"{TIMER} (?:{LAGAO} )(?P<time>{TIME})(?: (?:ka|ke liye))?|(?:count ?down|count)(?: from)? (?P<time2>{TIME})"),
+    ("timer", rf"{TIMER} (?:{LAGAO} )(?P<time>{TIME})(?: (?:ka|ke liye))?|(?:(?:start |begin )?count(?:ing)? ?down|count)(?: from)? (?P<time2>{TIME})"),
     ("alarm", rf"{SET}?{THE}alarm (?P<when>.+?)(?: (?:ka |ke liye )?{LAGAO})?|{SET}{THE}(?P<when4>.+?) alarm"),
     ("alarm", rf"(?:mujhe )?(?P<when>.+?) (?:ka |ke liye )?(?:alarm (?:{LAGAO})|jagana|jaga dena|jaga do|utha dena|uthana|utha do)|wake mein(?: up)? (?P<when2>.+)|wake (?:mein )?up (?P<when3>.+)"),
     ("left", rf"(?:how (?:much|long)|kitna|kitni)(?: (?:time|der|is|minutes?))*(?: (?:is|do i have|bacha|baki|baaki))?(?: (?:left|remaining|to go|bacha|baki|hai|baaki))*(?: (?:on|in|for|of|until|till|ka))? {THE}(?:timer|alarm|countdown)s?(?: (?:mein|left|rings?|goes off|kitna|bacha|baki|hai|to go))*"
              rf"|(?:how (?:much time|long|much) (?:is )?(?:left|remaining)|time left|time remaining|kitna time (?:bacha|baki)(?: hai)?)|(?:check|show(?: mein)?|see|tell mein) {THE}(?:timer|timers|alarm|alarms|reminder|reminders)|{THE}(?:timer|alarm) (?:mein |ka )?(?:kitna|kitni)(?: (?:time|der|bacha|baki|hai))*"
              rf"|(?:what|which)(?: are| is)? {THE}?(?:timers?|alarms?|reminders?)(?: (?:do i have|are (?:set|on|running)|have i set|are there))?|(?:whats|what are|list|show(?: mein)?|read) {THE}(?:all )?(?:timers?|alarms?|reminders?)|(?:do i have|are there) (?:any )?(?:timers?|alarms?|reminders?)|when (?:does|will) {THE}(?:timer|alarm) (?:ring|go off|end)"
              rf"|(?:mere |meri )?(?:reminders?|timers?|alarms?) (?:dikhao|batao|kya hai|kaunse hai)"),
-    ("left", rf"how much longer(?: (?:is it|to go|is left))?|is {THE}{KIND} (?:still )?(?:running|on|going|set|active)|when is {THE}(?:next )?{KIND}|(?:what time|when|for when) (?:is|are) {THE}{KIND}(?: set)?(?: for)?|(?:is|are) there {THE}(?:any )?{KIND}(?: set| on| running)?|(?:have i|did i) set {THE}(?:any )?{KIND}(?: for .+)?"),
+    ("left", rf"how much (?:longer|more)(?: time)? (?:on|for|of|until) {THE}{KIND}|how much longer(?: (?:is it|to go|is left))?|is {THE}{KIND} (?:still )?(?:running|on|going|set|active)|when is {THE}(?:next )?{KIND}|(?:what time|when|for when) (?:is|are) {THE}{KIND}(?: set)?(?: for)?|(?:is|are) there {THE}(?:any )?{KIND}(?: set| on| running)?|(?:have i|did i) set {THE}(?:any )?{KIND}(?: for .+)?"),
     ("cancel", rf"(?:(?:i )?(?:do not|dont) (?:need|want)|get rid of) (?:any |{ALL} )?{THE}{KIND}(?: anymore| any more)?"),
     ("cancel", rf"(?:remove|cancel|delete) (?:every|each) {KIND}|never mind (?:about )?{THE}{KIND}"),
     ("cancel", rf"(?:cancel|stop|end|delete|remove|clear|(?:turn|switch) off|shut off|close|dismiss|forget|kill) (?:{ALL} )?{THE}{KIND}|(?:{ALL} )?{THE}{KIND} (?:ko )?(?:(?:band|cancel|stop|off|delete) {KARO}|hatao|hata do|band|off|roko|rok do)|(?:turn|switch) {THE}(?:alarm|timer) off"),
@@ -136,7 +136,9 @@ def reminder(p):
     while n and p.canon[n - 1] in ("please", "jupiter"):
         n -= 1
     found = None
-    if m := re.match(r"(?:remind mein|remind)(?P<of> (?:to|that|about|of))? (?P<rest>.+)", c):
+    if re.search(r" (?:add|put) (?:it|them|that) (?:to|on) (?:the |my )?(?:shopping |grocery )?list$", c):
+        return None  # "don't let me forget bread, add it to the list"
+    if m := re.match(r"(?:(?:dont|do not|never) (?:let mein forget|forget to remind mein)|(?:make sure|be sure)(?: to| you)? remind mein|remind mein|reminding mein|remind|reminding(?= (?:at|in|on|tomorrow)\b))(?P<of> (?:to|that|about|of))? (?P<rest>.+)", c):
         a = at(m, "rest")[0]
         found = timed_words(p, a, n, want_when=not m["of"]) if a < n else None
         if found and not m["of"] and not found[0]:
@@ -402,6 +404,9 @@ def changed(p):
     return None
 
 
+TOLD_ABOUT = re.compile(r"(?!i want|i need|i would)(?:i|we|she|he|they|it|mom|dad|my \w+)(?: (?:just|already|also|never|always|had|have|has))* (?:set|reminded|missed|heard|forgot|snoozed|slept through|turned off|made) .*(?:yesterday|last night|this morning|earlier|ago|before|already|about .+)|(?:she|he|they|it|mom|dad|my \w+)(?: (?:just|already|also|always|never))* reminded .+")
+
+
 def timer(p):
     if p.canon and p.canon[0] in ("open", "close", "play", "search", "write", "type", "send"):
         return None
@@ -447,6 +452,8 @@ def timer(p):
             return {"action": "timer", "do": "left"} if what == "left" else {"action": "timer", "do": "cancel", "kind": "action", "all": bool(m["all"] or re.search(r"plans\b|things\b|actions\b|tasks\b", c))}
     if done := end_of(p):
         return done
+    if TOLD_ABOUT.fullmatch(c):
+        return None  # "she reminded me about the bill": told, not asked
     if ABOUT_REMINDERS.search(c) and p.canon[0] not in ("tell", "ask", "message", "text", "reply", "whatsapp", "listen", "watch", "find", "google", "look", "copy", "paste", "select", "click") and (re.search(r"\bremind|\b(?:my|mera|mere) \w*\b ?alarm", c) or not re.search(r"\b(?:song|video|movie|lyrics|gaana|youtube|spotify|google|by|app|kholo|khol do)\b", c)) and not re.search(r"\b(?:ko|se) (?:bolo|bol do|kaho|batao|bata do|likho|message)\b", c):  # not understood, but about a reminder: its words must not go on to the engine, which works with Gemini
         return {"action": "timer", "do": "ask", "label": ""}
     return None
@@ -647,8 +654,8 @@ NOTE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("clear", rf"(?:clear|empty|delete|erase|wipe|reset|remove) (?:everything (?:on|from|in) )?(?:all (?:of )?)?(?:{LIST})|(?:{LIST}) (?:ko )?(?:khali|saaf|clear|delete) {KARO}"),
     ("restore", rf"(?:bring back|restore|get back|undo) (?:{LIST})|(?:{LIST}) wapas (?:lao|la do)"),
     ("about", rf"what (?:did|have|do) (?:i (?:tell you|told you|note|noted|write|written|say|save|saved)(?: down)?|my notes say|you remember|you know) about (?P<what>.+?)|where (?:did|have) i (?:keep|kept|put|leave|left|park|parked|hide|hidden|store|stored) (?P<what2>.+?)|(?:find|search|look for) (?P<what3>.+?) in (?:{LIST})|where (?:is|are) my (?!.*\b(?:files?|documents?|docs?|pdfs?|ppts?|presentations?|folders?|photos?|pictures?|screenshots?|downloads?|resume|cv)\b)(?P<what4>[\w ]+?)|(?:do you )?(?:know|remember) where my (?P<what5>.+?) (?:is|are)"),
-    ("remove", rf"(?:remove|delete|take|cross|strike|erase|cut) (?P<what>.+?) (?:from|off|off of|out of|off from) (?:{LIST})|(?:{LIST}) (?:se|mein se) (?P<what2>.+?) (?:ko )?(?:hatao|hata do|nikalo|nikal do|delete {KARO})|(?P<what4>.+?) (?:ko )?(?:(?:kat do|kaat do|hata do|hatao|nikal do|nikalo) (?:{LIST}) (?:se|mein se)|(?:{LIST}) (?:se|mein se) (?:kat do|kaat do|hata do|hatao|nikal do|nikalo))|(?:cross off|tick off) (?P<what3>.+?)(?: (?:on|from) (?:{LIST}))?"),
-    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|likh lo|likh dena|daal lo|daal dena|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)|(?:(?:i|we) need|we are out of|we have no|i am out of) (?P<what5>.+?)(?: so)? (?:add|put) (?:it|that|them|those)(?: (?:to|on) (?:{LIST}))|(?P<what7>.+?) (?:ko |bhi )?(?:{LIST}) mein (?:bhi )?(?:daal do|daalo|dal do|likh do|likho|likh lo|jod do|add {KARO})|(?P<what6>.+?) (?:bhi |ko )?(?:likh lo|likh do|likho|daal do|daalo|add {KARO}) (?:{LIST}) mein|(?:i have to |remember to )?buy (?P<what4>(?!it\b|this\b|that\b|one\b)(?!.*\b(?:online|from|on|at|for|ticket|tickets)\b)[^ ]+(?: [^ ]+){{0,4}})"),
+    ("remove", rf"(?:remove|delete|take|cross|strike|erase|cut) (?P<what>.+?) (?:from|off|off of|out of|off from) (?:{LIST})|(?:{LIST}) (?:se|mein se) (?P<what2>.+?) (?:ko )?(?:hatao|hata do|nikalo|nikal do|delete {KARO})|(?P<what4>.+?) (?:ko )?(?:(?:kat do|kaat do|hata do|hatao|nikal do|nikalo) (?:{LIST}) (?:se|mein se)|(?:{LIST}) (?:se|mein se) (?:kat do|kaat do|hata do|hatao|nikal do|nikalo))|(?:i|we) (?:have |already |just )*(?:bought|got|have) (?:the |some )?(?P<what5>.+?)(?: so| now)? (?:take|remove|cross|delete) (?:it|them|that) (?:off|from|off of) (?:{LIST})|(?P<what6>.+?) (?:is|are) (?:done|bought|finished)(?: so)? (?:take|remove|cross|delete) (?:it|them|that) (?:off|from|off of) (?:{LIST})|(?:cross off|tick off) (?P<what3>.+?)(?: (?:on|from) (?:{LIST}))?"),
+    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|likh lo|likh dena|daal lo|daal dena|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)|(?:(?:i|we) need|we are out of|we have no|i am out of) (?P<what5>.+?)(?: so)? (?:add|put) (?:it|that|them|those)(?: (?:to|on) (?:{LIST}))|dont (?:let mein )?forget (?P<what8>.+?) (?:add|put) (?:it|them|that) (?:to|on) (?:{LIST})|(?:get|have) (?P<what9>.+?) on (?:{LIST})|(?P<what10>(?!(?:[^ ]+ )?(?:i|he|she|you|we|they|is|are|am|was|were|be|not|no|what|whats|which|how|who|anything|something|nothing|everything|it|that|this|these|those|the|there|a|look|check|see|find|play|next|first|last|song|songs|go|work|working)\b)[^ ]+(?: [^ ]+)?) on (?:the|my) (?:shopping |grocery )?list|(?P<what7>.+?) (?:ko |bhi )?(?:{LIST}) mein (?:bhi )?(?:daal do|daalo|dal do|likh do|likho|likh lo|jod do|add {KARO})|(?P<what6>.+?) (?:bhi |ko )?(?:likh lo|likh do|likho|daal do|daalo|add {KARO}) (?:{LIST}) mein|(?:i have to |remember to )?buy (?P<what4>(?!it\b|this\b|that\b|one\b)(?!.*\b(?:online|from|on|at|for|ticket|tickets)\b)[^ ]+(?: [^ ]+){{0,4}})"),
     ("note", rf"(?:please )?(?:make|take|write|add|create|save) (?:a |down a )?note(?: (?:that|of|saying|to|about))? (?P<what>.+)|note (?:down |that |down that |this down |{KARO} (?:ki )?)(?P<what2>.+)|remember (?:that|(?=(?:i|we|my|our|the|\w+s) (?:\w+ ){{0,4}}(?:is|are|was|will|has|have|owes?|lent|gave|parked|kept|left|put|need|needs|must|expires?|ends?|starts?)\b)) ?(?P<what3>.+)|yaad rakhna (?:ki )?(?P<what4>.+)"),
 ]]
 SECRET = re.compile(r"\b(?:pass ?words?|pass ?code|pin|otp|cvv|(?:credit|debit|atm) card|card number|account number)\b", re.I)

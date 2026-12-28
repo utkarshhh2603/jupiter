@@ -1,0 +1,25 @@
+# Reminders, timers and lists, written before the rules, 28 December 2026. First run: 48 of 59.
+reminder tomorrow 9:00=pay the bill :: reminding at 9 am tomorrow to pay the bill | remind me tomorrow morning at 9 to pay the bill | at 9 tomorrow morning remind me to pay the bill
+reminder 1200=check the oven :: in 20 minutes remind me to check the oven | remind me to check the oven after 20 minutes | give me a reminder in 20 minutes to check the oven
+timer left :: what are my reminders | do I have any reminders | show me my reminders | which reminders are set
+timer 600 :: ten minute timer please | set timer ten minutes | start counting down from 10 minutes
+alarm 600 :: wake me in ten minutes
+timer left :: how long is left | how much longer on the timer | is the timer still running | check the timer
+timer cancel timer :: kill the timer | stop the timer | turn off the timer | I don't need the timer anymore
+alarm 6:00 :: wake me up at 6 am | set my alarm for 6 in the morning | alarm for 6 am please
+timer cancel alarm :: turn off my alarm | remove the alarm
+timer cancel alarm tomorrow :: cancel tomorrow's alarm
+note add=bread :: we need bread, put it on the list | don't let me forget bread, add it to the list | bread on the list please | get bread on my shopping list
+note remove=bread :: I bought the bread, take it off the list | take bread off the list | bread is done, remove it from my list
+note show :: read me my list | what do I need to buy | what is on the shopping list
+vol- :: that's way too loud | bring the volume down a notch | softer please
+vol+ :: I can barely hear it | a bit louder please | crank it up
+pause :: hold the music | pause that for a second | stop playing
+next :: I don't like this one, next | skip this track | next one please
+time :: got the time | what's the time right now | tell me what time it is
+date :: what day is it today | what's today's date | which date is it
+nothing :: she reminded me about the bill | the timer on the oven is broken | I set an alarm yesterday
+timer ask=call mom :: don't let me forget to call mom | don't forget to remind me to call mom | make sure to remind me to call mom
+reminder 6:00?=call mom :: don't let me forget to call mom at 6
+no :: don't add bread to my list | don't set an alarm
+nothing :: you are on my list | that is not on the list | she put me on the list | he is on the list
