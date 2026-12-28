@@ -1,0 +1,21 @@
+# Music, video, screen, written before the rules, 28 December 2026. First run: 44 of 60.
+open:spotify :: get Spotify up | I want Spotify open | bring Spotify to me | fire up Spotify
+close:spotify :: I'm finished with Spotify, close it | get Spotify off my screen | shut Spotify down
+ai:youtube=* :: put a cooking video on | find me a video about knots | I want to see cat videos on YouTube | YouTube, lofi beats
+ai:spotify=* :: put Believer on | throw on some jazz | I want to listen to Arijit Singh | let's hear Thunder
+pause :: hang on, pause it | freeze the video | stop the song for a moment
+play :: carry on playing | keep playing | unpause it | continue the song
+next :: give me the next song | not this song, next | jump to the next track
+prev :: play the one before | go back a song | that last song again
+vol- :: lower it a little | not so loud | it's hurting my ears
+vol+ :: pump it up | more volume | louder than that
+mute :: silence | kill the sound | shush the laptop
+full :: make it fill the screen | go big | full screen this
+nofull :: get out of full screen | make it small again | leave full screen mode
+brightness -20 :: the screen hurts my eyes | dim it a little | lower the screen light
+brightness +20 :: I can barely see the screen | make the screen lighter
+brightness +20 :: brightness up please
+search:brave=* :: look up how to tie a tie | search the web for cheap laptops | google the weather in Paris in June
+battery :: how much charge is left | do I need to plug in | what's my battery at
+time :: could you tell me the time | do you have the time
+nothing :: I fired up the grill | get the stain off my shirt | the light hurts his eyes | my phone's screen is bright | the song ended badly for him | he paused before he spoke

@@ -1190,7 +1190,15 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
     (r"(?:nahi )?kuch nahi(?: chahiye)?", "never mind"),
     (r"(?:meri |mera )?list padh(?: ke|kar) (?:sunao|suna do|batao)|kya (?:kya )?(?:kharidna|lena|lana) hai", "show my list"),
-    (r"(?:have you |you )?got the time", "what time is it"),
+    (r"(?:have you |you )?got the time|(?:do|would) you have the time", "what time is it"),
+    (r"(?:hang|hold) on (?:and )?pause(?: it| this| that)?", "pause"),
+    (r"(?:jump|skip|move) (?:on )?to the next (?:track|song|one)", "next song"),
+    (r"(?:its|it is|this is|that is|thats) (?:hurting|killing) my ears|my ears hurt|(?:its|it is) (?:too much )?for my ears", "turn the volume down"),
+    (r"(?:a (?:bit|little) )?louder than (?:that|this)", "turn the volume up"),
+    (r"(?:kill|cut) the (?:sound|audio|volume)|(?:shush|hush|silence) (?:the |my )?(?:laptop|computer|sound)", "mute"),
+    (r"(?:the |this |my )?(?:screen|display|light) (?:hurts?|is hurting|burns?|is burning) my eyes|dim (?:it|this|the (?:screen|display|light))(?: (?:a )?(?:little|bit|little bit))?|(?:lower|reduce) the (?:screen|display) (?:light|brightness)|make the (?:screen|display) (?:darker|dimmer)", "turn the brightness down"),
+    (r"i can(?:t| ?not)? (?:barely |hardly |not )?see the (?:screen|display)|make the (?:screen|display) (?:lighter|brighter)", "turn the brightness up"),
+    (r"(?:do|should) i (?:need|have) to (?:plug in|charge)(?: (?:it|the laptop|my laptop|the charger))?|should i (?:plug in|charge)(?: (?:it|the laptop|my laptop|the charger))?|(?:whats|what is) (?:my|the) battery at", "how much battery is left"),
     (r"i (?:need|want|have) to know (?:what )?(?:the )?time(?: it is)?|can i know the time", "what time is it"),
 ]]
 IS_SO = re.compile(rf"{THINK}(?:the |my )?(?:camera|webcam) is (?:on|open|off)(?: now)?")
@@ -1209,6 +1217,10 @@ def frozen(text, names):
 
 def state(text):
     t = re.sub(r"\s+", " ", re.sub(r"[^\w ]+", " ", without_name(text).lower().replace("\u2019", "").replace("'", ""))).strip()
+    if m := re.fullmatch(r"(?i)\W*(?:please )?(?:get|take|clear) (?P<x>[\w ]+?) (?:off|out of|away from) (?:my|the) (?:screen|sight|desktop)\W*", without_name(text)):
+        return f"{NAME}, close {m['x']}"  # "get Spotify off my screen"
+    if m := re.fullmatch(r"(?i)\W*(?:please )?fire up (?P<x>[\w ]+?)\W*", without_name(text)):
+        return f"{NAME}, open {m['x']}"
     if m := re.fullmatch(r"(?i)\W*i (?:just )?(?:need|want|have|would like) to know ((?:the|what|how|when|who|where|if) .+)", without_name(text)):
         t, text = re.sub(r"(?i)^(?:i (?:just )?(?:need|want|have|would like) to know )", "", t), f"{NAME}, tell me {m[1]}"
         return f"{NAME}, what time is it" if re.fullmatch(r"(?:what )?(?:the )?time(?: it is)?", t) else text
