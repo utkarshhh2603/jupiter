@@ -89,16 +89,17 @@ function Set-StartWithWindows([bool]$On) {
 }
 
 # ---- Timers, alarms, reminders ----
-$script:timers = $null       # Kind, Label, Due (ticks of local time), Set
+$script:timers = $null       # Kind, Label, Due (ticks of local time), Set, Every (daily, weekdays, weekends, or "Monday,Thursday"), EverySeconds, Steps (of kind "action": what to do then, as JSON)
 $script:ringing = $null      # Item, Since, Next (when the sound is played again), Box, Seconds
 $script:rang = $null         # the last one that rang, for "snooze"
 $LATE = 90                   # seconds: later than this it was missed, because the laptop slept or Jupiter was closed
+$TOO_LATE = 600              # seconds: a plan ("pause at 9") is not done any more after that
 $RING = @{ timer = 40; alarm = 120; reminder = 0 }
 
 function Get-Timers {
     if ($null -eq $script:timers) {
         $script:timers = New-Object System.Collections.ArrayList
-        foreach ($t in @(Read-HelperFile 'timers.json')) { if ($t.Due) { [void]$script:timers.Add([pscustomobject]@{ Kind = [string]$t.Kind; Label = [string]$t.Label; Due = [long]$t.Due; Set = [long]$t.Set }) } }
+        foreach ($t in @(Read-HelperFile 'timers.json')) { if ($t.Due) { [void]$script:timers.Add([pscustomobject]@{ Kind = [string]$t.Kind; Label = [string]$t.Label; Due = [long]$t.Due; Set = [long]$t.Set; Every = [string]$t.Every; EverySeconds = [int]$t.EverySeconds; Steps = [string]$t.Steps }) } }
     }
     , $script:timers
 }
@@ -127,6 +128,28 @@ function Get-DueTime($Cmd, [DateTime]$Now) {
     if ($day -eq 'tomorrow') { return & $at $Now.AddDays(1) $h }
     foreach ($d in 0..7) { $t = & $at $Now.AddDays($d) $h; if ("$($t.DayOfWeek)" -eq $day -and $t -gt $Now) { return $t } }
 }
+# Again and again. The next time is counted from the last one, so 7 in the morning stays 7 in the morning.
+function Test-OnDay([string]$Every, [DateTime]$Day) {
+    $d = "$($Day.DayOfWeek)"
+    switch ($Every) { 'daily' { $true } 'weekdays' { $d -notin 'Saturday', 'Sunday' } 'weekends' { $d -in 'Saturday', 'Sunday' } default { $d -in ($Every -split ',') } }
+}
+function Get-NextDue($Item, [DateTime]$Now) {
+    $due = [DateTime][long]$Item.Due
+    if ($Item.EverySeconds) { return $due.AddSeconds($Item.EverySeconds * [math]::Max(1, [math]::Floor(($Now - $due).TotalSeconds / $Item.EverySeconds) + 1)) }
+    $next = $due.AddDays([math]::Max(1, [math]::Floor(($Now - $due).TotalDays)))
+    foreach ($i in 0..8) { if ($next -gt $Now -and (Test-OnDay $Item.Every $next)) { return $next }; $next = $next.AddDays(1) }
+}
+function Get-FirstDue($Cmd, [DateTime]$Now) {
+    if ($Cmd.everySeconds) { return $Now.AddSeconds([double]$Cmd.everySeconds) }
+    $c = $Cmd | Select-Object *; $c | Add-Member day 'tomorrow' -Force   # "at 7" is read as for another day, not as "the next 7 o'clock"
+    $t = (Get-DueTime $c $Now).AddDays(-1)
+    foreach ($i in 0..8) { if ($t -gt $Now -and (Test-OnDay ([string]$Cmd.every) $t)) { return $t }; $t = $t.AddDays(1) }
+}
+function Test-Repeats($Item) { [bool]($Item.Every -or $Item.EverySeconds) }
+function Get-EveryText($Item) {
+    if ($Item.EverySeconds) { return "every $((Get-SpanText $Item.EverySeconds) -replace '^1 (hour|minute)$', '$1')" }
+    switch ([string]$Item.Every) { 'daily' { 'every day' } 'weekdays' { 'on weekdays' } 'weekends' { 'on weekends' } default { "every $($Item.Every -replace ',(?=[^,]*$)', ' and ' -replace ',', ', ')" } }
+}
 function Get-SpanText([double]$Seconds) {
     $s = [int][math]::Round($Seconds); $parts = @()
     foreach ($u in @(3600, 'hour'), @(60, 'minute'), @(1, 'second')) {
@@ -141,7 +164,7 @@ function Get-DueText([DateTime]$Due, [DateTime]$Now) {
     $day = if ($days -eq 0) { 'today' } elseif ($days -eq 1) { 'tomorrow' } elseif ($days -eq -1) { 'yesterday' } elseif ($days -gt 1 -and $days -lt 7) { "on $($Due.ToString('dddd', $c))" } else { "on $($Due.ToString('d MMMM', $c))" }
     "$day at $($Due.ToString('h:mm tt', $c))"
 }
-function Get-TimerName($Item) { if ($Item.Label) { "$($Item.Kind) ($($Item.Label))" } else { $Item.Kind } }
+function Get-TimerName($Item) { "$(if ($Item.Kind -eq 'action') { $Item.Label } else { "$($Item.Kind)$(if ($Item.Label) { " ($($Item.Label))" })" })$(if (Test-Repeats $Item) { " $(Get-EveryText $Item)" })" }
 
 # The stopwatch: Began (nothing while it stands still) and what was counted before.
 $script:watch = $null
@@ -170,7 +193,7 @@ function Get-Briefing {
     $hello = if ($now.Hour -ge 4 -and $now.Hour -lt 12) { 'Good morning' } elseif ($now.Hour -ge 12 -and $now.Hour -lt 17) { 'Good afternoon' } else { 'Good evening' }
     $parts = @("$hello$(if ($name) { ", $name" }). It is $($now.ToString('h:mm tt', $c)) on $($now.ToString('dddd, d MMMM', $c)).")
     if (Get-Setting 'city' $null) { $w = Invoke-Weather ([pscustomobject]@{ do = 'show'; day = ''; city = '' }); if ($w.Ok) { $parts += $w.Say } }
-    $today = @(Get-Timers | Where-Object { ([DateTime][long]$_.Due).Date -eq $now.Date } | Sort-Object { [long]$_.Due })
+    $today = @((Get-Timers) | Where-Object { ([DateTime][long]$_.Due).Date -eq $now.Date } | Sort-Object { [long]$_.Due })
     if ($today) { $parts += "$($today.Count) thing$(if ($today.Count -ne 1) { 's' }) today: $(@($today | Select-Object -First 3 | ForEach-Object { "$(Get-TimerName $_) at $(([DateTime][long]$_.Due).ToString('h:mm tt', $c))" }) -join ', ')." }
     $n = @(Get-Notes).Count
     if ($n) { $parts += "$n thing$(if ($n -ne 1) { 's' }) on your list." }
@@ -186,24 +209,29 @@ function Invoke-Timer($Cmd) {
     $all = Get-Timers
     switch ([string]$Cmd.do) {
         'start' {
-            $due = Get-DueTime $Cmd $now
+            $again = $Cmd.every -or $Cmd.everySeconds
+            $due = if ($again) { Get-FirstDue $Cmd $now } else { Get-DueTime $Cmd $now }
             if (-not $due) { return New-HelperResult $false 'That time is over for today. Say "tomorrow" if you mean the next day.' }
             if ($all.Count -ge 50) { return New-HelperResult $false 'There are 50 timers and reminders already. Cancel some first.' }
-            $item = [pscustomobject]@{ Kind = [string]$Cmd.kind; Label = [string]$Cmd.label; Due = $due.Ticks; Set = $now.Ticks }
+            $item = [pscustomobject]@{ Kind = [string]$Cmd.kind; Label = [string]$Cmd.label; Due = $due.Ticks; Set = $now.Ticks; Every = [string]$Cmd.every; EverySeconds = [int]$Cmd.everySeconds; Steps = $(if ($Cmd.kind -eq 'action') { ConvertTo-Json -InputObject @($Cmd.steps) -Compress -Depth 8 } else { '' }) }
             [void]$all.Add($item); Save-Timers
-            $when = if ($Cmd.seconds) { "in $(Get-SpanText $Cmd.seconds)" } else { Get-DueText $due $now }
+            $when = if ($again) { "$(Get-EveryText $item), first $(Get-DueText $due $now)" } elseif ($Cmd.seconds) { "in $(Get-SpanText $Cmd.seconds)" } else { Get-DueText $due $now }
             $text = switch ($item.Kind) {
                 'timer' { "$(if ($item.Label) { "The timer ($($item.Label))" } else { 'The timer' }) rings $when." }
                 'alarm' { "The alarm rings $when." }
+                'action' { "I will do that $when." }
                 default { "I will remind you $when." }
             }
             $quiet = $false; try { $v = Get-MediaVolume; $quiet = $v.Mute -or $v.Level -lt 5 } catch { }
-            $far = if ($item.Kind -eq 'alarm' -or ($due - $now).TotalMinutes -gt 30) { ' The laptop must stay awake, with me open.' }
+            $far = if ($again) { " It comes again until you say `"stop reminding me`". The laptop must be awake, with me open." -replace 'stop reminding me', $(@{ alarm = 'cancel the daily alarm'; action = 'cancel the plan'; reminder = 'stop reminding me' }[$item.Kind]) } elseif ($item.Kind -eq 'alarm' -or ($due - $now).TotalMinutes -gt 30) { ' The laptop must stay awake, with me open.' }
             $more = if ($quiet) { ' The sound of the laptop is off now, so you would not hear it.' }
-            $words = if ($item.Kind -eq 'reminder' -and $item.Label) { " Words: $($item.Label)." }
+            $words = if ($item.Kind -ne 'timer' -and $item.Label) { " Words: $($item.Label)." }
             return New-HelperResult $true "$text$words$far$more" "$text$more" "$($item.Kind) set, $when (words not saved)"
         }
-        'ask' { return New-HelperResult $false 'When shall I remind you? Say it once more with the time, for example: "Jupiter, remind me at 6 to call home".' 'When shall I remind you? Please say it once more, with the time.' }
+        'not later' { return New-HelperResult $false 'Later I can only do simple things: pause, the volume, the brightness, full screen, or open an app. For the rest I can remind you: say "remind me at 9 to ...".' 'I cannot do that later yet. But I can remind you.' }
+        'ask' {
+            if (-not $Cmd.label) { return New-HelperResult $false 'I did not get what to do with the reminder. Say, for example: "remind me every day at 8 to take my medicine", "cancel the reminder", or "what reminders do I have".' 'I did not get that about the reminder. Please say it another way.' 'about a reminder, not understood (words not saved)' }
+            return New-HelperResult $false 'When shall I remind you? Say it once more with the time, for example: "Jupiter, remind me at 6 to call home".' 'When shall I remind you? Please say it once more, with the time.' }
         'left' {
             if (-not $all.Count) { return New-HelperResult $true 'No timer, alarm or reminder is set.' 'No timer, alarm or reminder is set.' }
             $lines = @($all | Sort-Object Due | ForEach-Object {
@@ -214,10 +242,27 @@ function Invoke-Timer($Cmd) {
             return New-HelperResult $true (($lines -join '; ') + '.') ("$say." + $(if ($lines.Count -gt 3) { " And $($lines.Count - 3) more on the screen." })) "$($lines.Count) timers and reminders listed (words not saved)"
         }
         'cancel' {
-            if ($script:ringing -and $script:ringing.Item.Kind -eq $Cmd.kind -and -not $Cmd.all) { [void](Stop-Ringing); return New-HelperResult $true "The $($Cmd.kind) is off." }
+            $more = ''
+            $series = $Cmd.again -or $Cmd.label
+            if ($script:ringing -and $script:ringing.Item.Kind -eq $Cmd.kind -and -not $Cmd.all -and -not $series) {
+                $rang = $script:ringing.Item; [void](Stop-Ringing)
+                $same = @($all | Where-Object { (Test-Repeats $rang) -and (Test-Repeats $_) -and $_.Kind -eq $rang.Kind -and $_.Set -eq $rang.Set })[0]
+                if ($same) { $text = "The $($Cmd.kind) is off. It rings again $(Get-DueText ([DateTime]$same.Due) $now). To end it for good, say `"cancel the daily $($Cmd.kind)`"."; return New-HelperResult $true $text $text }
+                return New-HelperResult $true "The $($Cmd.kind) is off."
+            }
             $mine = @($all | Where-Object { $_.Kind -eq $Cmd.kind } | Sort-Object Due)
+            if ($series) {   # "stop reminding me about the medicine", "cancel the daily alarm"
+                if ($Cmd.again) { $mine = @($mine | Where-Object { Test-Repeats $_ }) }
+                $words = @(([string]$Cmd.label).ToLowerInvariant() -split '[^\w\u0900-\u097F]+' | Where-Object { $_.Length -gt 2 -and $_ -notin 'the', 'my', 'about', 'for', 'and', 'take', 'you' })
+                if ($Cmd.label -and -not $words) { $words = @(([string]$Cmd.label).ToLowerInvariant()) }
+                foreach ($w in $words) { $stem = $w -replace '(?<=...)(ing|s)$', ''; $mine = @($mine | Where-Object { $_.Label.ToLowerInvariant().Contains($stem) }) }
+                if (-not $mine) { return New-HelperResult $false "I have no $(if ($Cmd.again) { 'repeating ' })$($Cmd.kind)$(if ($Cmd.label) { ' about that' }). Say `"what reminders do I have`" to hear them." "I have no $(if ($Cmd.again) { 'repeating ' })$($Cmd.kind)$(if ($Cmd.label) { ' about that' })." }
+                if ($mine.Count -gt 1) { $list = @($mine | ForEach-Object { Get-TimerName $_ }) -join '; '; return New-HelperResult $false "There are $($mine.Count): $list. Say which one, for example `"cancel the reminder about ...`", or `"cancel all $($Cmd.kind)s`"." "There are $($mine.Count) of them. Please say which one." "$($mine.Count) reminders fit (words not saved)" }
+                if ($script:ringing -and $script:ringing.Item.Set -eq $mine[0].Set) { [void](Stop-Ringing) }
+            }
             if (-not $mine -and $Cmd.kind -in 'timer', 'alarm') { $mine = @($all | Where-Object { $_.Kind -in 'timer', 'alarm' } | Sort-Object Due) }   # people mix up the two words
-            if (-not $mine) { return New-HelperResult $false "No $($Cmd.kind) is set." }
+            if (-not $mine -and -not $series) { $mine = @($all | Where-Object { $_.Kind -eq 'action' } | Sort-Object Due) }   # "cancel the timer", after "pause in 20 minutes"
+            if (-not $mine) { return New-HelperResult $false $(if ($Cmd.kind -eq 'action') { 'Nothing is planned.' } else { "No $($Cmd.kind) is set." }) }
             if ($mine.Count -gt 1 -and -not $Cmd.all) {
                 $n = $mine.Count; $mine = @($mine[0])
                 $more = " $($n - 1) more $(if ($n -eq 2) { 'is' } else { 'are' }) set. For all of them say `"Jupiter, cancel all $($Cmd.kind)s`"."
@@ -226,6 +271,8 @@ function Invoke-Timer($Cmd) {
             if ($Cmd.all -and $mine.Count -gt 1) { return New-HelperResult $true "All $($mine.Count) $($Cmd.kind)s are cancelled." "All $($mine.Count) $($Cmd.kind)s are cancelled." }
             $t = $mine[0]
             $text = "The $($t.Kind) for $(if ($t.Kind -eq 'timer') { Get-SpanText (([DateTime]$t.Due - [DateTime]$t.Set).TotalSeconds) } else { (Get-DueText ([DateTime]$t.Due) $now) -replace '^(today|on) ', '' }) is cancelled."
+            if ($t.Kind -eq 'action') { $text = "Cancelled: $(Get-TimerName $t)."; return New-HelperResult $true "$text$more" 'It is cancelled.' 'a plan is cancelled (words not saved)' }
+            if (Test-Repeats $t) { $text = "The $($t.Kind) $(Get-EveryText $t) is cancelled. It does not come again." }
             return New-HelperResult $true "$text$more" $text
         }
         'snooze' {
@@ -265,7 +312,15 @@ function Step-Timers([switch]$Busy) {
     if (-not $all.Count) { return }
     $item = @($all | Where-Object { $_.Due -le $now.Ticks } | Sort-Object Due)[0]
     if (-not $item) { return }
-    $all.Remove($item); Save-Timers   # the words of a reminder go with it
+    if ($item.Kind -eq 'action' -and ($Busy -or -not (Test-MayAct))) { return }   # after the AI, or after the person's answer
+    $all.Remove($item)   # the words of a reminder go with it, unless it comes again
+    if ((Test-Repeats $item) -and ($next = Get-NextDue $item $now)) { $copy = $item | Select-Object *; $copy.Due = $next.Ticks; [void]$all.Add($copy) }   # after a night asleep: told once, not once for each time
+    Save-Timers
+    if ($item.Kind -eq 'action') {
+        if (($now - [DateTime]$item.Due).TotalSeconds -gt $TOO_LATE) { Write-Note "I did not do this in time, so I left it: $($item.Label) ($(Get-DueText ([DateTime]$item.Due) $now))" 'Yellow' 'a plan was missed (words not saved)'; return }
+        Write-Note "Now, as you asked: $($item.Label)" 'Cyan' 'a plan is due (words not saved)'
+        $steps = $item.Steps | ConvertFrom-Json; Invoke-Planned @($steps); return
+    }
     $script:rang = @{ Item = $item; At = $now }
     $due = [DateTime]$item.Due
     $late = ($now - $due).TotalSeconds -gt $LATE

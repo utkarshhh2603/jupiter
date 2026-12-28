@@ -61,6 +61,56 @@ try {
     Check 'it is said, once' ($script:did -join '|') 'note Reminder: call home|box|sound reminder|say Reminder. call home.'
     Check 'not in the log' $script:logged 'Reminder (words not saved)'
     Check 'its words are gone' ([IO.File]::ReadAllText("$script:helperHome\timers.json") -match 'call home') 'False'
+    # Later: "pause in 20 minutes"
+    $script:timers = $null; $script:may = $true; $script:done = @(); function Test-MayAct { $script:may }
+    function Invoke-Planned($Steps) { $script:done += @($Steps | ForEach-Object { "$($_.action) $($_.do -join ',')$($_.app)" }) }
+    function Plan($label, $steps, $more) { Invoke-Timer ((@{ do = 'start'; kind = 'action'; label = $label; steps = $steps } + $more) | ConvertTo-Json -Depth 8 | ConvertFrom-Json) }
+    $begin = $script:now
+    Check 'a plan' (Plan 'pause the video' @(@{ action = 'media'; do = @('pause'); app = '' }) @{ seconds = 1200 }).Say 'I will do that in 20 minutes.'
+    [void](Plan 'open Spotify and volume 20' @(@{ action = 'open'; app = 'spotify' }, @{ action = 'media'; do = @('volume 20', 'unmute'); app = '' }) @{ seconds = 1800 })
+    $script:timers = $null; Check 'what is planned' (T left).Message 'pause the video: today at 6:20 PM; open Spotify and volume 20: today at 6:30 PM.'
+    $script:now = $begin.AddMinutes(20); $script:did = @(); Step-Timers; Check 'then it is done' "$($script:done -join '|') $((Get-Timers).Count)" 'media pause 1'
+    Check 'without its words in the log' $script:logged 'a plan is due (words not saved)'
+    $script:done = @(); $script:now = $begin.AddMinutes(30); Step-Timers -Busy; Check 'not while the AI works' "$($script:done.Count) $((Get-Timers).Count)" '0 1'
+    $script:may = $false; Step-Timers; Check 'not while a question is open' "$($script:done.Count) $((Get-Timers).Count)" '0 1'; $script:may = $true
+    $script:timers = $null; Step-Timers; Check 'two steps, from the file' ($script:done -join '|') 'open spotify|media volume 20,unmute'
+    [void](Plan 'pause' @(@{ action = 'media'; do = @('pause'); app = '' }) @{ seconds = 60 }); $script:done = @(); $script:now = $script:now.AddHours(2); $script:did = @(); Step-Timers; Check 'hours late: left out, and told' "$($script:done.Count) $($script:did -match 'did not do this in time')" '0 note I did not do this in time, so I left it: pause (today at 6:31 PM)'
+    [void](Plan 'pause' @(@{ action = 'media'; do = @('pause'); app = '' }) @{ h = 23; m = 0; half = ''; day = ''; every = 'daily' }); $script:now = [DateTime]'2026-12-28 23:00:10'; $script:done = @(); Step-Timers; Check 'every night' "$($script:done -join '|') $((T left).Message)" 'media pause pause every day: tomorrow at 11:00 PM.'
+    Check 'cancel the timer means the plan, when there is no timer' (T cancel).Message 'Cancelled: pause every day.'
+    Check 'nothing planned' (T cancel @{ kind = 'action' }).Message 'Nothing is planned.'
+    Check 'not later' "$((T 'not later').Ok)" 'False'
+    $script:now = $begin; $script:timers = $null
+    # Again and again
+    $before = $script:now
+    $script:timers = $null; Remove-Item "$script:helperHome\timers.json"; $script:now = [DateTime]'2026-12-28 10:00:00'   # a Monday
+    $r = Reminder 'take my medicine' @{ h = 8; m = 0; half = 'either'; day = ''; every = 'daily' }
+    Check 'every day at 8, said at 10: the morning' $r.Say 'I will remind you every day, first tomorrow at 8:00 AM.'
+    Check 'how it ends' ($r.Message -match 'until you say "stop reminding me"') 'True'
+    $script:timers = $null; Check 'it is in the file' "$((Get-Timers)[0].Every)" 'daily'
+    $script:now = [DateTime]'2026-12-29 08:00:00'; $script:did = @(); Step-Timers; Check 'it rings' ($script:did -join '|') 'note Reminder: take my medicine|box|sound reminder|say Reminder. take my medicine.'
+    Check 'and the next one is set' (T left).Message 'reminder (take my medicine) every day: tomorrow at 8:00 AM.'
+    $script:now = [DateTime]'2027-01-02 11:30:00'; $script:did = @(); Step-Timers; Step-Timers; Check 'three days off: told once' "$(@($script:did -match '^say').Count) $((Get-Timers).Count) $((T left).Message)" '1 1 reminder (take my medicine) every day: tomorrow at 8:00 AM.'
+    Check 'snooze' (T snooze @{ seconds = 300 }).Message 'It rings again in 5 minutes.'
+    Check 'is one more, not a second series' "$(@((Get-Timers) | Where-Object { Test-Repeats $_ }).Count) of $((Get-Timers).Count)" '1 of 2'
+    $script:now = $script:now.AddMinutes(5); Step-Timers; Check 'after it only the series is there' "$((Get-Timers).Count)" '1'
+    [void](Reminder 'drink water' @{ seconds = 1800; everySeconds = 1800 })
+    Check 'every 30 minutes' (T left).Message 'reminder (drink water) every 30 minutes: today at 12:05 PM; reminder (take my medicine) every day: tomorrow at 8:00 AM.'
+    $script:now = [DateTime]'2027-01-02 12:05:00'; Step-Timers; Check 'and again' (@((Get-Timers) | Where-Object { $_.EverySeconds })[0].Due -eq ([DateTime]'2027-01-02 12:35:00').Ticks) 'True'
+    Check 'stop reminding me: which?' (T cancel @{ kind = 'reminder'; again = $true }).Say 'There are 2 of them. Please say which one.'
+    Check 'about something else' (T cancel @{ kind = 'reminder'; label = 'the gym' }).Say 'I have no reminder about that.'
+    Check 'about the medicine' (T cancel @{ kind = 'reminder'; label = 'my medicines' }).Say 'The reminder every day is cancelled. It does not come again.'
+    Check 'the last one' "$((T cancel @{ kind = 'reminder'; again = $true }).Say) $((Get-Timers).Count)" 'The reminder every 30 minutes is cancelled. It does not come again. 0'
+    $script:now = [DateTime]'2027-01-01 20:00:00'   # a Friday
+    Check 'on weekdays' (T start @{ kind = 'alarm'; h = 7; m = 0; half = 'either'; day = ''; every = 'weekdays' }).Say 'The alarm rings on weekdays, first on Monday at 7:00 AM.'
+    Check 'two days' (Reminder 'gym' @{ h = 18; m = 0; half = ''; day = ''; every = 'Monday,Thursday' }).Say 'I will remind you every Monday and Thursday, first on Monday at 6:00 PM.'
+    $script:now = [DateTime]'2027-01-04 07:00:00'; Step-Timers
+    Check 'an alarm that rings is only off for today' (T cancel @{ kind = 'alarm' }).Say 'The alarm is off. It rings again tomorrow at 7:00 AM. To end it for good, say "cancel the daily alarm".'
+    $script:now = [DateTime]'2027-01-08 07:00:00'; Step-Timers; Step-Timers; Check 'after Friday comes Monday' (@((Get-Timers) | Where-Object { $_.Every -eq 'weekdays' })[0].Due -eq ([DateTime]'2027-01-11 07:00:00').Ticks) 'True'
+    Check 'for good, while it rings' "$((T cancel @{ kind = 'alarm'; again = $true }).Say) $([bool]$script:ringing)" 'The alarm on weekdays is cancelled. It does not come again. False'
+    [IO.File]::WriteAllText("$script:helperHome\timers.json", '[{"Kind":"reminder","Label":"old","Due":' + $script:now.AddHours(1).Ticks + ',"Set":1}]'); $script:timers = $null
+    Check 'a file from before' (T left).Message 'reminder (old): today at 8:00 AM.'
+    Check 'not understood' (T ask @{ label = '' }).Say 'I did not get that about the reminder. Please say it another way.'
+    $script:timers = $null; Remove-Item "$script:helperHome\timers.json"; $script:rang = $null; $script:now = $before
     [void](Reminder 'leave' @{ seconds = 60 }); $script:did = @(); $script:now = $script:now.AddMinutes(1); Step-Timers -Busy
     Check 'while the AI works: no small window' ($script:did -join '|') 'note Reminder: leave|sound reminder|say Reminder. leave.'
     [void](Reminder 'old one' @{ seconds = 60 }); $script:timers = $null
@@ -196,6 +246,7 @@ try {
     Set-Notes 'milk', 'eggs'; [void](Reminder 'call home' @{ h = 18; m = 0; half = ''; day = '' }); function Get-Battery { [pscustomobject]@{ BatteryStatus = 1; EstimatedChargeRemaining = 20 } }
     $r = Get-Briefing; Check 'with a reminder, a list and an empty battery' $r.Say 'Good morning, Rahul. It is 8:05 AM on Monday, 28 December. 1 thing today: reminder (call home) at 6:00 PM. 2 things on your list. The battery is at 20 percent: please plug in the charger.'
     Check 'long, and not in the log' "$($r.Long) $($r.LogAs)" 'True the briefing (words not saved)'
+    [void](Reminder 'buy milk' @{ h = 19; m = 30; half = ''; day = '' }); Check 'with two reminders' ((Get-Briefing).Say -match '2 things today: reminder \(call home\) at 6:00 PM, reminder \(buy milk\) at 7:30 PM\.') 'True'
     $script:now = [DateTime]'2026-12-28 19:00'; Check 'in the evening' ((Get-Briefing).Say -match '^Good evening') 'True'; $script:now = $old
     (Get-Timers).Clear(); Save-Timers; Set-Notes @()
     # What was noted earlier

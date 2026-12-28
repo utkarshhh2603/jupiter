@@ -34,10 +34,15 @@ def short(r):
     if a in ("window", "laptop", "camera"):
         return " ".join(filter(None, (r["do"], where))) if a != "camera" else f"camera:{r['do']}"
     if a == "timer" and not r["do"].startswith("watch"):
+        if r["do"] == "not later":
+            return "not later"
         if r["do"] != "start":
-            return f"timer {r['do']}" + (f" {r['kind']}{'s' if r['all'] else ''}" if r["do"] == "cancel" else f" {r['seconds']}" if r["do"] == "snooze" else f"={r['label']}" if r["do"] == "ask" else "")
+            return f"timer {r['do']}" + (f" {r['kind']}{'s' if r['all'] else ''}{' again' if r.get('again') else ''}{'=' + r['label'] if r.get('label') else ''}" if r["do"] == "cancel" else f" {r['seconds']}" if r["do"] == "snooze" else f"={r['label']}" if r["do"] == "ask" else "")
         at = str(r["seconds"]) if r.get("seconds") else f"{r['day'] + ' ' if r['day'] else ''}{r['h']}:{r['m']:02}{'?' if r['half'] else ''}"
-        return f"{r['kind']} {at}" + (f"={r['label']}" if r["label"] else "")
+        again = f"every {r['everySeconds']} " if r.get("everySeconds") else f"{r['every']} " if r.get("every") else ""
+        if again and r.get("everySeconds"):
+            at = again.strip()
+        return f"{r['kind']} {'' if r.get('everySeconds') else again}{at}" + (f"={r['label']}" if r["label"] else "")
     if a == "note":
         return f"note {r['do']}" + (f"={';'.join(r['items'])}" if r["do"] == "add" else f"={r['what']}" if r["do"] in ("remove", "about") else "")
     if a == "file":

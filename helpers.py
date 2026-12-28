@@ -162,6 +162,8 @@ def reminder(p):
         if not time and not m["rest"] and not m["first"]:
             return None
         found = time, words
+    if not found and (m := re.match(r"(?P<first>.+?) remind mein(?: (?:to|that|about|of))? (?P<rest>.+)", c)) and (time := when(m["first"])):  # "at 10 pm remind me to sleep"
+        found = time, clean(p.original(at(m, "rest")[0], n))
     if not found:
         return None
     time, words = found
@@ -172,9 +174,175 @@ def ask(words):
     return {"action": "timer", "do": "ask", "label": words[:200]} if words else None
 
 
+# ---- Later: "pause in 20 minutes", "open Spotify at 9 pm". Only harmless things, and never the AI. ----
+def harmless(steps):
+    """What may be done without the name, or later when nobody looks."""
+    return all(s["action"] in ("media", "screen", "window") or s["action"] == "page" and s.get("do") in FOLLOW_PAGE or s["action"] == "laptop" and re.match(r"time|date|battery|brightness", s.get("do") or "")
+               or s["action"] == "open" and not s.get("query") for s in steps)
+
+
+looking = False   # while a part of a sentence is tried by itself
+
+
+def tried(text, names):
+    """What the sentence does without the rules for "later"."""
+    global looking
+    looking, was = True, looking
+    try:
+        done = g.command(f"{g.NAME}, {text}", names)
+    finally:
+        looking = was
+    return [{k: v for k, v in s.items() if k != "then"} for s in (done, *(done.get("then") or []))] if done else []
+
+
+UNDO_LATER = {"pause": "play", "mute": "unmute", "play": "pause", "unmute": "mute"}
+NOT_LATER = re.compile(r"(?:play|send|message|write|type|tell|call|close|shut|turn off (?:the |my )?(?:laptop|computer|pc)|restart|reboot|sleep|lock|take|record|search|find|order|book|delete|post|reply|run|start|chalao|bajao)\b")
+
+
+def later(p, names):
+    c, n = p.canon, len(p.words)
+    if looking or n < 3:
+        return None
+    text, how = p.original(0, n), {}
+    if again := every(p):
+        text, how = again
+        p = g.Phrase(text)
+        c, n = p.canon, len(p.words)
+        if not n:
+            return None
+    # The time at the beginning or at the end, and the rest a whole request by itself.
+    found = None
+    if "everySeconds" in how:
+        found = {"seconds": how["everySeconds"]}, text, False
+    for i in range(n - 1, 0, -1):
+        if found:
+            break
+        if w := when(" ".join(c[:i]), strict=True):
+            j = i + 1 if c[i] in ("then", "to", "please") and i + 1 < n else i
+            found = w, clean(p.original(j, n)), True
+    for i in range(1, n):
+        if found:
+            break
+        said = " ".join(c[i:])
+        if not re.match(r"(?:at|in|after|for|tomorrow|today|tonight)\b", said) and not re.search(r"\b(?:baje|baad|bad|am|pm)\b", said) or re.fullmatch(r"for an? (?:minute|second|moment|bit)", said):
+            continue  # "play Last Friday Night"; "pause for a minute" is only "pause"
+        if w := when(said, strict=True):
+            if said.startswith("for ") and "seconds" in w:  # "mute for 10 minutes": now, and back later
+                now = tried(clean(p.original(0, i)), names)
+                if len(now) == 1 and now[0]["action"] == "setting" and now[0]["what"] == "speak" and not now[0]["value"] and not how:  # "be quiet for an hour"
+                    return {**now[0], "then": [{"action": "timer", "do": "start", "kind": "action", "label": "speak again", "steps": [{**now[0], "value": True}], **w}]}
+                back = UNDO_LATER.get((now[0].get("do") or [""])[0]) if len(now) == 1 and now[0]["action"] == "media" and not how else None
+                if not back or w["seconds"] < 5 or len(now[0]["do"]) != 1:
+                    return None
+                return {**now[0], "then": [{"action": "timer", "do": "start", "kind": "action", "label": back, "steps": [{**now[0], "do": [back], "task": back}], **w}]}
+            found = w, clean(p.original(0, i)), False
+    if not found:
+        return None
+    time, rest, first = found
+    if time.get("seconds", 60) < 20 and not first:
+        return None  # "go forward in 10 seconds" is about the video
+    if whole := tried(p.original(0, n), names):  # "go to 10 minutes", "brightness at 9"
+        if not how and whole[0]["action"] not in ("task", "unclear", "unknown_app") and not (whole[0]["action"] == "open" and whole[0].get("query")):
+            return None
+    steps = tried(rest, names)
+    seek = any("seek" in str(s.get("do")) or str(s.get("do")).startswith("['skip") for s in steps)
+    if steps and harmless(steps) and not seek and not any(s["action"] == "page" for s in steps) and not any(guessed([s]) for s in steps):
+        day = "" if how else time.get("day", "")
+        return {"action": "timer", "do": "start", "kind": "action", "label": rest[:100], "steps": steps[:6], **time, **({"day": day} if "h" in time else {}), **how}
+    if (first or how) and NOT_LATER.match(" ".join(g.Phrase(rest).canon)) or steps and steps[0]["action"] == "laptop" and steps[0].get("do") in ("sleep", "shutdown", "restart", "lock", "wifi off", "wifi on", "bluetooth off", "bluetooth on"):
+        return {"action": "timer", "do": "not later", "kind": "action"}
+    return None
+
+
+# ---- Again and again: "every day at 8", "every Monday", "every 30 minutes" ----
+WEEKDAY = {"monday": "Monday", "somvar": "Monday", "somwar": "Monday", "tuesday": "Tuesday", "mangalvar": "Tuesday", "mangalwar": "Tuesday", "wednesday": "Wednesday", "budhvar": "Wednesday", "budhwar": "Wednesday",
+           "thursday": "Thursday", "guruvar": "Thursday", "guruwar": "Thursday", "friday": "Friday", "shukravar": "Friday", "shukrawar": "Friday", "saturday": "Saturday", "shanivar": "Saturday", "shaniwar": "Saturday",
+           "sunday": "Sunday", "ravivar": "Sunday", "raviwar": "Sunday"}
+W_DAY = "|".join(WEEKDAY)
+EACH = r"(?:every|each|har|हर|on every)"
+EVERY = [(what, re.compile(rf"(?<!\S)(?:{pattern})(?!\S)")) for what, pattern in [
+    ("weekdays", rf"{EACH} (?:weekday|weekdays|week day|working day)|on (?:all )?(?:weekdays|week days|working days)|(?:on |from )?monday (?:to|till|through) friday"),
+    ("weekends", rf"{EACH} weekends?|on (?:the )?weekends|on saturdays? and sundays?"),
+    ("names", rf"{EACH} (?P<d1>(?:{W_DAY})(?:s)?(?:(?: and| aur|) (?:every )?(?:{W_DAY})s?)*)(?: ko)?|(?:on )?(?P<d2>(?:{W_DAY})s(?:(?: and|) (?:{W_DAY})s)*)"),
+    ("part", rf"{EACH} (?:single )?(?P<part>morning|subah|afternoon|dopahar|evening|shaam|sham|night|raat)|(?:daily|roz|rozana|har roz|every day|everyday) (?:in the |at )?(?P<part2>morning|subah|afternoon|dopahar|evening|shaam|sham|night|raat)"),
+    ("daily", rf"{EACH} (?:single )?(?:day|din|roz)|everyday|daily|rozana|roz(?: roz)?|on a daily basis"),
+    ("seconds", rf"(?:after |once )?{EACH} (?P<time>{TIME}|(?P<one>hour|ghante|ghanta|minute|half hour|half an hour|quarter hour|aadhe ghante))(?: (?:mein|baad|par))?"),
+]]
+
+
+def every(p):
+    """A sentence about something that comes again: (the rest of it, {"every": "daily"}), or None."""
+    c = " ".join(p.canon)
+    for what, pattern in EVERY:
+        if not (m := pattern.search(c)):
+            continue
+        a, b = c[: m.start()].count(" "), c[: m.end()].count(" ") + 1
+        middle = ""
+        if what == "seconds":
+            one = {"hour": 3600, "ghante": 3600, "ghanta": 3600, "minute": 60}.get(m["one"], 900 if m["one"] == "quarter hour" else 1800) if m["one"] else g.seconds(m["time"])
+            if not one or one < 60:
+                return None
+            how = {"everySeconds": one}
+        elif what == "names":
+            how = {"every": ",".join(dict.fromkeys(WEEKDAY[w.rstrip("s") if w not in WEEKDAY else w] for w in (m["d1"] or m["d2"]).split() if (w if w in WEEKDAY else w.rstrip("s")) in WEEKDAY))}
+        elif what == "part":
+            how, middle = {"every": "daily"}, {"night": "at night", "raat": "raat ko"}.get(m["part"] or m["part2"], "in the " + (m["part"] or m["part2"]))
+        else:
+            how = {"every": what}
+        before, after = p.original(0, a) if a else "", p.original(b, len(p.words)) if b < len(p.words) else ""
+        if middle and re.search(rf"\d|{'|'.join(w for w in COUNTS if len(w) > 2)}|baje", " ".join(p.canon[:a] + p.canon[b:])):  # "every morning at 7": 7 in the morning
+            half = "am" if (m["part"] or m["part2"]) in ("morning", "subah") else "pm"
+            joined = re.sub(rf"(?i)\b((?:at |for )?(?:\d{{1,2}}(?:[:.]\d\d)?|{'|'.join(w for w in COUNTS if len(w) > 2 and w.isascii())}))(?: ?(?:baje|oclock))?(?! ?(?:am|pm|a\.m|p\.m|minutes?|hours?|\d))\b", rf"\1 {half}", f"{before} {after}", count=1)
+            return joined.strip(), how
+        return re.sub(r"\s+", " ", f"{before} {middle} {after}").strip(" ,"), how
+    return None
+
+
+PLANS = [(what, re.compile(rf"(?:{x}){END}")) for what, x in (
+    ("cancel", r"(?:cancel|stop|forget|delete|remove|clear) (?:(?P<all>all|all of|every) )?(?:(?:the|my|that|your|those) )*(?:plans?|planned (?:thing|things|action|actions)|scheduled (?:thing|things|action|actions|task|tasks)|schedule|what (?:you|i) planned)|(?:plan|schedule) cancel(?: karo| kar do)?"),
+    ("left", r"(?:what|which)(?: things)? (?:is|are|have you|did you|do you have|have i) (?:planned|scheduled)(?: for (?:today|later))?|what will you do later|(?:show|tell|list)(?: mein)? (?:the |my |your |all )*(?:plans?|schedule|scheduled (?:things|actions|tasks))|(?:is|are) (?:anything|something|any things?) (?:planned|scheduled)"))]
+ENDS = r"(?:cancel|stop|end|delete|remove|clear|(?:turn|switch) off|forget|kill|no more)"
+END_REMINDER = [re.compile(rf"(?:{x}){END}") for x in (
+    r"(?:stop|quit|(?:dont|do not|never)) remind(?:ing)? (?:mein|us)(?: (?:to|about|of|that|for) (?P<x>.+?))?(?: (?:anymore|any more|again|now))*",
+    rf"{ENDS} {THE}(?P<k>reminders?|alarms?) (?:to|about|for|of|that says|called) (?P<x>.+)",
+    rf"{ENDS} {THE}(?P<x>.+?) (?P<k>reminders?|alarms?)",
+    r"(?:stop|(?:dont|do not)) (?:waking|wake) (?:mein|us) up(?: (?:anymore|any more|again|now))*",
+    rf"(?P<x>.+?) (?:ka |ki |wala |wali )?(?P<k>reminder|alarm) (?:ko )?(?:(?:band|cancel|stop|off|delete) {KARO}|hatao|hata do|band|roko|rok do)")]
+
+
+def end_of(p):
+    """ "stop reminding me about the medicine", "cancel the daily alarm"."""
+    c = " ".join(p.canon)
+    for pattern in END_REMINDER:
+        if m := pattern.fullmatch(c):
+            d = m.groupdict()
+            words = clean(p.original(*p.span(m, "x"))) if d.get("x") else ""
+            again = every(g.Phrase(words)) if words else None
+            if again:
+                words = again[0]
+            words = re.sub(r"(?i)^(?:(?:my|the|that|this|all|repeating|repeated|recurring|regular|meri|mera|mere)\b\s*)+", "", words)
+            if re.fullmatch(r"(?i)(?:next|first|last|other|second|one|two|both|every|all of the|old)", words) or words and when(" ".join(g.Phrase(words).canon)):
+                return None
+            whole = " ".join(p.canon)
+            return {"action": "timer", "do": "cancel", "kind": "alarm" if "alarm" in (d.get("k") or "") or "up" in whole.split() and not d.get("k") and "remind" not in whole else "reminder", "all": False, "label": words[:200],
+                    "again": bool(again or not words)}
+    return None
+
+
 def timer(p):
     if p.canon and p.canon[0] in ("open", "close", "play", "search", "write", "type", "send"):
         return None
+    if again := every(p):
+        rest = g.Phrase(again[0]) if again[0] else None
+        if rest and rest.words and not re.match(rf"{ENDS}\b", " ".join(rest.canon)):
+            done = timer(rest)
+            if done and done["do"] in ("start", "ask") and done.get("kind") != "timer" and (done["do"] == "start" or done["label"] or "everySeconds" in again[1]):
+                how = again[1]
+                if "everySeconds" in how:
+                    return {"action": "timer", "do": "start", "kind": "reminder", "label": done.get("label", ""), "seconds": how["everySeconds"], **how}
+                if done["do"] == "ask" or "seconds" in done:
+                    return {"action": "timer", "do": "ask", "label": done.get("label", ""), **how}
+                return {**done, "day": "", **how}
     if done := reminder(p):
         return done
     c = " ".join(p.canon)
@@ -199,6 +367,11 @@ def timer(p):
             return {"action": "timer", "do": "snooze", "seconds": g.seconds(first("time", "time2") or "") or 300}
         else:
             return {"action": "timer", "do": "left"}
+    for what, pattern in PLANS:
+        if m := pattern.fullmatch(c):
+            return {"action": "timer", "do": "left"} if what == "left" else {"action": "timer", "do": "cancel", "kind": "action", "all": bool(m["all"] or re.search(r"plans\b|things\b|actions\b|tasks\b", c))}
+    if done := end_of(p):
+        return done
     if ABOUT_REMINDERS.search(c) and p.canon[0] not in ("tell", "ask", "message", "text", "reply", "whatsapp", "listen") and not re.search(r"\b(?:ko|se) (?:bolo|bol do|kaho|batao|bata do|likho|message)\b", c):  # not understood, but about a reminder: its words must not go on to the engine, which works with Gemini
         return {"action": "timer", "do": "ask", "label": ""}
     return None
@@ -713,7 +886,7 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return learn(p, names) or routine(p, names) or answers.answer(text) or timer(p) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return learn(p, names) or routine(p, names) or answers.answer(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
 
 
 import answers  # noqa: E402  it uses the names of grammar.py

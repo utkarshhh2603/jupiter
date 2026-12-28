@@ -136,8 +136,13 @@ QUICK THINGS  All of these work at once, without the AI:
 
 TIMERS    "set a timer for 10 minutes", "wake me up at 7", "remind me at 6 to call mom"        "10 minute ka timer lagao"
           "how much time is left", "cancel the timer". When it rings: "stop", or "snooze".
+          Again and again: "remind me every day at 8 to take my medicine", "wake me up at 7 on weekdays",
+          "remind me every 30 minutes to drink water". To end it: "stop reminding me about the medicine",
+          "cancel the daily alarm". "What reminders do I have" tells all.
           They ring only while the laptop is awake and Jupiter runs. After a restart they are still there; it tells you what you missed.
           "start the stopwatch", "how long has it been", "stop the stopwatch"
+LATER     "pause in 20 minutes", "mute for 10 minutes", "open Spotify at 9 pm", "every night at 11 set the brightness to 10".
+          "What is planned", "cancel the plan". Only simple things: it cannot send, play a certain song, or shut down later.
 ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 Fahrenheit in Celsius", "how many lakhs in a million",
           "how many days until 15 August", "what day was 3 June 2001", "how do you spell necessary", "flip a coin", "tea or coffee"
           "good morning" tells the time, the weather, what rings today and your list. "My name is Rahul", and it greets you by name.
@@ -216,7 +221,8 @@ YOUR PRIVACY
   It has the text of your AI tasks, and when and why Jupiter did not follow something it heard, without the words.
   It never has the words you dictate, search for or send, what the AI read in Brave,
   Spotify or WhatsApp, or talk that was not a command.
-  notes.txt in the same folder has your list, and timers.json the words of a reminder until it rang. Only what you tell it to
+  notes.txt in the same folder has your list, and timers.json the words of a reminder until it rang
+  (one that comes again: until you cancel it). Only what you tell it to
   note, never in the log, and never sent. notes-before.txt has your list from before the last change. Do not put passwords there.
   settings.json has your settings and your city. my-routines.txt has your routines.
   For the weather only the city goes out, to Open-Meteo (https://open-meteo.com): weather data by Open-Meteo.com, places by GeoNames.

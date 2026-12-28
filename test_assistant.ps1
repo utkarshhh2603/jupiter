@@ -210,6 +210,10 @@ Say 'file' @{ do = 'find'; name = 'x' };                             Check 'a fi
 $script:fileList = $true; Say 'pick' @{ n = 2; task = 'the second one' }; Check 'the second of the files' 'file number 2'; $script:fileList = $false
 function Steps { @([pscustomobject]@{ action = 'open'; app = 'paint' }, [pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]@{ action = 'laptop'; do = 'lock' }) }
 Say 'routine' @{ do = 'run'; name = 'study mode'; steps = Steps };   Check 'a routine, in its order' 'open paint|media pause|laptop lock'
+$script:did.Clear(); Invoke-Planned @([pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }); Check 'what was planned is done' 'media pause'
+foreach ($no in @{ action = 'task'; task = 'choose red'; app = 'paint' }, @{ action = 'laptop'; do = 'shutdown' }, @{ action = 'open'; app = 'spotify'; query = 'x' }, @{ action = 'write'; text = 'x' }, @{ action = 'close'; app = 'paint' }) {
+    $script:did.Clear(); Invoke-Planned @([pscustomobject]@{ action = 'media'; do = @('pause'); app = '' }, [pscustomobject]$no); Check "but nothing of a plan with: $($no.action) $($no.do)" ''
+}
 Say 'routine' @{ do = 'run'; name = 'night'; steps = @([pscustomobject]@{ action = 'laptop'; do = 'sleep' }) + (Steps) }; Check 'it waits at a question' ''
 Say 'no';                                                            Check 'a no ends it' ''
 Say 'yes';                                                           Check 'nothing is left of it' ''

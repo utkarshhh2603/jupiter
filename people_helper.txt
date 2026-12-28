@@ -111,4 +111,41 @@ search:youtube=the voice kids :: search the voice kids on YouTube
 file find=resume :: open my resume | mera resume kholo | open my resume please
 file find=resume? :: where is my resume | find my resume | show me my resume
 # Not understood, but about a reminder: asked back, never sent to the AI
-timer ask= :: move my alarm to 8 | stop reminding me about the medicine
+timer ask= :: move my alarm to 8
+# Again and again
+reminder daily 8:00=take my medicine :: remind me every day at 8 am to take my medicine | remind me daily at 8 am to take my medicine | every day at 8 am remind me to take my medicine
+reminder daily 22:00=sleep :: every day at 10 pm remind me to sleep | remind me to sleep every day at 10 pm | remind me every night at 10 to sleep
+reminder 22:00=sleep :: at 10 pm remind me to sleep
+alarm daily 7:00 :: wake me up every morning at 7 | wake me up at 7 am every day | set an alarm for 7 am every day | roz subah 7 baje jagana | set a daily alarm for 7 am
+alarm weekdays 6:30? :: wake me up at 6:30 on weekdays | set an alarm for 6:30 on weekdays | wake me up every weekday at 6:30
+reminder Monday 9:00?=submit the report :: remind me every Monday at 9 to submit the report | remind me to submit the report every Monday at 9
+reminder Monday,Thursday 18:00=go to the gym :: remind me every Monday and Thursday at 6 pm to go to the gym
+reminder every 3600=drink water :: remind me every hour to drink water | remind me to drink water every hour | every hour remind me to drink water
+reminder every 1800=drink water :: remind me to drink water every 30 minutes | remind me every half hour to drink water | remind me every half an hour to drink water
+reminder every 3600=paani peene :: mujhe har ghante paani peene ki yaad dilana
+reminder daily 8:00?=dawai :: har roz 8 baje dawai yaad dilana | mujhe roz 8 baje dawai yaad dilana
+timer ask=take my medicine :: remind me every day to take my medicine
+timer cancel reminder=medicine :: stop reminding me about the medicine | cancel the medicine reminder | cancel the reminder about the medicine | don't remind me about the medicine
+timer cancel reminder again :: stop reminding me | cancel the daily reminder | don't remind me anymore | cancel the repeating reminder
+timer cancel alarm again :: cancel the daily alarm | stop waking me up | turn off the daily alarm
+timer cancel reminder :: cancel the reminder | cancel my reminder
+timer cancel reminders :: cancel all reminders | delete all my reminders
+ai:spotify=every breath you take :: play every breath you take
+nothing :: he comes every day | what do you do every day | every hour counts
+# Later: harmless things only
+action 1200=pause :: pause in 20 minutes | pause after 20 minutes | in 20 minutes pause | 20 minute baad pause
+action 1800=stop the music :: stop the music in 30 minutes | stop the music after half an hour | after 30 minutes stop the music
+action 900=turn off the music :: turn off the music after 15 minutes | in 15 minutes turn off the music
+action 21:00=open Spotify :: open Spotify at 9 pm | at 9 pm open Spotify | open Spotify tonight at 9
+action daily 9:00=open Spotify :: every day at 9 am open Spotify | open Spotify every day at 9 am | every morning at 9 open Spotify
+action daily 23:00=set the brightness to 10 :: every night at 11 set the brightness to 10
+mute + action 600=unmute :: mute for 10 minutes | mute the laptop for 10 minutes
+pause + action 300=play :: pause for 5 minutes | pause the video for 5 minutes
+not later :: shut down in 1 hour | shut down the laptop at 11 pm | sleep in 30 minutes | at 9 pm play lofi on Spotify | in 10 minutes send a message to Neha | lock the laptop in 5 minutes
+timer left :: what have I planned | what is planned | show my plans | is anything planned
+timer cancel action :: cancel the plan | cancel that plan | forget the plan
+timer cancel actions :: cancel all plans | cancel my plans
+search:brave=how to cook pasta in 10 minutes :: search how to cook pasta in 10 minutes
+ai:spotify=24 hours in A and E :: play 24 hours in A and E
+seek 600 :: go to 10 minutes
+nothing :: in 5 minutes | at 9 pm | I will pause for a minute and think | he will be back in 10 minutes

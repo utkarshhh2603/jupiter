@@ -523,6 +523,14 @@ function Test-StopWaiting {
     $line = ''
     [bool]($script:queue -and $script:queue.TryPeek([ref]$line) -and $line -match '"action": ?"(no|stop)"')
 }
+# What was planned for now ("pause in 20 minutes"). helpers.py lets only harmless things in; they are looked at once more here, because they come from a file.
+$PLANNED = 'media', 'screen', 'window', 'laptop', 'open', 'setting'
+function Test-MayAct { -not ($script:pending -or $script:countdown -or $script:working) }
+function Invoke-Planned($Steps) {
+    $bad = @($Steps | Where-Object { $_.action -notin $PLANNED -or ($_.action -eq 'laptop' -and $_.do -notmatch '^(time|date|battery|brightness)') -or ($_.action -eq 'open' -and $_.query) -or ($_.action -eq 'setting' -and $_.what -ne 'speak') })
+    if ($bad -or -not $Steps) { Write-Log '   a plan with something else in it: left out'; return }
+    Step-Routine $Steps
+}
 function Step-Routine($Steps) {
     $script:stopped = $false
     $script:inRoutine = $true   # one step does not cut off what the step before says aloud

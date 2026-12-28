@@ -43,7 +43,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | `page` | `do`: up, down, top, bottom, back, forward, refresh, "next tab", "previous tab", "tab 2", "tab last", "reopen tab", "zoom in", "zoom out", "zoom normal", "skip ad", "subtitles on", "subtitles off", "next short", "previous short"; `n`: how far (0 a little, 1 as usual, 3 a lot); `app` or ""; `task` | "scroll down a little", "skip the ad" |
 | `window` | `do`: minimize, maximize, restore, desktop (all away), undo (all back), left, right (half of the screen), front, other (the window from before); `app` or "" for the one in front | "minimize Brave", "show the desktop" |
 | `laptop` | `do`: "brightness 50", "brightness +20", battery, time, date, screenshot, lock, wifi, bluetooth, "wifi off", "bluetooth on"; sleep, shutdown, restart (with `ask`: only after a yes and a countdown of 10 seconds) | "increase the brightness" |
-| `timer` | `do`: start, ask, left, cancel, snooze; `kind`: timer, alarm, reminder; `label`; `seconds`, or `h`, `m`, `half` ("either": before or after noon is not known), `day`; `all` | "remind me at 6 to call mom" |
+| `timer` | `do`: start, ask, left, cancel, snooze, not later; `kind`: timer, alarm, reminder, action (with `steps`: done later); `label`; `seconds`, or `h`, `m`, `half` ("either": before or after noon is not known), `day`; `all`; `every` (daily, weekdays, weekends or "Monday,Thursday") or `everySeconds` when it comes again; `again` (cancel only what comes again) | "remind me at 6 to call mom" |
 | `note` | `do`: add (`items`), show, remove (`what`), clear, restore, secret (a password: refused) | "add milk to my list" |
 | `file` | `do`: latest, find (`name`, `open`); `kind`: "", pdf, document, presentation, sheet, picture, video, song, screenshot, photo, folder | "find the file resume" |
 | `weather` | `do`: show, rain, city; `city`; `day`: "", tomorrow or a weekday | "will it rain today" |
@@ -118,6 +118,8 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `quick_command` in grammar.py is tried before every other rule except "stop" and "close it", and only fits whole sentences.
 
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
+`helpers.later`: "pause in 20 minutes". Only what `helpers.harmless` allows (the player, the volume, full screen, windows, brightness, opening an app); `Invoke-Planned` looks once more, because the steps come from a file. Never the AI, writing, sending, closing or power.
+A plan waits while the AI works or a question is open, and is left out when it is more than 10 minutes late.
 `helpers.private` names what never goes to Gemini: timers, reminders, notes, files, routines, what it was taught and the person's city.
 `human_voice.py` (Kokoro-82M) is a program of its own that `speak.ps1` keeps open; its model is in `%LOCALAPPDATA%\VoiceAssistant\human-voice`, not in OneDrive. Without it, or when it fails, the voice of Windows speaks. Every voice in it must be clearly different from the person's (`speaker.py`), or Jupiter could obey itself.
 `answers.py` answers small things on this laptop (units, dates, spelling, chance) with a `show` command; `answers.now` is the clock, so tests can set it. `own`: again, undo level, ask name, brief.
