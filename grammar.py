@@ -162,7 +162,7 @@ jao: जाओ
 haan: ہاں haa han ha हां हाँ हा
 ji: जी
 shuru: शुरू
-chalu: चालू
+chalu: chaloo chaaloo चालू
 chalao: chalana चलाना चलाओ
 chala: चला
 mein: mai main me में मैं
@@ -200,7 +200,7 @@ mute: म्यूट
 unmute: अनम्यूट
 volume: volum वॉल्यूम वोल्यूम वाल्यूम
 awaaz: awaz aawaz aawaaz avaaz आवाज आवाज़
-badhao: badhaao barhao badhaiye badhana बढ़ाना बढाना बढ़ाओ बढाओ
+badhao: badhaao badao barhao badhaiye badhana बढ़ाना बढाना बढ़ाओ बढाओ
 badha: barha बढ़ा बढा
 kam: कम
 zyada: jyada ziyada ज्यादा ज़्यादा
@@ -217,7 +217,7 @@ bada: badi bade badaa bara बड़ा बडा बड़ी बडी बड�
 chota: chhota chotaa choti chhoti chote छोटा छोटी छोटे
 wapas: vapas waapas वापस
 dobara: dubara दोबारा
-badlo: badal बदलो बदल
+badlo: badal buddlo budlo बदलो बदल
 chhodo: chodo choro छोड़ो
 fullscreen: full-screen फुलस्क्रीन
 full: फुल
@@ -1198,6 +1198,7 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"chup kar(?:o|ao|a do) (?:laptop|computer|ise|isko)(?: ko)?|(?:laptop|computer|ise|isko) (?:ko )?chup kar(?:o|ao|a do)", "mute"),
     (r"screen ki (?:light|roshni) (?:thodi )?(?:badhao|badha do|tez karo|zyada karo)", "turn the brightness up"),
     (r"(?:bahar|aaj|aaj bahar) (?:bahut )?(?:garmi|thand|sardi|dhoop) hai(?: kya)?|kya (?:bahar|aaj) (?:garmi|thand|sardi|dhoop) hai", "weather today"),
+    (r"(?:gaana|gaane|song|video) (?:ko )?(?:phir se|wapas) (?:shuru|chalu) (?:karo|kar do)|(?:phir se|wapas) (?:gaana|song|video) (?:shuru|chalu) (?:karo|kar do)", "play"),
     (r"(?:hang|hold) on (?:and )?pause(?: it| this| that)?", "pause"),
     (r"(?:jump|skip|move) (?:on )?to the next (?:track|song|one)", "next song"),
     (r"(?:its|it is|this is|that is|thats) (?:hurting|killing) my ears|my ears hurt|(?:its|it is) (?:too much )?for my ears", "turn the volume down"),
@@ -1503,7 +1504,8 @@ def dont_help(text):
 DONT_PLAY = re.compile(rf".+ (?:mat (?:{BAJAO}|\w+)|nahi (?:chalana|bajana|lagana|sunna|sunana))(?: hai)?")
 
 
-MISHEARD = [(re.compile(r"\bsp[aeiou]t+[aeiou]?f+(?:[aeiou]|ie|ai)(?=\b|'s)", re.I), "Spotify"), (re.compile(r"\bhave (?=(?:the )?volume\b)", re.I), "half "),
+MISHEARD = [(re.compile(r"(?<=\w)[, ]+close to jupiter(?=[.!?]*$)", re.I), " band karo"),  # spoken Hindi
+            (re.compile(r"\bsp[aeiou]t+[aeiou]?f+(?:[aeiou]|ie|ai)(?=\b|'s)", re.I), "Spotify"), (re.compile(r"\bhave (?=(?:the )?volume\b)", re.I), "half "),
             (re.compile(r"\bplaytime(?= on\b|[.!?]*$)", re.I), "play time"),
             (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch|want to watch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
             (re.compile(r"(?<=\w) (?:ka|ki|ke|key|kay|khol) (video|gaana|song) likho(?=[.!?]*$)", re.I), r" ka \1 lagao")]  # nobody writes a video

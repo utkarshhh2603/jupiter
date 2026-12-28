@@ -16,16 +16,16 @@ nahi:नहीं,नही,नहि mat:मत haan:हाँ,हां na:न
 karo:करो kar:कर do:दो dena:देना lo:लो le:ले karna:करना karte:करते karta:करता karti:करती karein:करें lagao:लगाओ,लगाव laga:लगा chalao:चलाओ,चलाव chala:चला bajao:बजाओ baja:बजा sunao:सुनाओ suna:सुना dikhao:दिखाओ,दिखाव dikha:दिखा batao:बताओ,बताव bata:बता
 kholo:खोलो khol:खोल band:बंद,बन्द roko:रोको rok:रोक badhao:बढ़ाओ,बढाओ badha:बढ़ा,बढा hatao:हटाओ hata:हटा likho:लिखो likh:लिख bhejo:भेजो bhej:भेज bolo:बोलो bol:बोल kaho:कहो dhundo:ढूंढो,ढूँढो,ढूंडो daalo:डालो daal:डाल jodo:जोड़ो jao:जाओ aao:आओ chalo:चलो suno:सुनो dekho:देखो uthana:उठाना utha:उठा jaga:जगा jagana:जगाना samjhao:समझाओ hasao:हँसाओ,हंसाओ
 kya:क्या kab:कब kaun:कौन kaunsa:कौनसा kaise:कैसे kaisa:कैसा kaisi:कैसी kitna:कितना kitni:कितनी kitne:कितने kahan:कहाँ,कहां kyun:क्यों,क्यूँ kis:किस kisne:किसने sa:सा si:सी
-awaaz:आवाज़,आवाज,अवाज volume:वॉल्यूम,वोल्यूम,वाल्यूम gaana:गाना gaane:गाने song:सॉन्ग video:वीडियो,विडियो agla:अगला agli:अगली dusra:दूसरा pichla:पिछला pichli:पिछली peeche:पीछे aage:आगे phir:फिर,फ़िर wapas:वापस thoda:थोड़ा,थोडा thodi:थोड़ी zyada:ज़्यादा,ज्यादा bahut:बहुत kam:कम tez:तेज़,तेज dheere:धीरे halki:हल्की zor:ज़ोर,जोर
-ek:एक teen:तीन char:चार,चर paanch:पाँच,पांच chhe:छह,छः,छे saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह pandrah:पंद्रह,पन्द्रह bees:बीस tees:तीस chalis:चालीस pachas:पचास saath:साठ aadha:आधा aadhe:आधे saade:साढ़े,साढे sava:सवा paune:पौने dedh:डेढ़ dhai:ढाई
-second:सेकंड,सेकेंड minute:मिनट,मिनिट ghante:घंटे,घण्टे ghanta:घंटा,घण्टा baje:बजे baj:बज bajkar:बजकर subah:सुबह dopahar:दोपहर shaam:शाम raat:रात aaj:आज kal:कल parso:परसों abhi:अभी ab:अब baad:बाद din:दिन hafte:हफ्ते,हफ़्ते mahine:महीने saal:साल
-yaad:याद dila:दिला dilana:दिलाना timer:टाइमर,टाईमर,टायमर alarm:अलार्म,अलाम reminder:रिमाइंडर list:लिस्ट,लिस्त note:नोट screenshot:स्क्रीनशॉट screen:स्क्रीन brightness:ब्राइटनेस,ब्राईटनेस battery:बैटरी,बैट्री charge:चार्ज time:टाइम,टाईम samay:समय tareekh:तारीख,तारीख़ mausam:मौसम barish:बारिश garmi:गर्मी thand:ठंड
+awaaz:आवाज़,आवाज,अवाज volume:वॉल्यूम,वोल्यूम,वाल्यूम gaana:गाना gaane:गाने song:सॉन्ग video:वीडियो,विडियो agla:अगला agli:अगली dusra:दूसरा pichla:पिछला pichli:पिछली peeche:पीछे aage:आगे phir:फिर,फ़िर wapas:वापस thoda:थोड़ा,थोडा thodi:थोड़ी zyada:ज़्यादा,ज्यादा bahut:बहुत,बहत kam:कम tez:तेज़,तेज dheere:धीरे halki:हल्की zor:ज़ोर,जोर
+ek:एक teen:तीन char:चार,चर paanch:पाँच,पांच chhe:छह,छः,छे saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह pandrah:पंद्रह,पन्द्रह bees:बीस tees:तीस chalis:चालीस pachas:पचास saath:साठ aadha:आधा aadhe:आधे saade:साढ़े,साढे,साढ़ी,साढी sava:सवा paune:पौने dedh:डेढ़ dhai:ढाई
+second:सेकंड,सेकेंड minute:मिनट,मिनिट ghante:घंटे,घण्टे ghanta:घंटा,घण्टा baje:बजे baj:बज bajkar:बजकर subah:सुबह,सुभा,सुबा dopahar:दोपहर shaam:शाम raat:रात aaj:आज kal:कल parso:परसों abhi:अभी ab:अब baad:बाद din:दिन hafte:हफ्ते,हफ़्ते mahine:महीने saal:साल
+yaad:याद dila:दिला dilana:दिलाना timer:टाइमर,टाईमर,टायमर alarm:अलार्म,अलाम reminder:रिमाइंडर list:लिस्ट,लिस्त note:नोट screenshot:स्क्रीनशॉट screen:स्क्रीन brightness:ब्राइटनेस,ब्राईटनेस battery:बैटरी,बैट्री charge:चार्ज time:टाइम,टाईम samay:समय tareekh:तारीख,तारीख़,तारीक mausam:मौसम barish:बारिश garmi:गर्मी thand:ठंड
 kaise:कैसे dhanyavaad:धन्यवाद shukriya:शुक्रिया namaste:नमस्ते bore:बोर khush:खुश thak:थक accha:अच्छा,अच्चा acche:अच्छे yaar:यार bhai:भाई joke:जोक sab:सब kuch:कुछ sirf:सिर्फ,सिर्फ़ wala:वाला wali:वाली wale:वाले liye:लिए,लिये baare:बारे matlab:मतलब
 papa:पापा maa:माँ,मां mummy:मम्मी mom:मॉम dad:डैड bhaiya:भैया behen:बहन,बहिन didi:दीदी biwi:बीवी pati:पति beta:बेटा beti:बेटी dada:दादा dadi:दादी nana:नाना nani:नानी chacha:चाचा dost:दोस्त boss:बॉस
 bukhar:बुखार,बुख़ार dard:दर्द doctor:डॉक्टर,डाक्टर hospital:हॉस्पिटल,अस्पताल operation:ऑपरेशन surgery:सर्जरी dawai:दवाई,दवा cancer:कैंसर sugar:शुगर tabiyat:तबीयत,तबियत bimar:बीमार accident:एक्सीडेंट
 salary:सैलरी,सैली,सेलरी paise:पैसे,पैसा paison:पैसों loan:लोन bank:बैंक udhaar:उधार karz:कर्ज,कर्ज़ kiraya:किराया naukri:नौकरी rupaye:रुपये,रुपए,रूपये bill:बिल emi:ईएमआई account:अकाउंट,खाता number:नंबर,नम्बर pin:पिन password:पासवर्ड otp:ओटीपी card:कार्ड address:एड्रेस,पता aadhaar:आधार
 shaadi:शादी talaq:तलाक,तलाक़ breakup:ब्रेकअप girlfriend:गर्लफ्रेंड boyfriend:बॉयफ्रेंड pyaar:प्यार ghar:घर exam:एग्जाम,एग्ज़ाम,परीक्षा result:रिजल्ट,रिज़ल्ट fail:फेल,फ़ेल police:पुलिस case:केस court:कोर्ट naam:नाम asli:असली raaz:राज़,राज
-doodh:दूध ande:अंडे bread:ब्रेड cheeni:चीनी chai:चाय paani:पानी chawal:चावल sabzi:सब्ज़ी,सब्जी
+bye:बाय doodh:दूध ande:अंडे bread:ब्रेड cheeni:चीनी chai:चाय paani:पानी chawal:चावल sabzi:सब्ज़ी,सब्जी
 message:मैसेज,मेसेज whatsapp:व्हाट्सएप,वॉट्सऐप,वाट्सएप,व्हाट्सऐप youtube:यूट्यूब spotify:स्पॉटिफाई,स्पॉटिफाय,स्पोटिफाई brave:ब्रेव notepad:नोटपैड google:गूगल,गूगुल
 """
 KNOWN, ALIKE = {}, {}  # exactly this word; and with vowels that are easily mixed up ("है" and "हे")
@@ -45,4 +45,5 @@ def latin(text):
     text = re.sub("[\u0900-\u0963\u0966-\u097f\u200c\u200d]+", lambda m: word(m[0]), text.replace("\u0964", "."))
     text = re.sub(r"(?i)\blist me\b", "list mein", text)
     text = re.sub(r"(?i)\bkhol (?=mausam|barish|garmi|subah|shaam|raat)", "kal ", text)  # "kal" heard as "khol"
+    text = re.sub(r"(?i)\bsaade, (?=\d)", "saade ", text)
     return re.sub(r"(?i)\b(brightness|volume|awaaz) (?:ko )?pad?hao\b", r"\1 badhao", text)  # "बढ़ाओ" is often heard as "पढ़ाओ"
