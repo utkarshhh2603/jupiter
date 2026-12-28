@@ -1,7 +1,7 @@
 JUPITER - WHAT TO SAY
 
 START     Double-click "Start Jupiter.cmd". Wait for READY, then speak normally.
-          It finds the laptop's own microphone. For another one, see the note inside "Start Jupiter.cmd".
+          It finds the laptop's own microphone. For another one, see the note inside "Start Jupiter.cmd" in the folder "app".
 ITS NAME  It is called "Jupiter". Say the name first, every time:  "Jupiter, open Brave"
           Or say only "Jupiter", wait for the sound, and then say what you want.
           Without the name it does nothing, with three exceptions:
@@ -22,12 +22,12 @@ ALOUD     It says answers and problems aloud, in English. "Jupiter, be quiet" tu
           It never reads out messages, or what the AI saw.
 VOICE     The first time, it asks you to read 6 short lines aloud (about 1 minute). After that it answers only to you.
           Other people are ignored. In a quiet room it hears you when you speak softly too. When music plays, speak clearly louder than the music.
-          To do this again (it often misses you, you have a cold, a new seat): double-click "Teach it my voice.cmd".
+          To do this again (it often misses you, you have a cold, a new seat): double-click "Teach it my voice.cmd" in the folder "tools".
           It is not a lock: a recording of you, or somebody who sounds a lot like you, can get through.
           Very short words, and people talking at the same time as you, are harder. Then say it again, a bit louder.
 END       Say "Jupiter, stop listening" (or "Jupiter, band karo sunna"), or close the window.
-TRY FIRST To see what it would do without doing it, run this in PowerShell, in this folder:
-          powershell -ExecutionPolicy Bypass -File assistant.ps1 -DryRun
+TRY FIRST To see what it would do without doing it, run this in PowerShell, in the main folder:
+          powershell -ExecutionPolicy Bypass -File app\assistant.ps1 -DryRun
 
 HOW TO TALK  Use your own words, in English, Hindi or both: "can you please turn it up a bit", "yaar awaaz badhao".
           "Um" and "uh" do not matter. You can correct yourself: "open YouTube, no, Spotify" opens only Spotify.
@@ -43,7 +43,7 @@ SMART     When its fixed rules are not sure what you mean, it asks Google Gemini
           It cannot make calls or change your files. It can be wrong, so check facts that matter.
           WHAT GOES TO GOOGLE: only that sentence and your last few requests, as text. Not your voice, not what is on the screen.
           Messages, words to write, passwords, and requests to send, delete or pay are not sent for this.
-          TO TURN IT OFF: add  -NoBrain  at the end of the powershell line in "Start Jupiter.cmd".
+          TO TURN IT OFF: add  -NoBrain  at the end of the powershell line in "Start Jupiter.cmd", the one in the folder "app".
 
 Say "Jupiter" before each of these:
 
@@ -176,7 +176,7 @@ FILES     "open my latest download", "find the file resume", "open the file budg
           It looks only at names, in Desktop, Documents, Downloads, Pictures, Videos and Music. Several fit? Say "open the second one".
           It opens documents, music and videos. Pictures, programs and all others it only shows in File Explorer.
 WEATHER   Once: "my city is Pune". Then: "will it rain today", "weather tomorrow", "weather in Delhi"        "kal barish hogi kya"
-ROUTINES  One name for several things. Double-click "My routines.cmd" and write one on each line, for example:
+ROUTINES  One name for several things. Double-click "My routines.cmd" (in "tools") and write one on each line, for example:
               study mode: open Notepad, play lofi on YouTube, volume 20
           Save, and say "Jupiter, study mode". "Show my routines" tells which ones there are, and which steps it does not understand.
 
@@ -190,10 +190,10 @@ MICROPHONE  If the headset is pulled out or the laptop sleeps, it says so and op
 SITES     "open Hotstar"                         "Hotstar kholo"
           "play the match on Hotstar"            "play Dark on Netflix"          (also Prime Video; all in your own Brave)
 
-NAMES     If it often mishears a name (a singer, a channel), double-click "My names.cmd", write the name on a line of its
+NAMES     If it often mishears a name (a singer, a channel), double-click "My names.cmd" (in "tools"), write the name on a line of its
           own, save, and start Jupiter again.
           It can also learn the songs, singers, channels and names from your last month of YouTube (in Brave) and Spotify. To do
-          that again, for example once a month, double-click "Learn my music and videos.cmd" and start Jupiter again.
+          that again, for example once a month, double-click "Learn my music and videos.cmd" (in "tools") and start Jupiter again.
           "Play Time" then plays the "Time" of the singer you listened to. Say the singer's name to get another one.
 
 SUMS      "23 times 24", "73 into 24"            "calculator mein 8 into 8 karo"
@@ -208,7 +208,7 @@ AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and What
 
           1. Ordinary tasks (play, search, find out, calculate) start at once. Tasks about sending, deleting or buying ask
              first. Say "yes do it" or "haan karo", or click "Yes, do it" in the small window at the bottom right. "No" refuses.
-             To be asked before every task: add  -AskFirst  at the end of the powershell line in "Start Jupiter.cmd".
+             To be asked before every task: add  -AskFirst  at the end of the powershell line in "Start Jupiter.cmd", the one in "app".
           2. Then leave that app in front and do not click. It mostly takes 10 to 30 seconds. After about 5 minutes it gives up.
           3. Before it sends, deletes or pays, it asks again and shows what it wants to send, and to whom. Read it, then
              say "yes do it" or "no". No answer in about a minute means no.
@@ -222,8 +222,8 @@ AI TASKS  The AI does the clicking, in your own Brave, YouTube, Spotify and What
           Opening a chat marks its messages as read. The AI can pick a wrong chat, so read the name in the last question.
 
           In other apps (Word, Chrome ...) close your own windows of that app first.
-          It needs your Gemini key once. Run this in this folder and paste the key when asked (it stays hidden):
-          powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1
+          It needs your Gemini key once. Run this in the main folder and paste the key when asked (it stays hidden):
+          powershell -ExecutionPolicy Bypass -File app\set-gemini-key.ps1
 
 WHAT IT CAN USE
   The AI may use, with your own account:   Brave, YouTube, Spotify, WhatsApp

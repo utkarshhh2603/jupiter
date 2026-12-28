@@ -11,7 +11,9 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -102,7 +104,7 @@ class Run:
 
         self.server = await serve(brain, "127.0.0.1", 0, compression=None, max_size=None)
         port = self.server.sockets[0].getsockname()[1]
-        here = os.path.dirname(os.path.abspath(__file__))
+        here = APP
         code = f"import sys; sys.path.insert(0, {here!r}); sys.argv = ['r']; import asyncio, engine_relay as r; r.WAIT, r.PAGE = {self.wait or 58}, {self.page or 4}; asyncio.run(r.main({port}))"
         self.process = await asyncio.create_subprocess_exec(
             sys.executable, "-B", "-c", code, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, limit=1 << 22)

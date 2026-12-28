@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:TEMP ('assistant-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $dir | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'assistant.ps1'), (Join-Path $PSScriptRoot 'brain.ps1') $dir
+Copy-Item (Join-Path $PSScriptRoot '..\app\assistant.ps1'), (Join-Path $PSScriptRoot '..\app\brain.ps1') $dir
 [IO.File]::WriteAllText("$dir\apps.json", '{"apps":[{"id":"paint","title":"Paint","say":["paint"],"ai":true},{"id":"clock","title":"Clock","say":["clock"],"ai":false},{"id":"youtube","title":"YouTube","say":["youtube"],"ai":true,"whole":true,"launch":{"kind":"page"}},{"id":"whatsapp","title":"WhatsApp","say":["whatsapp"],"ai":true,"whole":true,"chat":true,"aiIn":"whatsappweb","launch":{"kind":"app"}},{"id":"whatsappweb","title":"WhatsApp Web","say":["whatsapp web"],"ai":true,"whole":true,"chat":true,"launch":{"kind":"page"}}],"sites":[{"id":"hotstar","title":"Hotstar","in":"youtube"}],"blocked":[{"title":"Telegram","say":["telegram"],"why":"private messages"}]}')
 Set-Content "$dir\apps.ps1" @'
 $script:did = New-Object System.Collections.ArrayList
@@ -401,7 +401,7 @@ if ((Say 'stop') -contains 'quit') { 'ok    stop listening quits' } else { 'FAIL
 # The real listener class, with a tiny Python program instead of the microphone.
 Set-Content "$dir\say.py" "import json,time`nfor a in ('open','stop'): print(json.dumps({'action':a,'app':'paint','at':time.time()}), flush=True)`ntime.sleep(30)"
 $script:did.Clear(); $script:ignoreBefore = 0.0
-$here = $PSScriptRoot
+$here = Join-Path $PSScriptRoot '..\app'
 $took = Measure-Command { Start-Assistant "-u `"$dir\say.py`"" }
 if (($script:did -join '|') -eq 'open paint' -and $took.TotalSeconds -lt 10) { 'ok    listener lines arrive, and stop ends the program' } else { "FAIL  listener: $($script:did -join '|') in $($took.TotalSeconds)s"; $script:bad++ }
 

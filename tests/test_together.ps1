@@ -2,7 +2,7 @@
 # Nothing is opened, typed or sent. The recordings are made with Windows' built-in English voices, not played aloud.
 param([string]$Voice = 'Microsoft David Desktop', [string]$Other = 'Microsoft Zira Desktop')
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'assistant.ps1') -DryRun -LoadOnly
+. (Join-Path $PSScriptRoot '..\app\assistant.ps1') -DryRun -LoadOnly
 $script:heard = New-Object System.Collections.ArrayList
 function Write-Note([string]$text, [string]$color, [string]$logAs) { [void]$script:heard.Add($text); Write-Host "    -> $text" }
 function Close-App($Id) { $script:AssistantDryRun = $true; New-VaResult $true "Would close $((Get-VaApp $Id).title)." }   # the same reason
@@ -80,7 +80,7 @@ try {
         "$dir\$file.wav"
     }
     # First it learns the person's voice, as on the first start.
-    $python = Join-Path $PSScriptRoot 'voice-env\Scripts\python.exe'
+    $python = Join-Path $PSScriptRoot '..\app\voice-env\Scripts\python.exe'
     $test = Join-Path $PSScriptRoot 'test_voice.py'
     $n = 0
     $learn = @(& $python $test --lines | ForEach-Object { Save-Speech "learn$n" $_ $Voice; $n++ }) + (Save-Speech 'learn-other' 'jupiter, open brave' $Other)
@@ -89,7 +89,7 @@ try {
     $files = for ($i = 0; $i -lt $lines.Count; $i++) { "`"$(Save-Speech ('{0:00}' -f $i) $lines[$i][0] $(if ($lines[$i][2]) { $Other } else { $Voice }))`"" }
     $speaker.Dispose()
     Set-Content "$dir\names.txt" "Seedhe Maut`nSidemen"
-    Start-Assistant "-u `"$(Join-Path $PSScriptRoot 'voice_listen.py')`" --my-voice `"$dir\voice.json`" --names `"$dir\names.txt`" --wav $($files -join ' ')"
+    Start-Assistant "-u `"$(Join-Path $PSScriptRoot '..\app\voice_listen.py')`" --my-voice `"$dir\voice.json`" --names `"$dir\names.txt`" --wav $($files -join ' ')"
     ''
     "(the recordings' times ran up to $([math]::Round($script:drift)) seconds ahead of the clock)"
     # Answers must come in this order.

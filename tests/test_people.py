@@ -5,11 +5,14 @@ import json, os, re, sys
 
 import datetime
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import grammar
 
-here = os.path.dirname(os.path.abspath(__file__))
-names = grammar.Names.load(os.path.join(here, "apps.json"))
-data = json.load(open(os.path.join(here, "apps.json"), encoding="utf-8-sig"))
+here = SENTENCES
+names = grammar.Names.load(os.path.join(APP, "apps.json"))
+data = json.load(open(os.path.join(APP, "apps.json"), encoding="utf-8-sig"))
 site = {s["id"] for s in data["sites"]}
 grammar.helpers.answers.now = lambda: datetime.datetime(2026, 12, 28, 15, 0)  # a Monday
 

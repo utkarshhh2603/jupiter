@@ -4,7 +4,7 @@
 # It stops by itself when the person uses the keyboard or mouse, or another window comes to the front.
 param([string[]]$Apps = @('calculator', 'paint', 'chrome', 'brave', 'edge', 'word', 'excel', 'powerpoint'), [switch]$SkipNote, [switch]$EvenIfBusy)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'apps.ps1')
+. (Join-Path $PSScriptRoot '..\app\apps.ps1')
 $script:AssistantDryRun = $false
 Add-Type -Namespace LiveTest -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);

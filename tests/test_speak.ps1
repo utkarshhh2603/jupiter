@@ -1,6 +1,6 @@
 # Tests for speak.ps1. Nothing is said aloud: the voice is made up.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'speak.ps1')
+. (Join-Path $PSScriptRoot '..\app\speak.ps1')
 $script:bad = 0
 function Check([string]$Name, $Got, $Want) { if ("$Got" -ceq "$Want") { "ok    $Name" } else { "FAIL  $Name`n      got:  $Got`n      want: $Want"; $script:bad++ } }
 $script:on = $true; function Get-Setting($Name, $Default) { $script:on }
@@ -41,7 +41,7 @@ try {
     # The human voice: not installed, broken, and the real one, which speaks into a file here
     $script:works = $true; $script:said = @()
     function Start-WindowsVoice($Text) { $script:said += "windows: $Text" }
-    . ([scriptblock]::Create(((Get-Command $PSScriptRoot\speak.ps1).ScriptBlock.Ast.FindAll({ param($a) $a -is [Management.Automation.Language.FunctionDefinitionAst] -and $a.Name -in 'Start-Speaker', 'Test-Speaking' }, $false) | ForEach-Object { $_.Extent.Text }) -join "`n"))
+    . ([scriptblock]::Create(((Get-Command $PSScriptRoot\..\app\speak.ps1).ScriptBlock.Ast.FindAll({ param($a) $a -is [Management.Automation.Language.FunctionDefinitionAst] -and $a.Name -in 'Start-Speaker', 'Test-Speaking' }, $false) | ForEach-Object { $_.Extent.Text }) -join "`n"))
     $script:speaker = $null
     $script:voice = ''; function Get-Setting($Name, $Default) { if ($Name -eq 'voice') { $script:voice } else { $true } }
     Invoke-Speech 'It is late.'; Check 'no voice chosen: the one of Windows' "$($script:said -join '|') $([bool]$script:human)" 'windows: It is late. False'

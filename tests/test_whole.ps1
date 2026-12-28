@@ -3,7 +3,7 @@
 param([string[]]$Front = @('', 'youtube', 'brave', 'spotify'))
 $ErrorActionPreference = 'Stop'
 $Front = @($Front | ForEach-Object { if ($_ -eq 'none') { '' } else { $_ } })   # an empty word gets lost on the command line
-. (Join-Path $PSScriptRoot 'assistant.ps1') -DryRun -LoadOnly
+. (Join-Path $PSScriptRoot '..\app\assistant.ps1') -DryRun -LoadOnly
 $script:notes = New-Object System.Collections.ArrayList
 function Write-Note([string]$text, [string]$color, [string]$logAs) { [void]$script:notes.Add($text) }
 function Write-Host { }
@@ -28,7 +28,7 @@ $fits = @(
     @('^no lyrics$', { 'Would close the lyrics in Spotify.' }), @('^open:youtube#shorts$', { 'Would open: YouTube Shorts.' }), @('^open:youtube#home$', { 'Would open: The home page of YouTube.' }),
     @('^search:brave=', { 'Would open Brave and search there.' }), @('^ai:youtube=.*latest video$', { 'Would open video 1 of the channel.' })
 )
-$python = Join-Path $PSScriptRoot 'voice-env\Scripts\python.exe'
+$python = Join-Path $PSScriptRoot '..\app\voice-env\Scripts\python.exe'
 $lines = @(& $python -B (Join-Path $PSScriptRoot 'test_people.py') --json)
 $bad = 0
 foreach ($script:inFront in $Front) {

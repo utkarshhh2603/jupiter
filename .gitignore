@@ -1,12 +1,12 @@
 # Downloaded or built by setup.ps1
-/voice-env/
-/gpu/
-/speaker/*.onnx
-/engine/download/
-/engine/src/
-/engine/env/
-/engine/runtime/*
-!/engine/runtime/assistant.toml
+/app/voice-env/
+/app/gpu/
+/app/speaker/*.onnx
+/app/engine/download/
+/app/engine/src/
+/app/engine/env/
+/app/engine/runtime/*
+!/app/engine/runtime/assistant.toml
 # Yours: never in the repository. They normally live in %LOCALAPPDATA%\VoiceAssistant
 learned.json
 my-names.txt

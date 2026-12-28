@@ -3,9 +3,12 @@
 import os
 import sys
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import grammar
 
-NAMES = grammar.Names.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json"))
+NAMES = grammar.Names.load(os.path.join(APP, "apps.json"))
 
 
 def app(i): return {"action": "open", "app": i}
@@ -424,6 +427,6 @@ ALIKE = [
 if __name__ == "__main__":
     import json
 
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json"), encoding="utf-8-sig") as f:
+    with open(os.path.join(APP, "apps.json"), encoding="utf-8-sig") as f:
         RAW = json.load(f)
     sys.exit(1 if main() else 0)

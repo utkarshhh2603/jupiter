@@ -1,6 +1,6 @@
 # Tests for media.ps1. No player is touched. The volume is only read, never changed.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'media.ps1')
+. (Join-Path $PSScriptRoot '..\app\media.ps1')
 $script:bad = 0
 function Check([string]$name, $got, $want = $true) { if ("$got" -ceq "$want") { "ok    $name" } else { "FAIL  $name`n      got:  $got`n      want: $want"; $script:bad++ } }
 

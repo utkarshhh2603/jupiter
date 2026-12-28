@@ -8,6 +8,9 @@ import struct
 import sys
 import tempfile
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import grammar
 import library
 
@@ -66,7 +69,7 @@ import types
 
 import voice_listen
 
-names = grammar.Names.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json"))
+names = grammar.Names.load(os.path.join(APP, "apps.json"))
 for said, want, fits in (("play Time by Pink Floyd", "Time by Pink Floyd", good), ("play Time by the pink void", "Time by Pink Floyd", good), ("play Time", "Time Pink Floyd", good), ("play Time on YouTube", "Time", good),
                          ("play Step By Step", "Step By Step Whitney Houston", good), ("play Stap by step", "Step By Step Whitney Houston", good), ("play Moon Song", "Moon Song Karen O", good), ("play Tu Jaane Na on YouTube", "Tu Jaane Na", good), ("search KR$NA on Spotify", "KR$NA", good),
                          ("put on some Phoebe Bridges", "Phoebe Bridgers", good), ("play Some Nights", "Some Nights", good), ("play Believer song", "Believer", good), ("play Thunder now", "Thunder", good), ("search Better Now on Spotify", "Better Now", good), ("play Time by Hans Zimmer", "Time by Hans Zimmer", bad), ("play something by Phoebe Bridges", "Phoebe Bridgers", good), ("play Perfect Day by Lou Reed on Spotify", "Perfect Day by Lou Reed", good)):

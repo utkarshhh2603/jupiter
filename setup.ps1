@@ -1,4 +1,4 @@
-# Installs what Jupiter needs, into this folder only. Safe to run again: finished parts are skipped.
+# Installs what Jupiter needs, into the folder app next to this file. Safe to run again: finished parts are skipped.
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 #   -NoGpu   leave out the large speech model (2.2 GB, needs an NVIDIA card); the smaller one is used
 #   -NoAI    leave out the engine: everything works except the bigger tasks for the AI
@@ -6,7 +6,8 @@
 param([switch]$NoGpu, [switch]$NoAI, [switch]$NoVoice)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # a progress bar makes downloads very slow in PowerShell 5.1
-Set-Location -LiteralPath $PSScriptRoot
+$app = Join-Path $PSScriptRoot 'app'
+Set-Location -LiteralPath $app
 
 # The engine: the version of https://github.com/walidboulanouar/freefall that Jupiter was tested with.
 $engine = 'a85dec96ac00fbbd59b36a1f308a3b57c9a1c16a'
@@ -23,12 +24,12 @@ Need 'py' 'https://www.python.org/downloads/release/python-31210/ (Python 3.12, 
 if (-not $NoAI) { Need 'git' 'https://git-scm.com/download/win'; Need 'cargo' 'https://rustup.rs' }
 
 Say '1. Python packages'
-$python = Join-Path $PSScriptRoot 'voice-env\Scripts\python.exe'
+$python = Join-Path $app 'voice-env\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) { Run 'py' @('-3.12', '-m', 'venv', 'voice-env') }
 Run $python @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '-r', 'requirements.txt')
 
 Say '2. The model that knows your voice (27 MB)'
-$file = Join-Path $PSScriptRoot 'speaker\campplus.onnx'
+$file = Join-Path $app 'speaker\campplus.onnx'
 if (-not (Test-Path -LiteralPath $file)) {
     [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
     Invoke-WebRequest $voiceModel -OutFile "$file.new" -UseBasicParsing
@@ -63,7 +64,7 @@ if ($NoAI) { Say '4. The engine for bigger tasks is left out.' } else {
             try { Run 'cargo' @('build', '--release', '--locked', '--target-dir', 'target', '-p', 'freefall-windows') } finally { Pop-Location }
             Copy-Item 'engine\download\clients\target\release\freefall-windows.exe' $program
         }
-        Write-Host 'The folder engine\download is not needed any more. You can delete it.'
+        Write-Host 'The folder app\engine\download is not needed any more. You can delete it.'
     }
 }
 
@@ -82,5 +83,5 @@ if ($NoVoice) { Say '5. The human voices are left out.' } else {
 }
 
 Say 'Done.'
-if (-not $NoAI) { Write-Host 'Bigger tasks need a Gemini key: powershell -ExecutionPolicy Bypass -File set-gemini-key.ps1' }
+if (-not $NoAI) { Write-Host 'Bigger tasks need a Gemini key: powershell -ExecutionPolicy Bypass -File app\set-gemini-key.ps1' }
 Write-Host 'Start Jupiter with a double-click on "Start Jupiter.cmd".'

@@ -3,7 +3,7 @@
 #   -EvenIfBusy   do not wait for a quiet keyboard and mouse
 param([switch]$EvenIfBusy)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'assistant.ps1') -LoadOnly
+. (Join-Path $PSScriptRoot '..\app\assistant.ps1') -LoadOnly
 Add-Type -Namespace SpeechTest -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
@@ -40,7 +40,7 @@ try {
         "`"$f`""
     }
     $speaker.Dispose()
-    Start-Assistant "-u `"$(Join-Path $PSScriptRoot 'voice_listen.py')`" --wav $($files -join ' ')"
+    Start-Assistant "-u `"$(Join-Path $PSScriptRoot '..\app\voice_listen.py')`" --wav $($files -join ' ')"
 } finally { Remove-Item -Recurse -Force $dir }
 Start-Sleep -Milliseconds 700
 

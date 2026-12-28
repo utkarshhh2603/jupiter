@@ -1,6 +1,6 @@
 # How Jupiter works
 
-Windows 11, Windows PowerShell 5.1, Python 3.12. [README.md](README.md) tells how to install it.
+Windows 11, Windows PowerShell 5.1, Python 3.12. [README.md](../README.md) tells how to install it.
 
 The name "Jupiter" is in grammar.py (`NAME` and `SPELLINGS`) and in the messages to the person. "The engine" in `engine\` is a part of the
 open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings keep that name.
@@ -12,6 +12,8 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 (`speaker.py`, model in `speaker\`), words (Whisper), the name "Jupiter" first (`grammar.command`), the command.
 
 ## Files
+
+In `app\`, if nothing else is said.
 
 | Part | Files |
 |---|---|
@@ -27,7 +29,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
 | The part that joins them | `assistant.ps1` |
-| Tests | `test_*`, `people_*.txt`; `test-all.ps1` runs them all |
+| Tests | `tests\`, with the sentences in `tests\sentences\`; `test-all.ps1` runs them all |
 
 ## Commands (stdout of voice_listen.py, ASCII-only JSON, one per line)
 

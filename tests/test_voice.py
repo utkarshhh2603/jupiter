@@ -4,10 +4,14 @@
     test_voice.py OUT.json LINE1.wav ... LINE6.wav OTHER.wav     learns; OTHER is somebody else, for the test at the end"""
 
 import json
+import os
 import sys
 
 import numpy as np
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import speaker
 import voice_listen as v
 

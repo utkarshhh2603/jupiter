@@ -1,8 +1,8 @@
 # Tests for quick.ps1: pages, windows, the laptop and the camera. Everything is made up: no window is moved, no key is sent, the
 # brightness stays, and the camera is never opened.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'apps.ps1')
-. (Join-Path $PSScriptRoot 'quick.ps1')
+. (Join-Path $PSScriptRoot '..\app\apps.ps1')
+. (Join-Path $PSScriptRoot '..\app\quick.ps1')
 [VoiceApps.Native]::Blocked = $true
 $script:bad = 0
 $did = New-Object System.Collections.ArrayList

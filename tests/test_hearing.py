@@ -11,6 +11,9 @@ import tempfile
 
 import numpy as np
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import grammar
 import speaker
 import voice_listen as v
@@ -97,7 +100,7 @@ class FakePerson:
         return self.next
 
 
-names = grammar.Names.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json"))
+names = grammar.Names.load(os.path.join(APP, "apps.json"))
 clock = [1000.0]
 working = [False]
 

@@ -1,11 +1,14 @@
 """Teaching by voice, the whole way: the words, helpers.py, the file that helper.ps1 writes, and the taught words said afterwards. Nothing is opened."""
 import json, os, re, subprocess, sys, tempfile
 
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+SENTENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentences")
+sys.path.insert(0, APP)
 import grammar as g
 
 sys.stdout.reconfigure(encoding="utf-8")
-here = os.path.dirname(os.path.abspath(__file__))
-names = g.Names.load(os.path.join(here, "apps.json"))
+here = SENTENCES
+names = g.Names.load(os.path.join(APP, "apps.json"))
 wrong = 0
 
 
@@ -37,7 +40,7 @@ with tempfile.TemporaryDirectory() as home:
     check("every sentence is understood as teaching", all(s.get("action") == "learn" and s["do"] in ("add", "alias") for s in steps), [s.get("do") for s in steps])
 
     def write(cmds):  # the way assistant.ps1 gets them: one JSON line each, in ASCII
-        script = f". '{os.path.join(here, 'helper.ps1')}'; $script:helperHome = '{home}'; foreach ($l in @($input)) {{ if ($l) {{ (Invoke-Learn ($l | ConvertFrom-Json)).Ok }} }}"
+        script = f". '{os.path.join(APP, 'helper.ps1')}'; $script:helperHome = '{home}'; foreach ($l in @($input)) {{ if ($l) {{ (Invoke-Learn ($l | ConvertFrom-Json)).Ok }} }}"
         out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], input="\n".join(json.dumps(c) for c in cmds) + "\n", capture_output=True, text=True)
         return out.stdout.split(), out.stderr
 
@@ -141,25 +144,25 @@ with tempfile.TemporaryDirectory() as home:
     import ast
     for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "hindi.py", "voice_listen.py"):
         seen, twice = set(), []
-        for node in ast.parse(open(f, encoding="utf-8").read()).body:
+        for node in ast.parse(open(os.path.join(APP, f), encoding="utf-8").read()).body:
             for n in [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []:
                 on_purpose = isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == n for x in ast.walk(node.value))  # ORDER = {**ORDER, ...}
                 twice += [n] if n in seen and not on_purpose else []
                 seen.add(n)
         check(f"no name twice in {f}", not twice, twice)
     # Private statements: nothing is given to the AI, now or later. Questions still go there.
-    lines = [x.split(" :: ")[1] for x in open("people_private.txt", encoding="utf-8") if " :: " in x]
+    lines = [x.split(" :: ")[1] for x in open(os.path.join(SENTENCES, "people_private.txt"), encoding="utf-8") if " :: " in x]
     for t in [x.strip() for row in lines for x in row.split(" | ")] + ["what is my roll number", "when is my appointment", "find my Aadhaar card", "open my bank statement"]:
         c = say(t)
         check(f"stays here: {t}", g.for_brain(c, t, True) == ("", False) and c and c["action"] != "task", (c, g.for_brain(c, t, True)))
     for t in ['what is the capital of France', 'who is the prime minister of India', 'tell me about diabetes', 'what are the symptoms of flu', 'how much is a flight to Goa', 'what is the best medicine for a headache', 'I have a question', 'I have an idea for a story', 'I have a question about the exam on Monday', 'my video is not loading', 'the video is on the wrong page', 'I want to know about train travel', 'how many people live at the North Pole', 'I have a cold drink', 'what is my IP address', 'the answer is 42', 'the score is 120']:
         c = say(t)
         check(f"may be asked: {t}", g.for_brain(c, t, True)[1], (c, g.for_brain(c, t, True)))
-    for t in [x.strip() for line in open("people_ask.txt", encoding="utf-8") if line[0] != "#" for x in line.split(" | ")]:
+    for t in [x.strip() for line in open(os.path.join(SENTENCES, "people_ask.txt"), encoding="utf-8") if line[0] != "#" for x in line.split(" | ")]:
         c = say(t)
         check(f"a request: {t}", not c or c.get("kind") != "talk", c)
     tones = {"good": h.personal.GLAD, "bad": h.personal.SORRY, "safe": [h.personal.SAFE], "plain": h.personal.OURS[-4:], "loss": next(a for w, _, a in h.talk.RULES if w == "loss")}
-    for line in open("people_tone.txt", encoding="utf-8"):
+    for line in open(os.path.join(SENTENCES, "people_tone.txt"), encoding="utf-8"):
         want, _, them = line.strip().partition(": ")
         for t in them.split(" | ") if want in tones else ():
             c = say(t) or {}
@@ -236,7 +239,7 @@ with tempfile.TemporaryDirectory() as home:
 for said, value in {"strict privacy": True, "turn on strict privacy": True, "be strict about privacy": True, "strict privacy off": False, "turn off strict privacy": False, "normal privacy": False, "strict privacy band karo": False}.items():
     check(f"setting: {said}", g.command("Jupiter, " + said, names) == {"action": "setting", "what": "strict", "value": value}, g.command("Jupiter, " + said, names))
 # Strict privacy: only a question, an order or a topic goes to the AI (personal.asks)
-for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "people_strict.txt"), encoding="utf-8"):
+for line in open(os.path.join(SENTENCES, "people_strict.txt"), encoding="utf-8"):
     if line.strip() and line[0] != "#":
         want, _, said = line.partition("::")
         for x in said.strip().split(" | "):

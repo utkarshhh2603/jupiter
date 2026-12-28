@@ -1,6 +1,6 @@
 # No word that is dictated, searched for or sent may get into the log. Every sentence has the marked word "zebrafish"; nothing is opened or sent.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'assistant.ps1') -DryRun -LoadOnly
+. (Join-Path $PSScriptRoot '..\app\assistant.ps1') -DryRun -LoadOnly
 $script:logged = New-Object System.Collections.ArrayList
 function Write-Log([string]$text) { [void]$script:logged.Add($text) }
 function Write-Host { }
@@ -12,7 +12,7 @@ function Start-CallSound { }
 $said = @('write {}', 'type {} now', 'open notepad and write {}', 'um, write {}', '{} likho', 'send {} to Rahul on WhatsApp', 'tell Neha on WhatsApp that {}', 'message Neha {}', 'Neha ko WhatsApp pe {} bhejo',
     'search for {}', 'google {}', 'search {} on YouTube', 'search {} on Netflix', '{} search karo', 'open Brave and search for {}', 'open lyrics of {}', 'pause and write {}', 'open YouTube, no, search for {}',
     'open {}.com', 'open WhatsApp and send {} to Rahul', 'reply {}', 'reply to Rahul with {}', 'text Rahul {}', 'post a comment on YouTube saying {}', 'tell him {}', 'write an email saying {}', 'say {} to Neha')
-$python = Join-Path $PSScriptRoot 'voice-env\Scripts\python.exe'
+$python = Join-Path $PSScriptRoot '..\app\voice-env\Scripts\python.exe'
 $lines = @($said | & $python -B (Join-Path $PSScriptRoot 'test_people.py') --said)
 $bad = 0; $n = 0
 if ($lines.Count -ne $said.Count) { 'FAIL  not every sentence came back'; $bad++ }

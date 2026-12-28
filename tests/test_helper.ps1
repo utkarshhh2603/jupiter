@@ -1,6 +1,6 @@
 # Tests for helper.ps1. The clock, the sound, the small window and the voice are made up, and the files are in a folder of their own.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'helper.ps1')
+. (Join-Path $PSScriptRoot '..\app\helper.ps1')
 $script:helperHome = Join-Path $env:TEMP ('helper-test-' + [guid]::NewGuid().ToString('N'))
 $script:bad = 0
 function Check([string]$Name, $Got, $Want) { if ("$Got" -ceq "$Want") { "ok    $Name" } else { "FAIL  $Name`n      got:  $Got`n      want: $Want"; $script:bad++ } }

@@ -3,7 +3,7 @@
 # Nothing is opened, typed, copied or photographed: sending keys is switched off in the code itself,
 # starting programs is replaced by a recorder, and the desktop is a pretend one.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'apps.ps1')
+. (Join-Path $PSScriptRoot '..\app\apps.ps1')
 [VoiceApps.Native]::Blocked = $true
 $script:bad = 0; $script:good = 0
 function Check([string]$Name, $Got, $Want = $true) {
@@ -14,7 +14,7 @@ $started = New-Object System.Collections.ArrayList
 function Start-VaProcess([string]$Exe, [string]$Arguments) { [void]$started.Add("$Exe $Arguments"); if ($script:onStart) { & $script:onStart $Arguments } }
 
 Write-Host 'apps.json'
-$bytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'apps.json'))
+$bytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot '..\app\apps.json'))
 Check 'no byte order mark, so Python can read it' ($bytes[0] -eq [byte][char]'{')
 $data = Get-VaData
 $ids = @($data.apps.id)

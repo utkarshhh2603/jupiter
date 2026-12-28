@@ -3,7 +3,7 @@
 #   -Live   ask the real Gemini the made-up sentences at the end (about 70 free calls, 7 minutes)
 param([switch]$Live, [string]$Model, [string]$Only, [int]$Pause = 7000)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'assistant.ps1') -LoadOnly
+. (Join-Path $PSScriptRoot '..\app\assistant.ps1') -LoadOnly
 $did = New-Object System.Collections.ArrayList
 $notes = New-Object System.Collections.ArrayList
 $sent = New-Object System.Collections.ArrayList

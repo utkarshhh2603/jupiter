@@ -10,7 +10,7 @@ function Check([string]$name, $ok, $detail = '') {
 }
 function Hush([scriptblock]$run) { & $run 6>$null }   # without the lines meant for the person
 
-$out = . (Join-Path $PSScriptRoot 'engine.ps1')
+$out = . (Join-Path $PSScriptRoot '..\app\engine.ps1')
 Check 'loading the file does nothing else' ($null -eq $out -and -not ('EngineRun.Child' -as [type]))
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) "jupiter-test-$PID"
