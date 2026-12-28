@@ -9,13 +9,13 @@ import re
 import grammar as g
 
 UM = re.compile(r"(?i)[,.]* *\b(?:u+m+|u+h+m*|erm+|hm+)\b[,.]*(?= |$)")
-# "no, wait, I mean" between two pauses, or surely a correction.
-INSTEAD = re.compile(r"(?i)(?:[,.;:\u2026-]+ *(?:(?:no|nahi|nahin|sorry|wait|oh|actually|rather|i mean|i meant)\b[,. ]*)+| +(?:no wait|no sorry|sorry no|i mean|i meant|no no)\b[,. ]*)")
 GIVE_UP = re.compile(r"(?:just |please |abhi )*(?:forget (?:it|that|about it|about that)|never ?mind|leave it|let it be|dont|do not|dont do (?:it|that)|nothing|cancel(?: it| that)?|stop(?: it)?|chhodo|chhod do|rehne do|rahne do|jaane do|kuch nahi|mat karo)(?: please| now| yaar)*")
 NUMBER = rf"(?:\d[\d:.]*|{'|'.join(sorted((w for w in g.COUNTS if w not in ('a', 'an', 'do')), key=len, reverse=True))})"
 UNIT = rf"(?:{g.HOURS}|{g.MINUTES}|{g.SECONDS}|am|pm|a\.m\.?|p\.m\.?|o'?clock|baje|percent|%)"
 TIMES = rf"(?:(?:half|quarter) (?:past|to) )?{NUMBER}(?:[ -]{NUMBER})*(?: ?{UNIT})?"
 DAYS = r"(?:(?:the )?day after tomorrow|today|tomorrow|tonight|aaj|kal|parso|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: (?:morning|afternoon|evening|night|subah|shaam|raat))?"
+# "no, wait, I mean" between two pauses, or surely a correction. Commas are not always heard: "1 hour no 2 hours".
+INSTEAD = re.compile(rf"(?i)(?:[,.;:\u2026-]+ *(?:(?:no|nahi|nahin|sorry|wait|oh|actually|rather|i mean|i meant)\b[,. ]*)+| +(?:no wait|no sorry|sorry no|i mean|i meant|no no)\b[,. ]*| +(?:no|sorry|nahi) (?=(?:{TIMES}|{DAYS})\b))")
 SAME_KIND = [(re.compile(rf"(?i)(?P<head>.+? )(?P<old>{kind})"), re.compile(rf"(?i)(?:make (?:it|that) |set it (?:to |for )|for |at |to |on )?(?P<new>{kind})(?P<rest>(?: .+)?)")) for kind in (TIMES, DAYS)]
 ON_LIST = re.compile(r"(?i).+ (?:to|on|in) (?:my|the|our) (?:\w+ )?list")
 
