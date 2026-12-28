@@ -84,6 +84,8 @@ def fits(got, want):
     got, want = got.lower(), want.lower()
     if want in CHANCE:
         return bool(re.fullmatch(CHANCE[want], got))
+    if want.endswith("*") and "=" in want and not (got.startswith(want[:-1]) or want == "ai:youtube=*" and got.startswith("search:youtube=")):
+        return False
     if want.endswith("*"):
         return got.startswith(("edit:", "") [want != "undo*"]) and not got.startswith("say=") and got not in ("none", "ai:")
     if got == "stays":  # "Thank you for telling me": nothing is done, and nothing goes to the AI

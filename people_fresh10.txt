@@ -48,7 +48,7 @@ action 300=* :: in 5 minutes mute | lower the volume to 10 in 5 minutes
 action 0:00=mute :: mute at midnight
 vol=10 :: lower the volume at 10
 vol=9 :: put the volume at 9
-reminder 3600=* :: nudge me every hour to stand up
+reminder every 3600=* :: nudge me every hour to stand up
 ai:calculator :: 640 ka 15 percent kitna hota hai | half of 370 | 640 ka aadha
 say=Each pays 300. :: if I split 900 three ways how much each | 900 ko 3 logon mein baanto
 action 300=* :: unmute in five minutes | exit full screen in five minutes

@@ -1269,6 +1269,7 @@ SAID_SO = [(re.compile(rf"(?i)\W*(?:please )?(?:{a})\W*"), b) for a, b in [
     (r"(?:tum |aap )?(?:kya kya|aur kya) (?:kar sakte|kar sakti|karte|kar) (?:ho|hai|hain)?|(?:tum |aap )kya kar sakte (?:ho|hain)", "what can you do"),
     (r"(?:speak|talk) (?:a (?:bit|little) )?(?:louder|up)|zor se bolo|thoda zor se bolo", "turn the volume up"), (r"(?:speak|talk) (?:a (?:bit|little) )?(?:softer|quieter|more quietly|softly)|dheere bolo", "turn the volume down"),
     (r"(.+ (?:baje|baad)) (?:mujhe )?(?:bolna|bol dena|batana|bata dena) ki (.+)", r"\1 yaad dilana ki \2"),
+    (r"(?:meri |mere )?(?:shopping )?list (?:mein|me) (?:likho|likh do|add karo|daalo|jodo) (?!ki\b)(.+)", r"add \1 to my list"),
     (r"(?:nudge|poke|ping) me (.+)", r"remind me \1"),
     (r"tell me (at \d[\d:]*(?: ?[ap]\.?m\.?)?|in (?:\d+|\w+) (?:minutes?|hours?)|tomorrow(?: at \d[\d:]*(?: ?[ap]\.?m\.?)?)?) to (.+)", r"remind me \1 to \2"),
     (r"(?:we(?:'re| are)|i(?:'m| am)) (?:out of|running out of|low on|nearly out of) ([\w ]+?),? (?:so )?(?:add|put) (?:it|that|some|them) (?:on|to|in) (?:the|my) (?:shopping )?list", r"add \1 to my list"),
@@ -1337,6 +1338,8 @@ def by_letters(text, names, called=False):
     done = one_look(text, names, called)
     if not (called or name_end(Phrase(text))) or not helpers.hindi.HINDI.search(text):
         return done
+    if done and done["action"] == "write" and re.match(r"(?i)\W*(?!likh|type|write)(?:[\w ]{1,40} )?list mein ", latin := helpers.hindi.latin(without_name(text))) and (item := one_look(f"{NAME}, {latin}", names, True)) and item["action"] == "note":
+        return item  # "list mein doodh likh do" is for the list, not words to type
     if done and done["action"] in ("write", "openwrite", "edit") or done and done.get("app") == "whatsapp" and done["action"] == "task":
         return done  # the words of the person, as they were said
     again = one_look(f"{NAME}, {helpers.hindi.latin(without_name(text))}", names, True)
@@ -1371,7 +1374,7 @@ def one_look(text, names, called=False):
             text = f"{NAME}, {meant}"
         if not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):  # "band kar dena ab" is "band karo"
             text = re.sub(r"(?i)(\b(?:karo|do|dena|lagao|chalao|bajao|kholo)) ab(?=\W*$)", r"\1", text)
-            text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata|rok|badha|ghata|bada|dikha|suna|daal|dal|nikal|bata|roka|chhod|badal) dena(?=\W*$)", r"\1 do", text)
+            text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata|rok|badha|ghata|bada|dikha|suna|daal|dal|nikal|bata|roka|chhod|badal|likh|jod) dena(?=\W*$)", r"\1 do", text)
             if not re.search(r"(?i)\b(?:kaise|kab|kyun?|kya|kahan|mujhe|humein|chahiye|yaad)\b|\bto\b", text):  # "band karna" said as an order
                 text = re.sub(r"(?i)\b(band|chalu|lock|open|close|kam|zyada|tez|start|stop|mute) karna(?=\W*$)", r"\1 karo", text)
                 text = re.sub(r"(?i)\b(screen ?shot) lena(?=\W*$)", r"\1 lo", text)

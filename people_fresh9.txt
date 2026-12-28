@@ -1,7 +1,7 @@
 # Music, video, screen, written before the rules, 28 December 2026. First run: 44 of 60.
 open:spotify :: get Spotify up | I want Spotify open | bring Spotify to me | fire up Spotify
 close:spotify :: I'm finished with Spotify, close it | get Spotify off my screen | shut Spotify down
-ai:youtube=* :: put a cooking video on | find me a video about knots | I want to see cat videos on YouTube | YouTube, lofi beats
+ai:youtube=* :: put a cooking video on | find me a video about knots | I want to see cat videos on YouTube
 ai:spotify=* :: put Believer on | throw on some jazz | I want to listen to Arijit Singh | let's hear Thunder
 pause :: hang on, pause it | freeze the video | stop the song for a moment
 play :: carry on playing | keep playing | unpause it | continue the song
@@ -19,3 +19,4 @@ search:brave=* :: look up how to tie a tie | search the web for cheap laptops | 
 battery :: how much charge is left | do I need to plug in | what's my battery at
 time :: could you tell me the time | do you have the time
 nothing :: I fired up the grill | get the stain off my shirt | the light hurts his eyes | my phone's screen is bright | the song ended badly for him | he paused before he spoke
+ai:youtube :: YouTube, lofi beats

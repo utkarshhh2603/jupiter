@@ -58,6 +58,7 @@ def latin(text):
     if re.search("कम|तेज|तेज़|बंद|बढ़|बढ|धीमी|धीरे|ज़्यादा|ज्यादा", text):
         text = text.replace("आवास", "आवाज़")  # "awaaz" is often heard as "aawaas" (housing)
     text = re.sub("[\u0900-\u0963\u0966-\u097f\u200c\u200d]+", lambda m: word(m[0]), text.replace("\u0964", "."))
+    text = re.sub(r"(?i)\baid (?=kar)", "add ", re.sub(r"(?i)\bshoping\b", "shopping", text))  # "ऐड करो", "शॉपिंग"
     text = re.sub(r"(?i)\blist me\b", "list mein", text)
     text = re.sub(r"(?i)\bkhol (?=mausam|barish|garmi|subah|shaam|raat)", "kal ", text)  # "kal" heard as "khol"
     text = re.sub(r"(?i)\bsaade, (?=\d)", "saade ", text)

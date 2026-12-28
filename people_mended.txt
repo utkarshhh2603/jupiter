@@ -19,7 +19,7 @@ no :: remind me at 6 to call mom, no, never mind | timer for ten minutes, no, ca
 write:hello, no, wait, goodbye :: write hello, no, wait, goodbye
 write:um, I think so :: write um, I think so
 write:I said no, forget it :: type I said no, forget it
-note note=* :: note that mom said no, never mind
+note add=* :: note that mom said no, never mind
 ai:spotify=* :: play Sorry by Justin Bieber | play No No No by Destiny's Child | play Actually Romantic | play I Mean It on Spotify | play No No No on Spotify
 nothing :: there are no two people alike | I have no 10 rupee note | she said no, never mind the noise | it is nice, no? | he came on Monday, I mean Tuesday | not today, no, tomorrow | the answer is five, no, six | well, no, I don't think so
 chat :: we had no Monday class

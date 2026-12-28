@@ -181,3 +181,10 @@ close:calculator :: calculator, bend kardo
 bluetooth off :: Bluetooth, band kholo
 note add=* :: list में साबुन जोर दो
 timer 3600 :: 1 घंटे का तामे लगाओ
+# For the list, not words to type into the open window
+note add=doodh :: लिस्ट में दूध लिख दो | लिस्ट में दूध ऐड करो | लिस्ट में दूध लिख देना | दूध लिस्ट में लिख दो
+note add=ande :: लिस्ट में अंडे लिखो
+note add=sabun :: शॉपिंग लिस्ट में साबुन लिख देना
+note add=doodh;ande :: लिस्ट में लिखो दूध और अंडे
+write:मेरी लिस्ट लंबी है :: लिखो मेरी लिस्ट लंबी है
+write:my list is long :: write my list is long
