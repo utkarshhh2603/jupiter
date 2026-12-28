@@ -362,6 +362,35 @@ class Listener:
         again, _, _ = self.recognizer.read("")  # it often misspells the name, so that may differ
         return grammar.alike(text, again) or grammar.alike(grammar.without_name(text), again)
 
+    def in_hindi(self, command, heard, text, score, called, spoken):
+        """(command, heard, text, score, private) after a second reading, for spoken Hindi of which the first one made nothing clear.
+        The hint is in English, and bends Hindi towards it ("gaana roko" to "goana, rock do"). The name has to be in the first reading."""
+        same = command, heard, text, score, False
+        r = self.recognizer
+        if getattr(r, "chosen", "") != "hi" or not getattr(r, "quick", False) or not (called or grammar.name_end(grammar.Phrase(text))):
+            return same
+        steps = [command, *command.get("then", [])] if command else []
+        if any(s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called", "chat") or str(s.get("app")).startswith("whatsapp") for s in steps):
+            return same
+        if not grammar.for_brain(command, text, called)[0] and not grammar.vague(command):
+            return same  # private: it stays so
+        twice = len(re.findall(r"(?i)jupiter|\u091c\u0942\u092a\u093f\u091f\u0930", heard)) > 1 and not any(s.get("query") for s in steps)  # a clear title stays
+        if not (grammar.vague(command) or twice or not self.sure(command, heard, score)):
+            return same
+        words, second, silent = r.read("")
+        words = " ".join(words.split())
+        if not re.search(r"\w", words) or self.noise(words, second, silent, spoken) or second < -0.7:
+            return same
+        if not called and not grammar.name_end(grammar.Phrase(words)):  # without a hint it often misspells the name
+            first, _, rest = words.partition(" ")
+            if not rest or not grammar.like_name(first):
+                return same
+            words = f"{grammar.NAME}, {rest}"
+        again = grammar.command(words, self.names, called)
+        if again and not grammar.vague(again) and again["action"] not in ("yes", "no", "stop", "called", "write", "openwrite", "edit") and not str(again.get("app")).startswith("whatsapp"):
+            return again, words, words, second, False
+        return command, heard, text, score, not grammar.for_brain(again, words, called)[0]  # private in one of the two: nothing goes out
+
     def handle(self, phrase):
         """Print the command in this phrase, if there is one, and return its action."""
         try:
@@ -425,10 +454,15 @@ class Listener:
         if not re.search(r"\w", text) or self.noise(text, score, silent, phrase.spoken):
             self.missed("noise", phrase)
             return self.ignore("without clear words")
+        private = False
         if other:  # while the engine uses the computer, anybody may stop it, and nothing else
             command = {"action": "no"} if grammar.anyone_stops(text) else None
         else:
             command = grammar.command(text, self.names, bool(called))
+            try:
+                command, heard, text, score, private = self.in_hindi(command, heard, text, score, bool(called), phrase.spoken)
+            except RuntimeError:  # the graphics card failed: the first reading still counts
+                pass
             # Never in a message or in dictated words: those stay as they were heard.
             if command and command["action"] in ("task", "open", "unknown_app", "unclear", "lyrics", "pick") and not command.get("app", "").startswith("whatsapp"):
                 try:
@@ -449,6 +483,8 @@ class Listener:
             command = grammar.helpers.follow_up(text, self.names)
             going_on = bool(command)
         said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running and not going_on else ("", False)
+        if private:
+            said, unsure = "", False
         chatted = called and called is self.chatted and not grammar.name_end(grammar.Phrase(text))
         if chatted and command and command.get("text") in grammar.helpers.personal.OURS:  # perhaps said to somebody in the room: no "got it"
             command, said, unsure = None, "", False

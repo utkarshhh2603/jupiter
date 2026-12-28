@@ -25,7 +25,7 @@ papa:पापा maa:माँ,मां mummy:मम्मी mom:मॉम da
 bukhar:बुखार,बुख़ार dard:दर्द doctor:डॉक्टर,डाक्टर hospital:हॉस्पिटल,अस्पताल operation:ऑपरेशन surgery:सर्जरी dawai:दवाई,दवा cancer:कैंसर sugar:शुगर tabiyat:तबीयत,तबियत bimar:बीमार accident:एक्सीडेंट
 salary:सैलरी,सैली,सेलरी paise:पैसे,पैसा paison:पैसों loan:लोन bank:बैंक udhaar:उधार karz:कर्ज,कर्ज़ kiraya:किराया naukri:नौकरी rupaye:रुपये,रुपए,रूपये bill:बिल emi:ईएमआई account:अकाउंट,खाता number:नंबर,नम्बर pin:पिन password:पासवर्ड otp:ओटीपी card:कार्ड address:एड्रेस,पता aadhaar:आधार
 shaadi:शादी talaq:तलाक,तलाक़ breakup:ब्रेकअप girlfriend:गर्लफ्रेंड boyfriend:बॉयफ्रेंड pyaar:प्यार ghar:घर exam:एग्जाम,एग्ज़ाम,परीक्षा result:रिजल्ट,रिज़ल्ट fail:फेल,फ़ेल police:पुलिस case:केस court:कोर्ट naam:नाम asli:असली raaz:राज़,राज
-bye:बाय doodh:दूध ande:अंडे bread:ब्रेड cheeni:चीनी chai:चाय paani:पानी chawal:चावल sabzi:सब्ज़ी,सब्जी
+bye:बाय laptop:लैपटॉप,लेपटॉप,लैपटाप computer:कंप्यूटर,कम्प्यूटर lock:लॉक wifi:वाईफाई,वाइफाइ,वाईफ़ाई,वाय-फाय bluetooth:ब्लूटूथ window:विंडो,विन्डो windows:विंडोज़,विंडोज tab:टैब page:पेज folder:फोल्डर,फ़ोल्डर file:फाइल,फ़ाइल screenshot:स्क्रीनशाट chhoti:छोटी chhota:छोटा bada:बड़ा badi:बड़ी samay:समय bye:बायबाय doodh:दूध ande:अंडे bread:ब्रेड cheeni:चीनी chai:चाय paani:पानी chawal:चावल sabzi:सब्ज़ी,सब्जी
 message:मैसेज,मेसेज whatsapp:व्हाट्सएप,वॉट्सऐप,वाट्सएप,व्हाट्सऐप youtube:यूट्यूब spotify:स्पॉटिफाई,स्पॉटिफाय,स्पोटिफाई brave:ब्रेव notepad:नोटपैड google:गूगल,गूगुल
 """
 KNOWN, ALIKE = {}, {}  # exactly this word; and with vowels that are easily mixed up ("है" and "हे")
@@ -46,4 +46,5 @@ def latin(text):
     text = re.sub(r"(?i)\blist me\b", "list mein", text)
     text = re.sub(r"(?i)\bkhol (?=mausam|barish|garmi|subah|shaam|raat)", "kal ", text)  # "kal" heard as "khol"
     text = re.sub(r"(?i)\bsaade, (?=\d)", "saade ", text)
+    text = re.sub(r"(?i)\bsamay\b", "time", text)
     return re.sub(r"(?i)\b(brightness|volume|awaaz) (?:ko )?pad?hao\b", r"\1 badhao", text)  # "बढ़ाओ" is often heard as "पढ़ाओ"

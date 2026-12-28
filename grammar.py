@@ -6,6 +6,7 @@ English, Hindi and Hinglish work, in Latin or Devanagari letters. A command must
 phrase, or end it with a Hindi verb ("notepad kholo"). Anything unclear is None: a missed
 command is said again, but a wrong one acts on the computer."""
 
+import difflib
 import json
 import re
 import unicodedata
@@ -1184,7 +1185,7 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:the |my )?(?:screen|display) is (?:bright|too bright|very bright|so bright)|(?:the |my )?brightness is (?:high|too high|very high)", "decrease the brightness"),
     (r"(?:itna|itni|itne) (?:tez|zor se|loud) mat (?:bajao|karo|chalao)|shor (?:kam|band) (?:karo|kar do)|awaaz (?:thodi |zara )?(?:halki|dheemi|dheere) (?:karo|kar do)|(?:gaana|gaane|music|song|ise|video) (?:thoda |zara )?(?:dheere|dheemi awaaz mein|halke) (?:bajao|baja do)|(?:gaana|gaane|music|song) (?:thoda |zara )?dheere (?:chalao|chala do)", "turn the volume down"),
     (r"(?:kuch |mujhe )?sunai nahi (?:de raha|de rahi|deta|aa raha)(?: hai)?|(?:thoda |zara )?aur tez(?: karo| kar do)?", "turn the volume up"),
-    (r"(?:sab|saari|saare|sabhi) windows? (?:ko )?(?:chota|choti|chote|neeche) (?:karo|kar do)", "minimize all windows"),
+    (r"(?:sab|saari|sari|saare|sare|sabhi) windows? (?:ko )?(?:chh?ot[aie]|neeche) (?:karo|kar do)", "minimize all windows"),
     (r"(?:abhi )?samay kya (?:hai|hua hai|ho raha hai)|ghadi mein kya (?:time|samay|baj raha|baja)(?: hai)?", "what time is it"),
     (r"kal (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya kal (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather tomorrow"),
     (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
@@ -1249,8 +1250,17 @@ def command(text, names, called=False):
         return done
     if again.get("app") == "whatsapp" and again["action"] == "task":
         return {**again, "task": without_name(text)}
-    clear = lambda x: x and x["action"] not in ("unclear", "unknown_app") and not (x["action"] == "task" and unsure(x, lambda words: False))
-    return again if clear(again) and (not clear(done) or again["action"] in ("timer", "note")) else done
+    return again if not vague(again) and (vague(done) or again["action"] in ("timer", "note")) else done
+
+
+def vague(done):
+    """True when nothing certain was understood."""
+    return not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "timer" and done.get("do") == "ask" or done["action"] == "task" and unsure(done, lambda words: False)
+
+
+def like_name(word):
+    """The name as it is misspelled when nothing hints at it."""
+    return difflib.SequenceMatcher(None, re.sub(r"\W", "", helpers.hindi.latin(word).lower()), "jupiter").ratio() >= 0.7
 
 
 def one_look(text, names, called=False):
@@ -1277,6 +1287,8 @@ def one_look(text, names, called=False):
         if not kept:  # words to write, to note or to send stay as they were said
             return done
     done = understood(text, names, called)
+    if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) ", x := helpers.hindi.latin(without_name(text))):
+        return helpers.personal.stays(x, True)  # "mere paas paise nahi hai" refuses nothing
     if done and done.get("app") == "whatsapp" and done["action"] == "task":
         if re.search(r"(?i)\bne\b.*\b(?:diya|liya|kiya|bheja|bola|kaha|likha)(?: (?:hai|tha|\w+ (?:pe|par|mein)))?\W*$", without_name(text)):
             return helpers.personal.stays(without_name(text), True)  # "Neha ne block kar diya WhatsApp pe": told, no task

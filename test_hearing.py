@@ -129,6 +129,27 @@ def hear(listener, text, margin=0.2, after=3.0, score=-0.1, again=""):
 
 BRAVE = {"action": "open", "app": "brave"}
 OTHER, UNSURE = -0.3, -0.04
+# Spoken Hindi is read a second time without the hint, when the first reading made nothing clear (Listener.in_hindi)
+h = fresh()
+h.brain = True
+h.recognizer.quick, h.recognizer.chosen = True, "hi"
+h.recognizer.fit = lambda sentences: [0.0] * len(sentences)
+check("Hindi: the second reading helps", hear(h, "Jupiter, goana, rock do.", again="जूपिटर, गाना रोक दो")[0]["do"] == ["pause"])
+check("Hindi: the name may be misspelled in the second reading", hear(h, "Jupiter, goana, rock do.", again="जुपीटर गाना रोक दो")[0]["do"] == ["pause"])
+got, shown = hear(h, "goana, rock do.", again="Jupiter, गाना रोक दो")
+check("Hindi: the second reading cannot bring the name", got is None)
+got, shown = hear(h, "Jupiter, goana, rock do.", again="Jupiter, haan karo")
+check("Hindi: nor a yes", not got or got["action"] != "yes", got)
+got, shown = hear(h, "Jupiter, salary sath hazaar.", again="Jupiter, मेरी सैलरी साठ हज़ार है")
+check("Hindi: private in the second reading only: nothing goes out", not got or got["action"] not in ("think", "task"), got)
+got, shown = hear(h, "Jupiter, meri salary saath hazaar hai.", again="Jupiter, गाना रोक दो")
+check("Hindi: private in the first reading stays private", not got or got["action"] not in ("think", "task", "media"), got)
+check("Hindi: a clear order is read once", hear(h, "Jupiter, open Brave.", again="Jupiter, गाना रोक दो")[0]["action"] == "open")
+got, shown = hear(h, "Jupiter, write kal milte hain.", again="Jupiter, गाना रोक दो")
+check("Hindi: words to write stay as they were", got and got["action"] == "write", got)
+h.recognizer.chosen = "en"
+got, shown = hear(h, "Jupiter, goana, rock do.", again="जूपिटर, गाना रोक दो")
+check("English is not read a second time for this", not got or got["action"] != "media", got)
 x = fresh()
 check("the person, with the name", hear(x, "Jupiter, open Brave.")[0] == BRAVE)
 real_command = grammar.command

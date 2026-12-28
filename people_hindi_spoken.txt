@@ -60,3 +60,39 @@ alarm 6:30 :: सुभा साढ़ी, 6 बजे उठा देना
 close:notepad :: notepad, close to Jupiter
 open:youtube :: YouTube, chaloo karo
 chat :: मेरे पेट में दर्द है
+# Third round: 29 of 42 right when spoken, 38 after the second reading (one label was wrong).
+vol+ :: आवाज़ थोड़ी और बढ़ाओ | वॉल्यूम बढ़ा दो
+vol- :: आवाज़ धीमी करो | बहुत तेज़ है, कम करो
+vol=50 :: वॉल्यूम पचास करो
+mute :: म्यूट करो
+next :: अगला गाना | अगला वीडियो चलाओ
+prev :: पिछला वाला गाना चलाओ
+pause :: रोको | गाना रोक दो
+full :: वीडियो बड़ा करो
+nofull :: फुल स्क्रीन हटाओ
+open:brave :: ब्रेव ओपन करो
+open:spotify :: स्पॉटिफाई चालू करो
+open:calculator :: कैलकुलेटर खोलो
+close:spotify :: स्पॉटिफाई बंद कर दो
+close:brave :: ब्रेव बंद करो
+ai:spotify=* :: केसरिया गाना चलाओ | लता मंगेशकर के गाने लगाओ | कोई अच्छा गाना लगाओ
+ai:youtube=* :: यूट्यूब पर कॉमेडी वीडियो लगाओ | यूट्यूब पर न्यूज़ चलाओ
+timer 180 :: तीन मिनट का टाइमर लगाओ
+timer 3600 :: एक घंटे का टाइमर लगाओ
+alarm 8:00 :: सुबह आठ बजे का अलार्म लगा दो
+timer cancel alarm :: अलार्म हटा दो
+reminder 600=* :: दस मिनट बाद याद दिलाना कि चाय बनानी है
+note add=* :: लिस्ट में चावल जोड़ो | लिस्ट में अंडे लिखो
+note remove=* :: लिस्ट से चावल हटाओ
+time :: कितने बजे हैं | अभी टाइम क्या है
+date :: आज तारीख क्या है
+battery :: बैटरी कितनी बची है
+weather rain :: आज बारिश होगी क्या
+screenshot :: स्क्रीनशॉट ले लो
+search:brave=* :: गूगल पर दिल्ली का मौसम सर्च करो
+timer left :: टाइमर में कितना समय बचा है
+lock :: लैपटॉप लॉक करो
+desktop :: सब विंडो छोटी करो
+wifi off :: वाईफाई बंद करो
+bluetooth on :: ब्लूटूथ चालू करो
+stays :: मेरे पास पैसे नहीं है | mere paas time nahi hai | मेरे पास नौकरी नहीं है
