@@ -26,7 +26,7 @@ function Get-SpokenText([string]$Text, [int]$Max = 220) {
 }
 
 # ---- The human voice: a small program that stays open, so that its model is loaded once. Without it, or when it fails, the voice of Windows speaks. ----
-$VOICES = 'heart', 'bella', 'nicole', 'emma', 'michael', 'fenrir', 'puck', 'george'
+$VOICES = 'heart', 'bella', 'nicole', 'emma', 'michael', 'fenrir', 'puck', 'george', 'daniel', 'lewis'
 $script:human = $null        # Process, Lines (what it told), Ready, Id, Busy, Text, At
 $script:humanBroken = $false
 $script:humanHome = Join-Path $env:LOCALAPPDATA 'VoiceAssistant\human-voice'

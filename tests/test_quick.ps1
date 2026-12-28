@@ -202,8 +202,35 @@ Check 'recording already' (Try-It { Invoke-Camera 'record' }) '|The camera is re
 Check 'no picture while it records' (Try-It { Invoke-Camera 'photo' }) '|NO The camera is recording a video, so I took no picture. To end it, say "Jupiter, stop recording".'
 Check 'stop' (Try-It { Invoke-Camera 'stop' }) 'press Stop taking video|The recording is over. The video is in Pictures, in the folder Camera Roll.'
 Check 'a picture after videos' (Try-It { $script:newest = 'old.jpg'; Invoke-Camera 'photo' }) 'press Switch to photo mode,press Take photo|I took a picture. It is in Pictures, in the folder Camera Roll.'
+Check 'only the mode' (Try-It { Invoke-Camera 'video mode' }) 'press Switch to video mode|Camera is ready for a video.'
+Check 'the mode is right already' (Try-It { Invoke-Camera 'video mode' }) '|Camera is ready for a video.'
+function Set-VaButtonFocus($Button) { Did "focus $($Button.Name)"; $true }
+$realKey = ${function:Send-VaKey}; $space = $false
+function Send-VaKey($Vk, $Ctrl) { Did "key $Vk"; if ($script:space) { $script:buttons = $recording }; $true }
+$script:buttons = @((B 'Take video' { throw 'Unrecognized error.' })); $script:space = $true
+Check 'the button fails: once more with the space bar' (Try-It { Invoke-Camera 'record' }) 'press Take video,front 5,focus Take video,key 32|The camera is recording, with sound. To end it, say "Jupiter, stop recording".'
+$script:buttons = @((B 'Take video' { })); $script:space = $false
+Check 'nothing helps: he says so in plain words' (Try-It { Invoke-Camera 'record' }) 'press Take video,focus Take video,key 32|NO Camera does not start to record. Please press its red button yourself, or close Camera and ask again.'
+$script:buttons = @((B 'Take video' { $script:buttons = $recording; throw 'Unrecognized error.' }))
+Check 'it failed but records: no second press' (Try-It { Invoke-Camera 'record' }) 'press Take video|The camera is recording, with sound. To end it, say "Jupiter, stop recording".'
+Set-Item function:Send-VaKey $realKey
 $script:buttons = @(B 'Take photo'); Check 'it says so when no new picture is there' ((Try-It { Invoke-Camera 'photo' }) -match '\|NO I pressed the button of Camera, but I see no new picture yet') 'True'
 $script:buttons = @(); Check 'a covered camera' ((Try-It { Invoke-Camera 'photo' }) -match '^\|NO Camera shows no button to take a photo') 'True'
+
+# ---- The screen as a video. The tests record a moving test picture, never the screen ----
+$films = [IO.Path]::Combine([IO.Path]::GetTempPath(), "jupiter-films-$PID"); function Get-RecordFolder { $films }
+$script:recordTest = ' --test-picture'; $realJoin = ${function:Join-Path}; Remove-Item function:Join-Path
+Check 'no recording: nothing to stop' (Try-It { Invoke-Laptop 'stop recording screen' }) '|NO I am not recording the screen now.'
+Check 'a screen recording' (Try-It { Invoke-Laptop 'record screen' }) '|I am recording the screen, without sound. To end it, say "Jupiter, stop recording".'
+Check 'only one at a time' (Try-It { Invoke-Laptop 'record screen' }) '|I am recording the screen already. To end it, say "Jupiter, stop recording".'
+Start-Sleep -Milliseconds 1500
+Check '"stop recording" ends it' ((Try-It { Invoke-Camera 'stop' }) -match '^\|The screen recording is saved\. It is in Videos, in the folder Screen recordings: [1-5] seconds, 1 MB\.$') 'True'
+$made = @(Get-ChildItem $films -Filter '*.mp4'); Check 'one film, not empty' "$($made.Count) $($made[0].Length -gt 20000)" '1 True'
+Check 'a time limit' (Try-It { Invoke-Laptop 'record screen 0.05' }) '|I am recording the screen, without sound, for 3 seconds. To end it, say "Jupiter, stop recording".'
+Check 'not over yet' (Step-ScreenRecording) ''
+$clock = [Diagnostics.Stopwatch]::StartNew(); do { Start-Sleep -Milliseconds 200; $ended = Step-ScreenRecording } while (-not $ended -and $clock.Elapsed.TotalSeconds -lt 15)
+Check 'it ends by itself and says so once' "$($ended.Message -match 'is saved') $([bool](Step-ScreenRecording))" 'True False'
+Remove-Item -LiteralPath $films -Recurse -Force; Set-Item function:Join-Path $realJoin
 $script:opens = $false; Desk @($brave) 1; Check 'Camera that does not open' (Try-It { Invoke-Camera 'photo' }) 'open camera|NO camera'
 Check 'no letter was ever typed' ($did -contains 'LETTER') 'False'
 

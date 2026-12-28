@@ -12,6 +12,7 @@ function Open-App($Id, $Query, [switch]$Reuse, $Site, $New) {
     $script:windows += [pscustomobject]@{ AppId = $Id }; [pscustomobject]@{ Ok = -not $script:openFails; Message = "opened $Id" }
 }
 function Get-FrontApp { $script:frontApp }
+function Close-AllOf($Site) { [void]$script:did.Add("close all $Site") }
 function Close-App($Id, $Site) { [void]$script:did.Add("close $Id$(if ($Site) { "/$Site" })") }
 function Set-FullScreen($Id, [switch]$Off) { [void]$script:did.Add("full screen $(if ($Off) { 'off' } else { 'on' })$(if ($Id) { " $Id" })"); [pscustomobject]@{ Ok = $true; Message = 'full'; Idle = $script:notFull } }
 function Send-Sum($Keys) { [void]$script:did.Add("sum $Keys"); [pscustomobject]@{ Ok = $true; Message = 'sum' } }
@@ -29,10 +30,11 @@ function Invoke-Page($Do, $N, $Id) { [void]$script:did.Add("page $Do$(if ($null 
 function Open-YouTubePage($Page) { [void]$script:did.Add("youtube page $Page") }
 function Set-WindowState($Do, $Id) { [void]$script:did.Add("window $Do$(if ($Id) { " $Id" })") }
 function Invoke-Laptop($Do) { [void]$script:did.Add("laptop $Do"); [pscustomobject]@{ Ok = $true; Message = 'laptop' } }
+function Step-ScreenRecording { }
 function Invoke-Camera($Do) { [void]$script:did.Add("camera $Do") }
 '@
 Set-Content "$dir\whatsapp.ps1" @'
-function Start-ChatMessage($To, $Text, $Also) { [void]$script:did.Add("chat $To$(if ($Text) { " [$Text]" })$(if ($Also) { " or $($Also -join ',')" })"); [pscustomobject]@{ Ok = -not $script:chatFails; Message = 'no chat called Neha'; Name = "$To Sharma"; Text = $Text } }
+function Start-ChatMessage($To, $Text, $Also, [switch]$Self) { [void]$script:did.Add("$(if ($Self) { 'own ' })chat $To$(if ($Text) { " [$Text]" })$(if ($Also) { " or $($Also -join ',')" })"); [pscustomobject]@{ Ok = -not $script:chatFails; Message = 'no chat called Neha'; Name = "$To Sharma"; Text = $Text } }
 function Send-ChatMessage($Chat) { [void]$script:did.Add("sent to $($Chat.Name): $($Chat.Text)"); [pscustomobject]@{ Ok = $true; Message = 'Sent.' } }
 function Clear-ChatMessage($Chat) { [void]$script:did.Add("words gone: $($Chat.Name)"); [pscustomobject]@{ Ok = $true; Message = 'gone' } }
 '@
@@ -46,6 +48,8 @@ function Stop-HumanVoice { }
 function Step-Speaking { }
 '@
 Set-Content "$dir\helper.ps1" @'
+function Get-Setting($n, $d) { $d }
+function Get-DayHello { 'Good evening' }
 function Invoke-Timer($Cmd) { [void]$script:did.Add("timer $($Cmd.do) $($Cmd.kind) $($Cmd.seconds)".Trim()); [pscustomobject]@{ Ok = $true; Message = 'The timer (eggs) rings.'; Say = 'It rings.'; LogAs = 'timer set' } }
 function Invoke-Note($Cmd) { [void]$script:did.Add("note $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'noted' } }
 function Invoke-Learn($Cmd) { [void]$script:did.Add("learn $($Cmd.do)"); [pscustomobject]@{ Ok = $true; Message = 'learned' } }
@@ -221,7 +225,23 @@ $oldSpeech = ${function:Invoke-Speech}; function Invoke-Speech($t) { [void]$scri
 Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check 'hello back, with the name' 'say Hi, Sam! What can I do for you?'
 $plain = ${function:Get-Setting}; function Get-Setting($n, $d) { if ($n -eq 'name') { $script:name } elseif ($n -eq 'title') { 'sir' } else { $d } }
 Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check '"call me sir"' 'say Hi, sir! What can I do for you?'
+# What Google's AI wrote: the name is put in here. What goes back to it ("You asked: ...") never has the name.
+Say 'show' @{ kind = 'answer'; text = 'Tokyo, {name}.' }; Check 'an answer of the AI, with "sir"' 'say Tokyo, sir.'
+Say 'show' @{ kind = 'answer'; text = 'That is unwise {name}. It is for {name}.' }; Check 'the comma before "sir"' 'say That is unwise, sir. It is for sir.'
+Say 'show' @{ kind = 'ask'; text = 'Which song, {name}?' }; Check 'a question of the AI' 'say Which song, sir?'
+if ($script:brainAsked.Question -ceq 'Which song, {name}?') { 'ok    the AI does not get the name' } else { "FAIL  the AI would get: $($script:brainAsked.Question)"; $script:bad++ }
+$script:brainAsked = $null
+Say 'show' @{ kind = 'cannot'; text = 'I cannot make calls.' }; Check 'a problem, politely' 'say I am afraid I cannot make calls, sir.'
+foreach ($x in @('I could not find a song.', 'I am afraid I could not find a song, sir.'), @('No alarm is set.', 'I am afraid no alarm is set, sir.'), @('There is no window of Paint. Open it first.', 'I am afraid there is no window of Paint, sir. Open it first.'),
+    @('No yes was heard, so I did nothing.', 'No yes was heard, so I did nothing.'), @('Shall I shut down the laptop?', 'Shall I shut down the laptop?'), @('Sent.', 'Sent.'), @('I am not sure. Is it 2.5 or 3?', 'I am afraid I am not sure, sir. Is it 2.5 or 3?'), @('I cannot open "a.b".', 'I am afraid I cannot open "a.b".')) {
+    $got = Get-Regret $x[0]; if ($got -ceq $x[1]) { "ok    said politely: $($x[0])" } else { "FAIL  $($x[0])`
+      got: $got"; $script:bad++ }
+}
+if (-not ('Assistant.Dot' -as [type])) { Add-Type 'namespace Assistant { public class Dot { public static volatile string State = ""; } }' }
+$was = [Assistant.Dot]::State; $script:did.Clear(); $script:greeted = $false; [Assistant.Dot]::State = ''; Step-Greeting; if ($script:did.Count) { 'FAIL  it greets before it can hear'; $script:bad++ }
+[Assistant.Dot]::State = 'ready'; Step-Greeting; Step-Greeting; Check 'one greeting at the start' 'say Good evening, sir. I am at your service.'; [Assistant.Dot]::State = $was
 ${function:Get-Setting} = $plain
+if ((Get-Regret 'I could not find it.') -ceq 'I am afraid I could not find it.') { 'ok    without "sir" for others' } else { 'FAIL  sir without a title'; $script:bad++ }
 function Get-WorldTime($z, $p) { "In $p it is noon ($z)." }
 $keep = $script:song; $script:song = [pscustomobject]@{ Title = 'Kesariya'; Artist = 'Arijit Singh'; Playing = $true }
 Say 'own' @{ do = 'song' };                                           Check 'what plays now, without the AI' 'say Kesariya, by Arijit Singh'
@@ -273,6 +293,28 @@ Say 'task' $hi; $script:pending.AskedAt -= 60; Say 'yes'; Check 'a late yes send
 $script:chatFails = $true; Say 'task' $hi; $asks = [bool]$script:pending; $script:chatFails = $false; Check "no such chat: no question: $asks" 'chat Neha [hi]'; if ($asks) { $script:bad++ }
 Say 'task' @{ task = 'open the chat with mom'; app = 'whatsapp'; to = 'mom'; text = ''; also = @('mummy') }; $asks = [bool]$script:pending; Check "only a chat: no question: $asks" 'chat mom or mummy'; if ($asks) { $script:bad++ }
 Say 'task' @{ task = 'how many unread messages do I have'; app = 'whatsapp' }; Check 'without a person nothing opens, in the app or in Brave' ''
+# The log keeps 15 days.
+$old = Join-Path $dir 'old-log.txt'; $day = { param($n) (Get-Date).AddDays(-$n).ToString('yyyy-MM-dd') }
+[IO.File]::WriteAllLines($old, [string[]]@("$(& $day 40) 10:00:00  first", 'more of it', "$(& $day 16) 23:59:59  too old", "$(& $day 15) 00:00:01  just in time", 'its second line', "$(& $day 0) 09:00:00  today"), [Text.Encoding]::UTF8)
+Remove-OldLog $old; $left = [IO.File]::ReadAllLines($old) -replace '^.{21}(?=\S)', ''
+if ("$($left -join '|')" -match '^\W?just in time\|its second line\|today$') { 'ok    the log keeps 15 days' } else { "FAIL  the log: $($left -join '|')"; $script:bad++ }
+[IO.File]::WriteAllLines($old, [string[]]@(1..6000 | ForEach-Object { "$(& $day 3) 10:00:00  one more line of about the usual length, number $_" })); Remove-OldLog $old; if ([IO.File]::ReadAllLines($old).Count -eq 6000 -and (Get-Item $old).Length -gt 300KB) { 'ok    a long log of the last days stays whole' } else { 'FAIL  a long log was cut'; $script:bad++ }
+$was = (Get-Item $old).LastWriteTimeUtc; Start-Sleep -Milliseconds 30; Remove-OldLog $old; if ((Get-Item $old).LastWriteTimeUtc -eq $was) { 'ok    nothing old: the file is not touched' } else { 'FAIL  written again'; $script:bad++ }
+$script:lastChat = $null; $script:chatFails = $false
+Say 'task' @{ task = 'text him hey'; app = 'whatsapp'; who = 'last'; text = 'hey' }; $asks = [bool]$script:pending; Check "him, but no chat was open: it asks who: $asks" ''; if ($asks) { $script:bad++ }
+Say 'task' $hi; Start-Sleep -Milliseconds 20; Say 'no'; Say 'task' @{ task = 'text her hey'; app = 'whatsapp'; who = 'last'; text = 'hey' }; $asks = [bool]$script:pending; Check "her: the chat that was opened last, and it asks: $asks" 'chat Neha [hi]|words gone: Neha Sharma|chat Neha Sharma [hey]'; if (-not $asks) { $script:bad++ }; Start-Sleep -Milliseconds 20; Say 'no'; $script:did.Clear()
+$script:lastChat.At -= 400; Say 'task' @{ task = 'text her hey'; app = 'whatsapp'; who = 'last'; text = 'hey' }; Check 'much later it asks who' ''
+Say 'task' @{ task = 'send a message on WhatsApp'; app = 'whatsapp'; who = 'ask'; text = '' }; Check 'neither who nor what: nothing opens' ''
+$me = @{ task = 'message myself buy milk'; app = 'whatsapp'; who = 'self'; text = 'buy milk' }; $realSetting = ${function:Get-Setting}
+function Get-Setting($Name, $Default) { if ($Name -eq 'name') { $script:myName } else { $Default } }
+$script:myName = ''; Say 'task' $me; Check 'the own chat, but the name is not known' ''
+$script:myName = 'Sam'; Say 'task' $me; $asks = [bool]$script:pending; Check "the own chat: $asks" 'own chat Sam [buy milk]'; if (-not $asks) { $script:bad++ }; Start-Sleep -Milliseconds 20; Say 'no'; $script:did.Clear()
+if ($realSetting) { Set-Item function:Get-Setting $realSetting } else { Remove-Item function:Get-Setting }
+$script:windows = @([pscustomobject]@{ AppId = 'paint' }, [pscustomobject]@{ AppId = 'whatsapp' }); $script:frontApp = ''; Say 'task' @{ task = 'choose red'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'; Check 'a task without an app never goes to WhatsApp, which stays there after closing' 'task paint choose red'; $script:windows = @()
+$script:frontApp = 'camera'; Say 'task' @{ task = 'switch to video'; app = 'youtube' }; Check 'in Camera: only the mode' 'camera video mode'
+$script:frontApp = 'camera'; Say 'task' @{ task = 'start another video'; app = 'youtube' }; Check 'in Camera: a recording' 'camera record'
+$script:frontApp = 'youtube'; Say 'task' @{ task = 'start a video'; app = 'youtube' }; Start-Sleep -Milliseconds 20; Say 'yes'; Check 'not in Camera: YouTube as before' 'open youtube again|task youtube start a video'
+Say 'close' @{ app = 'youtube'; site = 'hotstar'; all = $true }; Check 'close all tabs of a website' 'close all hotstar'
 $script:frontApp = 'whatsapp'; Say 'task' @{ task = 'read this chat'; app = '' }; Check 'the AI never works in the WhatsApp app' ''
 $script:frontApp = 'youtube'; $script:windows = @([pscustomobject]@{ AppId = 'paint' }); Say 'task' @{ task = 'pause it'; app = '' }; Start-Sleep -Milliseconds 20; Say 'yes'
 Check 'no app named uses the one in front' 'open youtube again|task youtube pause it'
@@ -336,7 +378,7 @@ $script:noPlayer = $false
 Set-Item function:Start-Video $script:direct
 $script:noVideo = $false; $tv = { param($t, $q, $a = 'youtube') Say 'task' @{ task = $t; app = $a; query = $q } }
 & $tv 'play Believer on YouTube' 'Believer';                           Check 'a video plays without the AI' 'open youtube [Believer]|video 1'
-& $tv "play Tanmay Bhatt's recent video on YouTube" "Tanmay Bhatt's recent video"; Check 'the newest video of a channel' 'open youtube [Tanmay Bhatt]|video 1 of the channel'
+& $tv "play Mark Rober's recent video on YouTube" "Mark Rober's recent video"; Check 'the newest video of a channel' 'open youtube [Mark Rober]|video 1 of the channel'
 & $tv "watch Sidemen's latest video" "Sidemen's latest video"; Check '"watch" and "open" play too' 'open youtube [Sidemen]|video 1 of the channel'
 & $tv 'read the comments of Believer on YouTube' 'Believer' 'youtube'; Check 'reading is for the AI' 'open youtube [Believer] again|task youtube read the comments of Believer on YouTube'
 $script:frontApp = 'youtube'; & $tv 'play Shark Tank by Tanmay Bhatt' 'Shark Tank by Tanmay Bhatt' 'spotify'; Check 'on a YouTube page "play X" means YouTube' 'open youtube [Shark Tank by Tanmay Bhatt]|video 1'
@@ -350,7 +392,7 @@ $script:noVideo = $true; & $tv 'play Believer on YouTube' 'Believer'; Check 'if 
 $script:noVideo = $false; & $tv 'play Believer on YouTube and tell me who sings' 'Believer'; Check 'more than playing is for the AI' 'open youtube [Believer] again|task youtube play Believer on YouTube and tell me who sings'
 Say 'task' @{ task = 'play Believer on YouTube'; app = 'youtube'; query = 'Believer'; new = 'tab' }; Check 'a new tab when it was asked for' 'open youtube [Believer] new tab|video 1'
 Say 'open' @{ app = 'youtube'; query = 'cats'; new = 'tab' }; Check 'also for a search' 'open youtube [cats] new tab'
-Say 'task' @{ task = 'run 73 into 24'; app = 'calculator'; sum = '73*24' }; Check 'a sum needs no AI' 'open calculator again|sum 73*24'
+Say 'task' @{ task = 'run 64 into 35'; app = 'calculator'; sum = '64*35' }; Check 'a sum needs no AI' 'open calculator again|sum 64*35'
 Say 'task' @{ task = 'play the last video I watched'; app = 'youtube'; last = $true }; Check 'nor does the video watched last' 'open youtube again|last video'
 Say 'task' @{ task = 'close the ad on YouTube'; app = 'youtube' }; Check 'nothing is opened only to close something in it' ''
 function Start-Video { $false }
@@ -359,7 +401,7 @@ $ask = { param($a, $s, $q) Say 'lyrics' @{ app = $a; song = $s; query = $q } }
 Say 'screen' @{ on = $true; app = '' }; Say 'screen' @{ on = $false; app = 'youtube' }; Check 'full screen on and off' 'full screen on|full screen off youtube'
 $script:song = [pscustomobject]@{ Title = 'Red'; Artist = 'Seedhe Maut'; Playing = $true }
 & $ask '' '' '';                       Check 'lyrics of the song that plays: in Spotify' 'lyrics in Spotify'
-& $ask '' 'Red' 'lyrics of Red';       Check 'also when that song is named' 'lyrics in Spotify'
+& $ask '' 'Red' 'lyrics of blue';       Check 'also when that song is named' 'lyrics in Spotify'
 & $ask '' 'Thunder' 'lyrics of Thunder'; Check 'another song: searched for in Brave' 'open brave [lyrics of Thunder]'
 & $ask 'brave' '' '';                  Check 'in Brave when that is said' 'open brave [Red Seedhe Maut lyrics]'
 $script:song.Playing = $false; & $ask '' '' ''; Check 'a paused song counts too' 'lyrics in Spotify'

@@ -102,6 +102,8 @@ set voice heart :: change your voice to Heart | use the Heart voice | switch you
 set voice bella :: change your voice to Bella | use Bella's voice | talk like Bella | set voice to bella
 set voice george :: change your voice to George | speak like George | use the George voice
 set voice michael :: change the voice to Michael | use Michael's voice
+set voice daniel :: change your voice to Daniel | speak like Daniel | use the Daniel voice
+set voice lewis :: change your voice to Lewis | speak like Lewis | use the Louis voice
 set voice puck :: change your voice to Puck | change your voice to Pack
 set voice windows :: use your old voice | go back to your old voice | use the Windows voice | change your voice back | use the old voice again | change your voice to the old one
 set voice next :: next voice | try another voice | use another voice | use a different voice

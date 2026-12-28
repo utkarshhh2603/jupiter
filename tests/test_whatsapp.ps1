@@ -1,8 +1,18 @@
 # Tests whatsapp.ps1 with a WhatsApp window that is only drawn in memory. Windows really reads the words in the drawing;
 # the keys and clicks go to the drawing. The person's own WhatsApp is never opened or looked at.
 #   powershell -ExecutionPolicy Bypass -File test_whatsapp.ps1
-param([switch]$Show)
+param([switch]$Show, [string]$Part)
 $ErrorActionPreference = 'Stop'
+if (-not $Part -and -not $Show) {   # both halves at the same time
+    $jobs = foreach ($p in 'a', 'b') {
+        $i = New-Object Diagnostics.ProcessStartInfo 'powershell.exe', "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part $p"
+        $i.UseShellExecute = $false; $i.RedirectStandardOutput = $true; $i.CreateNoWindow = $true
+        $j = [Diagnostics.Process]::Start($i); [pscustomobject]@{ Process = $j; Text = $j.StandardOutput.ReadToEndAsync() }
+    }
+    $failed = 0
+    foreach ($j in $jobs) { $j.Process.WaitForExit(); $j.Text.Result -split '\r?\n' | Where-Object { $_ -and $_ -ne 'all passed' }; if ($j.Process.ExitCode) { $failed++ } }
+    if ($failed) { "$failed half failed"; exit 1 } else { 'all passed'; exit 0 }
+}
 . (Join-Path $PSScriptRoot '..\app\apps.ps1')
 . (Join-Path $PSScriptRoot '..\app\whatsapp.ps1')
 $script:bad = 0
@@ -82,6 +92,8 @@ function Get-ChatPage([long]$Handle) {
 $script:chatWait = 1.5; $script:chatResults = 1.5
 $people = 'Neha Sharma', 'Rahul Verma', 'Mummy', 'College Group 2026', 'Ishaan', 'Aman (You)', 'Priya Office', 'Neha Gupta', 'Rohit'
 
+# Two halves at the same time: this takes a while.
+if ($Part -ne 'b') {
 # The whole way, dark and light.
 foreach ($light in $false, $true) {
     Reset $people 'Rohit' -Light:$light
@@ -123,6 +135,16 @@ Reset ($near + 'Ankit'); $w.Wrong = 'Ankita'; $c = Start-ChatMessage 'Ankit' 'hi
 Check 'Ankita opened instead of Ankit: nothing written' (-not $c.Ok -and -not $w.Draft) $c.Message
 Reset $people; $c = Start-ChatMessage 'Ishaan' 'hi' $null; $w.Open = 'Ishan'; $r = Send-ChatMessage $c
 Check 'Ishan is open instead of Ishaan after the question: not sent' ($c.Ok -and -not $r.Ok -and -not $w.Sent) $r.Message
+# The chat with yourself, and only that one.
+$mine = 'Aman Rao', 'Aman Rao (You)', 'Rohit', 'Mummy', 'Ishaan'
+Reset $mine; $c = Start-ChatMessage 'Aman' 'buy milk' $null -Self
+Check 'myself: the chat with (You)' ($c.Ok -and $w.Open -ceq 'Aman Rao (You)' -and $w.Draft -eq 'buy milk') "$($c.Message) $($w.Open)"
+Reset ('Aman Rao', 'Rohit', 'Mummy', 'Ishaan', 'Neha Gupta'); $c = Start-ChatMessage 'Aman' 'buy milk' $null -Self
+Check 'myself, but no chat has (You): nothing opened' (-not $c.Ok -and -not $w.Open -and -not $w.Draft) $c.Message
+Reset $mine; $w.Wrong = 'Aman Rao'; $c = Start-ChatMessage 'Aman' 'buy milk' $null -Self
+Check 'myself, but the open chat is another Aman: nothing written' (-not $c.Ok -and -not $w.Draft) $c.Message
+}
+if ($Part -ne 'a') {
 # What the list shows meanwhile.
 Reset (@('Neha Sharma', 'Rahul Verma') + 'Neha Gupta'); $w.Late = 1; $c = Start-ChatMessage 'Neha' 'hi' $null
 Check 'the second Neha comes later: asks' (-not $c.Ok -and $c.Message -match 'Gupta' -and -not $w.Draft) $c.Message
@@ -160,4 +182,5 @@ foreach ($t in @('Type a message', $true), @('|Type a message', $true), @('I ype
     Check "empty box: '$($t[0])'" ([bool](Get-ChatBox ([pscustomobject]@{ W = 1900; H = 1000; Lines = @([pscustomobject]@{ X = 700; Y = 950; R = 830; B = 965; Text = $t[0] }) })) -eq $t[1])
 }
 Check 'one line, no smiley list' ((Get-ChatText "a`nb at:five 10:30") -eq 'a b at: five 10:30') (Get-ChatText "a`nb at:five 10:30")
+}
 if ($script:bad) { "$($script:bad) failed"; exit 1 } else { 'all passed' }

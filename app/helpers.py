@@ -508,7 +508,7 @@ SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, p
 
 
 VOICES = {w: name for name, said in {"heart": "heart hart hearts", "bella": "bella bela belle", "nicole": "nicole nicol nikol", "emma": "emma ema", "michael": "michael micheal mikel", "fenrir": "fenrir fenrer fenreer",
-                                     "puck": "puck pack puk", "george": "george jorge jorj", "windows": "windows zira"}.items() for w in said.split()}
+                                     "puck": "puck pack puk", "george": "george jorge jorj", "daniel": "daniel danial daniyal", "lewis": "lewis louis luis", "windows": "windows zira"}.items() for w in said.split()}
 VOICE = rf"(?P<v>{'|'.join(VOICES)})(?: ?s)?"
 VOICE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("", rf"(?:(?:change|switch|set|make|turn)(?: (?:your|the))? voice (?:to|into|as)(?: the)? {VOICE}(?: voice)?|(?:use|try|take|switch to|change to|speak with|talk with|speak in|talk in|i want|put|put on|give mein)?(?: ?the)? ?{VOICE} voice|(?:speak|talk|sound) (?:like|as) {VOICE.replace('<v>', '<v2>')})".replace("?P<v>", "?P<v1>", 1)),

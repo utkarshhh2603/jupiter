@@ -789,7 +789,7 @@ THING = rf"{MY}(?:song|songs|gaana|music|track|video|videos|match|movie|film|sho
 IT = rf"(?:{THING}|{THAT})"
 OWNED = r"(?:(?:video|laptop|computer|system|song|movie|match|speaker|tv)s?|gaana|music|pc)"
 OWNER = rf"(?:{OWNED}(?: (?:ka|ki|ke))? )?"
-SOUND = rf"{MY}{OWNER}{MY}(?:volume|sound|awaaz|voice)(?: (?:of|for|on|from) {MY}{OWNED})?(?: ko)?"  # "increase the laptop's volume", "make the voice 100"
+SOUND = rf"{MY}{OWNER}{MY}(?:volume|sound|awaaz|voice)(?: (?:of|for|on|from) {MY}{OWNED})?(?: ko)?"  # "raise the laptop's volume", "make the voice 90"
 BIT = r"(?: (?:a )?(?:bit|little|little bit|lot|more|thoda|aur))*"
 SOME = r"(?:(?:thoda|zara|aur|a bit|a little|a little bit) )*"
 LOUD = rf"(?:{SOUND}|{IT})"  # "turn it up", "turn the music down"
@@ -980,7 +980,7 @@ TAB = re.compile(rf"(?:(?:the|this|that|current|my|open|is|iss|ye|wo) )*(?:tab|p
 
 
 def close_inside(p, names, i, j):
-    """ "close WhatsApp on Brave", "close the YouTube tab", "close this tab": closes that one tab. Never a job for the AI."""
+    """ "shut WhatsApp on Brave", "close the YouTube tab", "close this tab": closes that one tab. Never a job for the AI."""
     said = " ".join(p.canon[i:j])
     if CLOSE_THIS.fullmatch(said):
         return {"action": "close", "app": "front"}
@@ -1085,7 +1085,7 @@ PLAIN_SUM = re.compile(
 SUM_PART = re.compile(rf"(?P<n>{FIGURE}|{SPELLED})|" + "|".join(rf"(?P<s{i}>{words})" for i, (_, words) in enumerate(SUM_SIGNS)), re.I)
 MULTIPLY = re.compile(rf"(?P<how>multiply|divide|add)\s+(?P<a>{FIGURE}|{SPELLED})\s*(?P<by>by|with|and|to|plus)\s+(?P<b>{FIGURE}|{SPELLED})(?: {IN_CALCULATOR})?", re.I)
 
-# "square root of 81" is 81@ in Calculator, "15 percent of 200" is 15*200/100.
+# "square root of 81" is 49@ in Calculator, "15 percent of 200" is 15*200/100.
 OTHER_SUM = re.compile(
     rf"(?:(?:open|start) (?:the |my )?calculator (?:and |then )*|calculator (?:mein|me|par|pe) )?(?:(?:calculate|compute|solve|work out|find out|find|run|do|to|what is|what's|whats|how much is|tell me)\s+)?(?:the |a )?"
     rf"(?:(?P<root>square root|squareroot|root)(?: of)?|(?P<square>square) of|(?P<p>{FIGURE}|{SPELLED})\s*(?:%|percent|per cent) of) (?P<n>{FIGURE}|{SPELLED})"
@@ -1326,8 +1326,72 @@ def state(text):
 HEARD_HINDI = re.compile(r"(?i)\b(?:karo|kar|karu|karau|kardo|kharo|kholo|khol|khar|do|dho|go|though|color|lag\w*|chal\w*|baj\w*|hat\w*|h?at?h?ao|dikh\w*|dith\w*|dick how|su[nl]\w*|ro[jck]\w*|rook do|b[ae]ra?h\w*|badh\w*|padh\w*|padado|badado|mito)\W*$")
 
 
+LAST_NAME = re.compile(r"(?i)(?<=\w)(?P<comma>\s*,)?\s+jupiter[\s.!?]*$")
+_FOR = rf"(?: for (?P<n>\d+|{'|'.join(NUMBERS)}|a|an|half an?) (?P<unit>second|seconds|minute|minutes|hour|hours))?"
+_THE = r"(?:(?:a|the|my|this|to|of|video|laptop|laptops|computer|computers|whole|full|entire) )*"
+RECORD_SCREEN = re.compile(rf"(?:(?:dont|do not|never) )?(?:(?:start|begin|do|make|take|stop|end) )?{_THE}(?:screen ?record(?:ing)?|record(?:ing)? (?:what is |whats |everything )?(?:on )?{_THE}screen)(?: (?:of|my|the|this|whole|full|entire|laptop|computer|screen|now|karo|kar do|chalu karo|start karo|band karo|mat|mat karo))*{_FOR}{END}")
+NOT_THE_LAPTOP = re.compile(r"(?i)(?<=\w)\s*,?\s*(?:and )?not (?:the |my )?(?:whole |entire )?(?:system|laptop|computer|pc)(?:'?s)?(?: (?:volume|sound))?[\s.!?]*$")
+SHARE_SCREEN = re.compile(rf"(?:(?:start|begin|do|stop) )?(?:(?:a|the|my) )*(?:screen ?shar(?:e|ing)|share(?: (?:my|the|this|laptop|laptops))* screen)(?: (?:of|my|the|laptop|now|karo|kar do))*{END}")
+NO_SHARING = "I cannot share your screen. In a video call, the button for that is in the call itself."
+NO_HABITS = "I cannot keep that as a rule yet. Please say it together with the request each time."
+HABIT_RULE = re.compile(r"(?:(?:from now on|every time|in future),? (?:always )?|always )(?:go with|go to|use|choose|pick|select|take|open|play|start|keep)\b.+")
+WAS_TAKEN = rf"(?:(?:that |which )?(?:you|i|we) (?:just |have just |last )?(?:clicked|took|taken|captured|shot|have taken)(?: just now)?|(?:with|from|of|in|on|by) (?:the |my )?camera(?: roll)?)"
+LAST_PHOTO = re.compile(rf"(?:open|show(?: mein)?|pull up|bring up|see|view|get)(?: (?:the|my|that|{'|'.join(sorted(NEWEST))}))* (?:photo|picture|pic|selfie|image)(?: {WAS_TAKEN})+(?: (?:on|with|from|in) (?:the |my )?camera)?{END}")
+LAST_VIDEO = re.compile(rf"(?:play|open|show(?: mein)?|pull up|bring up|see|view|get|watch)(?: (?:the|my|that|{'|'.join(sorted(NEWEST))}))* (?:video|recording|clip)(?: (?:(?:that |which )?(?:you|i|we) (?:have |just |last )*(?:recorded|made|shot|captured|filmed|took|taken)(?: just now)?|{WAS_TAKEN}))+(?: (?:on|with|from|in) (?:the |my )?camera)?{END}")
+TAKE_VIDEO = re.compile(rf"(?:start|begin) (?:taking|recording|shooting|making|capturing) (?:(?:a|the|my) )?video(?: of (?:mein|us|myself))?{END}")
+ANOTHER_ONE = re.compile(r"(?i)^there(?:'s| is| are) (?:still )?(?:another|one more|a second|also an?|an?other) (.+?)(?: (?:application|app|tab|window|page))?(?: (?:is |still )?(?:open|running))?(?:,| and| so)*(?: please)? close (?:that|it|this|them)(?: one)?(?: as well| too| also)?[\s.!?]*$")
+ALL_OF_THEM = re.compile(r"\b(?:close|shut|band) (?:all|every|both)\b|\b(?:sab|saare|sare) .+ band\b")
+
+
+def as_said(text, names):
+    """What was said in ways that the rules did not know (the log of 28 December), or None."""
+    said = without_name(text)
+    c = " ".join(polite(Phrase(said)).canon)
+    if m := RECORD_SCREEN.fullmatch(c):
+        if NEVER & set(c.split()):
+            return {"action": "no"}
+        if re.match(r"(?:stop|end)\b|.* band ", c):
+            return {"action": "laptop", "do": "stop recording screen"}
+        n = m["n"] and {"a": 1, "an": 1, "half a": 0.5, "half an": 0.5}.get(m["n"], NUMBERS.get(m["n"])) or m["n"] and float(m["n"])
+        return {"action": "laptop", "do": f"record screen {n * {'s': 1 / 60, 'm': 1, 'h': 60}[m['unit'][0]]:.3g}" if n else "record screen"}
+    if SHARE_SCREEN.fullmatch(c):
+        return {"action": "show", "kind": "cannot", "text": NO_SHARING}
+    if HABIT_RULE.fullmatch(c):
+        return {"action": "show", "kind": "cannot", "text": NO_HABITS}
+    if TAKE_VIDEO.fullmatch(c):
+        return {"action": "camera", "do": "record"}
+    if LAST_PHOTO.fullmatch(c):
+        return {"action": "file", "do": "latest", "kind": "photo"}
+    if LAST_VIDEO.fullmatch(c):
+        return {"action": "file", "do": "latest", "kind": "recording"}
+    if (one := message.split(said)) and one.get("who"):
+        return {"action": "task", "task": re.sub(r"(?i)\s*,\s*jupiter[\s.!?]*$", "", said), "app": "whatsapp"}
+    return None
+
+
 def command(text, names, called=False):
-    """What to do with this phrase. What is no certain order is tried again with the usual mistakes of Hindi in a noisy room put right."""
+    """What to do with this phrase, also with the name at the end of it: "open Spotify, Jupiter"."""
+    if not (called or name_end(Phrase(text))):
+        return by_mistakes(text, names, called)
+    if re.search(r"(?i)\b(?:mute|unmute|volume|sound)\b", text):  # "mute Spotify, not the laptop"
+        text = NOT_THE_LAPTOP.sub("", text)
+    if m := ANOTHER_ONE.match(without_name(text)):  # "there is another Hotstar tab open, close that as well"
+        other = by_mistakes(f"{NAME}, close {m[1]}", names, True)
+        if other and other["action"] == "close":
+            return other
+    if done := as_said(text, names):
+        return done
+    done = by_mistakes(text, names, called)
+    if (m := LAST_NAME.search(without_name(text))) and (not done or done["action"] in ("unknown_app", "unclear", "task") and (m["comma"] or done["action"] != "task")):
+        again = command(f"{NAME}, {without_name(text)[: m.start()]}", names, True)
+        done = again if again and not vague(again) else done
+    if done and done["action"] == "close" and done.get("site") and ALL_OF_THEM.search(" ".join(Phrase(without_name(text)).canon)):
+        done = {**done, "all": True}
+    return done
+
+
+def by_mistakes(text, names, called=False):
+    """What is no certain order is tried again with the usual mistakes of Hindi in a noisy room put right."""
     done = by_letters(text, names, called)
     if not (called or name_end(Phrase(text))) or not (vague(done) or done["action"] == "task" and done.get("app") != "whatsapp" and not done.get("sum") or done["action"] == "show" and done.get("kind") == "talk"):
         return done
@@ -1637,7 +1701,7 @@ def dont_help(text):
 DONT_PLAY = re.compile(rf".+ (?:mat (?:{BAJAO}|\w+)|nahi (?:chalana|bajana|lagana|sunna|sunana))(?: hai)?")
 
 
-MISHEARD = [(re.compile(r"(?<=\w)[, ]+close to jupiter(?=[.!?]*$)", re.I), " band karo"),  # spoken Hindi
+MISHEARD = [(re.compile(r"\bscroll (?:round|town|dawn)\b", re.I), "scroll down"), (re.compile(r"(?<=\w)[, ]+close to jupiter(?=[.!?]*$)", re.I), " band karo"),  # spoken Hindi
             (re.compile(r"\bsp[aeiou]t+[aeiou]?f+(?:[aeiou]|ie|ai)(?=\b|'s)", re.I), "Spotify"), (re.compile(r"\bhave (?=(?:the )?volume\b)", re.I), "half "),
             (re.compile(r"\bplaytime(?= on\b|[.!?]*$)", re.I), "play time"),
             (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch|want to watch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
@@ -2000,7 +2064,7 @@ def quick_command(p, names):
     return None
 
 
-LYRICS_OFF = re.compile(rf"(?:close|hide|remove|get rid of|(?:turn|switch) off|exit|stop) {MY}lyrics(?: (?:page|screen|view))?{END}|{MY}lyrics (?:off|(?:band|close|off|hide) {KARO}|hatao|hata do){END}")
+LYRICS_OFF = re.compile(rf"(?:close|hide|remove|get rid of|(?:turn|switch) off|exit|stop) {MY}lyrics(?: (?:page|screen|view|window|tab))?{END}|{MY}lyrics (?:off|(?:band|close|off|hide) {KARO}|hatao|hata do){END}")
 
 
 def find_command(text, names, called):
@@ -2318,7 +2382,7 @@ def without_own_name_as_singer(text):
 
 
 def points_back(words, known=lambda words: None):
-    """True for "the same", "something else by them": no name that could be looked for."""
+    """True for "the same", "something new by them": no name that could be looked for."""
     said = re.findall(r"[\w\u0900-\u097f]+", words.lower())
     return bool(said) and not known(words) and (bool(POINTS & set(said)) or set(said) <= WEAK)
 
@@ -2356,3 +2420,4 @@ def unsure(step, known):
 
 
 import helpers  # noqa: E402  it uses the names above
+import message  # noqa: E402

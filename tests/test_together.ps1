@@ -60,7 +60,7 @@ $script:lines = @(
     @("jupiter, don't close spotify", $null),
     @('jupiter, close forty five', 'Would close Spotify'),
     @('jupiter, open lyrics of believer', 'Would open Brave and search there'),
-    @('jupiter, play red by seedhe maut', 'by Seedhe Maut'),
+    @('jupiter, play nanchaku by seedhe maut', 'by Seedhe Maut'),
     @('jupiter, draw a circle in paint', 'cannot draw in Paint'),
     @('jupiter, send good night to rahul on whatsapp web', $null),
     @('yes do it', $null, 'other'),

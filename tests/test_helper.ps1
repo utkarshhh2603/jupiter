@@ -258,6 +258,10 @@ try {
     Check 'the newest download, not one that is still coming' (L '') 'Downloads open resume_old.docx'
     Check 'the newest PDF' (L 'pdf') 'Downloads open Resume.pdf'
     Check 'screenshots have a folder of their own' (L 'screenshot') 'Screenshots open resume_old.docx'
+    foreach ($x in @('cam.jpg', '2026-04-01'), @('cam.mp4', '2026-05-01')) { [IO.File]::WriteAllText("$files\$($x[0])", 'x'); $f = Get-Item "$files\$($x[0])"; $f.CreationTime = $f.LastWriteTime = $x[1] }
+    Check 'the last photo, not the film after it' ((L 'photo') -replace ' (open|show) ', ' ') 'Camera Roll cam.jpg'
+    Check 'the last film of the camera' (L 'recording') 'Camera Roll open cam.mp4'
+    Remove-Item "$files\cam.jpg", "$files\cam.mp4"
     Check 'nothing was changed' "$(@(Get-ChildItem $files -Recurse -File).Count)" '11'
 
     # Weather

@@ -326,6 +326,45 @@ function Save-Screen([string]$File) {
     } finally { if ($old -ne [IntPtr]::Zero) { [void][VoiceApps.Pixels]::SetThreadDpiAwarenessContext($old) } }
 }
 
+# The screen as a video, without sound: screen_record.py, with what is installed for the voice anyway. It ends when it is asked to, when
+# Jupiter closes, after an hour, or when the disk gets full. The file stays in Videos on this laptop.
+$script:recorder = $null
+$script:recordTest = ''      # the tests record a test picture instead of the screen
+function Get-RecordFolder { Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Screen recordings' }
+function Start-ScreenRecording([double]$Minutes = 60) {
+    if ($script:recorder -and -not $script:recorder.Process.HasExited) { return New-VaResult $true 'I am recording the screen already. To end it, say "Jupiter, stop recording".' }
+    $folder = Get-RecordFolder
+    if (-not (Test-Path -LiteralPath $folder)) { [void](New-Item -ItemType Directory -Force $folder) }
+    $file = Join-Path $folder "Screen $((Get-Date).ToString('yyyy-MM-dd HHmmss', [Globalization.CultureInfo]::InvariantCulture)).mp4"
+    $Minutes = [math]::Max(0.05, [math]::Min(60, $Minutes))
+    $i = New-Object Diagnostics.ProcessStartInfo (Join-Path $PSScriptRoot 'voice-env\Scripts\python.exe'), "-W ignore `"$(Join-Path $PSScriptRoot 'screen_record.py')`" `"$file`" --minutes $($Minutes.ToString([Globalization.CultureInfo]::InvariantCulture))$($script:recordTest)"
+    $i.UseShellExecute = $false; $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.CreateNoWindow = $true
+    $p = [Diagnostics.Process]::Start($i)
+    $first = $p.StandardOutput.ReadLineAsync()
+    if (-not $first.Wait(15000) -or $first.Result -ne 'recording') {
+        $why = if ($first.IsCompleted) { [string]$first.Result }
+        try { $p.Kill() } catch { }
+        return New-VaResult $false $(if ($why -match 'disk is almost full') { 'The disk is almost full, so I do not record. Please free some space first.' } else { 'I could not record the screen.' })
+    }
+    $script:recorder = [pscustomobject]@{ Process = $p; File = $file; Last = $p.StandardOutput.ReadLineAsync() }
+    New-VaResult $true "I am recording the screen, without sound$(if ($Minutes -lt 60) { ", for $(if ($Minutes -lt 1) { "$([int]($Minutes * 60)) seconds" } else { "$Minutes minutes" -replace '^1 minutes', '1 minute' })" }). To end it, say `"Jupiter, stop recording`"."
+}
+function Get-RecordedText($Recorder) {
+    if ("$($Recorder.Last.Result)" -notmatch '^saved (\d+) ([\d.]+) (\w+)') { return New-VaResult $false 'The screen recording ended with an error. Please look in Videos, in the folder Screen recordings.' }
+    $s = [int]$Matches[1]; $mb = [math]::Max(1, [math]::Round([double]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture))); $why = $Matches[3]
+    $long = if ($s -lt 60) { "$s seconds" } else { "$([math]::Floor($s / 60)) min $($s % 60) s" }
+    New-VaResult $true "$(if ($why -eq 'full') { 'The disk is almost full, so I ended the screen recording.' } else { 'The screen recording is saved.' }) It is in Videos, in the folder Screen recordings: $long, $mb MB."
+}
+function Stop-ScreenRecording {
+    $r = $script:recorder; $script:recorder = $null
+    if (-not $r) { return New-VaResult $false 'I am not recording the screen now.' }
+    try { $r.Process.StandardInput.WriteLine('stop'); $r.Process.StandardInput.Close() } catch { }
+    if (-not $r.Last.Wait(20000)) { return New-VaResult $false 'The screen recording is still being saved. Please look in Videos, in the folder Screen recordings.' }
+    Get-RecordedText $r
+}
+# Called again and again: says so when a recording ended by itself.
+function Step-ScreenRecording { if ($script:recorder -and $script:recorder.Last.IsCompleted) { $r = $script:recorder; $script:recorder = $null; Get-RecordedText $r } }
+
 # Wi-Fi and Bluetooth: Windows' own switches, the same ones as in Settings.
 function Initialize-VaRadio {
     if ($script:vaWaitRadio) { return }
@@ -426,6 +465,8 @@ function Invoke-Laptop {
                 Save-Screen $file
                 New-VaResult $true 'I took a screenshot. It is in Pictures, in the folder Screenshots.'
             }
+            { $_ -match '^record screen ?([\d.]*)$' } { $n = $Do -replace '^record screen ?', ''; if ($n) { Start-ScreenRecording ([double]::Parse($n, $english)) } else { Start-ScreenRecording } }
+            'stop recording screen' { Stop-ScreenRecording }
             default { New-VaResult $false 'I do not know that.' }
         }
     } catch { New-VaResult $false "That did not work: $($_.Exception.Message)" }
@@ -446,6 +487,7 @@ function Invoke-Camera {
     param([string]$Do)
     try {
         if ($script:AssistantDryRun) { return New-VaResult $true "Would do with the camera: $Do." }
+        if ($Do -eq 'stop' -and $script:recorder) { return Stop-ScreenRecording }   # "stop recording" while the screen is recorded
         $camera = Get-VaApp 'camera'
         $stop = '^stop (taking|recording) (a )?video|^stop video recording'
         $w = Find-VaOpenWindow $camera
@@ -468,13 +510,14 @@ function Invoke-Camera {
         }
         $h = $w.Handle
         if (Test-VaMinimized $h) { [void](Wait-VaFront $h 3) }
-        $kind = if ($Do -eq 'photo') { 'photo' } else { 'video' }
+        $kind = if ($Do -in 'photo', 'photo mode') { 'photo' } else { 'video' }
         $all = "^take (a )?$kind$|^(switch to )?$kind mode$|$stop"
         $b = Find-VaButton $h $all $script:vaCameraSeconds
         if ($b -and $b.Name -match $stop) { return New-VaResult $($Do -eq 'record') "The camera is recording a video$(if ($Do -eq 'photo') { ', so I took no picture' } else { ' already' }). To end it, say `"Jupiter, stop recording`"." }
         if ($b -and $b.Name -notmatch '^take') {   # the other button changes from pictures to videos and back
             if (-not (Invoke-VaButton $b)) { $b = $null } else { $b = Find-VaButton $h "^take (a )?$kind$" 4 }
         }
+        if ($Do -like '* mode') { return New-VaResult ([bool]$b) $(if ($b) { "Camera is ready for a $kind." } else { 'I could not change that in Camera.' }) }
         if (-not $b -or -not $b.Enabled) { return New-VaResult $false "Camera shows no button to take a $kind. Is the camera covered, or used by another app?" }
         if ($Do -eq 'photo') {
             $before = Get-VaNewestCapture
@@ -482,8 +525,14 @@ function Invoke-Camera {
             if (Wait-VaCapture $before) { return New-VaResult $true 'I took a picture. It is in Pictures, in the folder Camera Roll.' }
             return New-VaResult $false 'I pressed the button of Camera, but I see no new picture yet. Please look in Camera.'
         }
-        if (-not (Invoke-VaButton $b)) { return New-VaResult $false 'The button of Camera did not react.' }
-        if (-not (Find-VaButton $h $stop 4)) { return New-VaResult $false 'I pressed the button of Camera, but I cannot see that it records. Please look in Camera.' }
+        # Right after a change to videos, Camera sometimes takes no press, or fails. So look whether it records, and try once more, with the space bar.
+        $on = $null
+        try { $on = (Invoke-VaButton $b) -and (Find-VaButton $h $stop 4) } catch { }
+        if (-not $on -and -not (Find-VaButton $h $stop 1)) {
+            $b = Find-VaButton $h '^take (a )?video$' 3
+            if ($b -and $b.Enabled -and (Wait-VaFront $h 3) -and (Set-VaButtonFocus $b) -and (Get-VaFrontHandle) -eq $h) { [void](Send-VaKey 0x20 $false) }
+            if (-not (Find-VaButton $h $stop 4)) { return New-VaResult $false 'Camera does not start to record. Please press its red button yourself, or close Camera and ask again.' }
+        }
         New-VaResult $true 'The camera is recording, with sound. To end it, say "Jupiter, stop recording".'
-    } catch { New-VaResult $false "The camera did not work: $($_.Exception.Message)" }
+    } catch { New-VaResult $false 'Camera did not react. Please close Camera and ask again.' }
 }

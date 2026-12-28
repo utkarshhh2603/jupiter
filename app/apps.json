@@ -199,9 +199,15 @@
   ],
   "sites": [
     {"id": "hotstar", "title": "Hotstar", "in": "brave", "url": "https://www.hotstar.com/in", "page": "hotstar",
-     "say": ["hotstar", "hot star", "jio hotstar", "disney hotstar", "हॉटस्टार", "हॉट स्टार"]},
+     "say": ["hotstar", "hot star", "jio hotstar", "geo hotstar", "disney hotstar", "हॉटस्टार", "हॉट स्टार"]},
     {"id": "netflix", "title": "Netflix", "in": "brave", "url": "https://www.netflix.com/browse", "search": "https://www.netflix.com/search?q={0}", "page": "netflix",
      "say": ["netflix", "net flix", "नेटफ्लिक्स"]},
+    {"id": "fotmob", "title": "FotMob", "in": "brave", "url": "https://www.fotmob.com/", "page": "fotmob",
+     "say": ["fotmob", "fot mob", "foot mob"]},
+    {"id": "cricbuzz", "title": "Cricbuzz", "in": "brave", "url": "https://www.cricbuzz.com/", "page": "cricbuzz",
+     "say": ["cricbuzz", "cric buzz", "क्रिकबज"]},
+    {"id": "claude", "title": "Claude", "in": "brave", "url": "https://claude.ai/", "page": "claude",
+     "say": ["claude", "claude ai", "क्लाउड एआई"]},
     {"id": "primevideo", "title": "Prime Video", "in": "brave", "url": "https://www.primevideo.com/", "page": "prime ?video",
      "say": ["prime video", "amazon prime", "amazon prime video", "प्राइम वीडियो", "अमेजन प्राइम"]}
   ],

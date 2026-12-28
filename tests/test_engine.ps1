@@ -255,8 +255,8 @@ class StandIn {
     Check 'whole apps: what the AI read is told but not logged' ($r.Message -eq 'Jupiter: The Taj Mahal is 73 m tall.' -and $r.LogAs -and $r.LogAs -notmatch 'Taj') $r.LogAs
     $sent = @(Get-Answers)[0] | ConvertFrom-Json
     Check 'the relay is told that this is a page, not messages' ($sent.task -eq 'find it' -and $sent.page -eq $true -and $sent.chat -eq $false) $sent
-    [void](Run @(End $true 'ok') 'open lyrics of red' 'brave')
-    Check 'an "open ..." request goes to the AI, not to the list of programs' ((@(Get-Answers)[0] | ConvertFrom-Json).task) 'In Brave: open lyrics of red'
+    [void](Run @(End $true 'ok') 'open lyrics of blue' 'brave')
+    Check 'an "open ..." request goes to the AI, not to the list of programs' ((@(Get-Answers)[0] | ConvertFrom-Json).task) 'In Brave: open lyrics of blue'
     Check 'whole apps: their own tips' (($tips.apps.brave -join '|') -eq 'First tip "quoted".|Second tip.')
     $later = { if ((Test-Path "$temp\go")) { W 10 5 'Paytm - Brave' } else { W 10 5 'News - Brave' } }
     $script:screen = $later; $r = Run @('> 20000') 'find it' 'brave'

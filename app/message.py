@@ -56,12 +56,69 @@ NOW_YOU = ((r"^(where|when|what|why|how|who)(.*?) (?:he|she|they)(?: is| are|'s)
            (r"^(?:if|whether) (?:he|she|they) (can|will|could|would|has|have) ", lambda m: ("have" if m[1] == "has" else m[1]) + " you "), (r"^(where|when|what|why|how)(.*?) (?:he|she|they) (will|can|would|could) ", r"\1\2 \3 you "))
 
 
-def split(task):
-    """{"to": name, "text": words} for a request about one chat, or None. No text: only the chat is meant."""
+# "Myself" and "him" stand where a name would stand. There, and only there, they become one word that no name is.
+ME, HIM = "Selfchatxx", "Lastchatxx"
+_ME = rf"(?:my ?self|(?:my )?own (?:self|{APP}(?: (?:number|chat))?|number|chat|account)|my (?:{APP}(?: number)?|number|self))"
+_AT = rf"(?:message|text|send|drop|shoot|write|write to|reply to|ping|tell|ask|let|{APP})"
+WHO = [(re.compile(x, re.I), y) for x, y in (
+    (rf"^(?:open|show|show me|go to|see|read|check) (?:the |my )?(?:own {APP} |own |{APP} )(?:chat|messages?|conversation)$", f"open the chat with {ME}"),
+    (r"^(?:open|show|show me|go to) my (?:own )?chat$", f"open the chat with {ME}"),
+    (rf"^(?:open|show|show me|go to|see|read|check) my (?:own )?(?:chat|messages?|conversation)(?: with (?:my ?self|me))?{ON}$", f"open the chat with {ME}"),
+    (rf"^((?:open|show|show me|go to|see|read|check) (?:the |my )?(?:{APP} )?(?:chat|messages?|conversation) (?:with|of|to)) (?:{_ME}|me)\b", rf"\1 {ME}"),
+    (rf"^({_AT}) {_ME}(?=$|[ ,:])", rf"\1 {ME}"),
+    (rf"^((?:message|text|ping|{APP})) me(?={ON}(?: |$)|(?: [^ ]+)+?{ON}$)", rf"\1 {ME}"),
+    (rf"^(send|drop|shoot|write) me(?= {A_KIND}{ON})", rf"\1 {ME}"),
+    (rf"^((?:send|drop|shoot|write) {A_KIND}{ON}? to) (?:{_ME}|me)\b", rf"\1 {ME}"),
+    (rf"^((?:send|write) .+ to) (?:{_ME}|me)(?={ON}?$)", rf"\1 {ME}"),
+    (r"^(?:khud|apne aap|apne ap|खुद|अपने आप) (?:ko|को)\b", f"{ME} ko"),
+    (rf"^takes? (?:time|him),", f"text {HIM},"),  # "text him, hey" as it is heard
+    (rf"^({_AT}) (?:him|her|them)(?=$|[ ,:])", rf"\1 {HIM}"),
+    (rf"^((?:send|write) .+ to) (?:him|her|them)(?={ON}?$)", rf"\1 {HIM}"),
+    (rf"^((?:send|drop|shoot|write) {A_KIND}{ON}? to) (?:him|her|them)\b", rf"\1 {HIM}"),
+    (r"^(?:usko|isko|unko|inko|उसको|उनको)\b", f"{HIM} ko"), (r"^(?:use|उसे|उन्हें) (?=.*(?:bhejo|bhej do|bolo|bata do|भेजो|बोलो|बता दो))", f"{HIM} ko "),
+)]
+NOT_SENT = re.compile(r"(?:joke|story|link|song|video|photo|picture)s?", re.I)  # "send him a joke": there are no words yet
+# Words, but nobody to send them to: then the chat that was opened last.
+NO_NAME = [re.compile(x, re.I) for x in (rf"(?:send|write|drop) {A_KIND}{ON}? (?:saying that|saying|that says|that) (?P<text>.+)", rf"send (?!{A_KIND}{ON}$)(?!.* to )(?P<text>.+?){ON}")]
+HELLO_TO_NOBODY = re.compile(rf"send (?P<text>(?:hi|hello|hey|good (?:morning|night|evening|afternoon)|thanks|thank you|ok|okay|yes|no|sorry|congratulations|happy birthday)){ON}", re.I)
+NOTHING = re.compile(rf"(?:send|write|drop) {A_KIND}{ON}?|(?:mujhe )?(?:{APP} (?:pe|par) )?(?:ek )?{KIND} (?:bhejna hai|karna hai|bhejo|bhej do|karo)", re.I)
+
+
+def ready(task):
     said = END.sub("", " ".join(str(task).split()))
     for _ in range(3):
         said = POLITE.sub("", said, count=1) if POLITE.match(said) else said
         said = said[m.end():] if (m := OPEN_FIRST.match(said)) else said
+    return said
+
+
+def split(task):
+    """{"to": name, "text": words} for a request about one chat, or None. No text: only the chat is meant.
+    Instead of a name there can be "who": self (the chat with yourself), last (him, her, or nobody was named) or ask (nothing was said)."""
+    said = LAST.sub("", END.sub("", ready(task)))
+    on = bool(re.search(APP, str(task), re.I))
+    for way, instead in WHO:
+        other, n = way.subn(instead, said, count=1)
+        if not n and on and not re.search(rf"{ON}$", said):  # "open WhatsApp and text me hi"
+            other, n = way.subn(instead, said + " on WhatsApp", count=1)
+        if n and (r := one_chat(other)) and r["to"] in (ME, HIM) and not re.search(rf"{ME}|{HIM}", r["text"]):
+            if r["to"] == HIM and re.fullmatch(rf"(?:a |the |an |some )?{NOT_SENT.pattern}", r["text"], re.I):
+                return None
+            return {**r, "to": "", "who": "self" if r["to"] == ME else "last"}
+    if m := HELLO_TO_NOBODY.fullmatch(said):  # "send good morning on WhatsApp"
+        return {"to": "", "who": "last", "text": m["text"]}
+    if r := one_chat(task):
+        return r
+    if NOTHING.fullmatch(said):
+        return {"to": "", "who": "ask", "text": ""}
+    for way in NO_NAME:
+        if (m := way.fullmatch(said)) and not NOBODY.fullmatch(m["text"]) and not re.match(r"(?:me|us|my|the|this|that|it|a|an)\b", m["text"], re.I):
+            return {"to": "", "who": "last", "text": m["text"].strip(" ,")}
+    return None
+
+
+def one_chat(task):
+    said = ready(task)
     ends = said.endswith("?")
     said = END.sub("", LAST.sub("", END.sub("", said.rstrip("?"))))
     for way in WAYS:
@@ -93,6 +150,8 @@ def parts(step):
     """The fields for assistant.ps1: to, text, also (other names to look for), call. Only for a task in the WhatsApp app."""
     if step.get("action") != "task" or step.get("app") != "whatsapp" or not (one := split(step.get("task", ""))):
         return {}
+    if one.get("who"):
+        return {"who": one["who"], "text": one["text"], **({"call": True} if one.get("call") else {})}
     to = hindi.latin(one["to"]).strip()
     also = [x for family in FAMILY if to.lower().replace(" ", "") in family for x in family if x != to.lower()][:4]
     return {"to": to, "text": one["text"], **({"also": also} if also else {}), **({"call": True} if one.get("call") else {})}

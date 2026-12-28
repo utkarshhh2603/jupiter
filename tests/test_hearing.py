@@ -309,8 +309,8 @@ check("somebody else can say stop", hear(x, "Stop, stop!", OTHER)[0] == {"action
 check("and nothing else", [hear(x, t, OTHER)[0] for t in ("Jupiter, open Brave.", "Yes, do it.", "No.", "Jupiter, stop listening.")] == [None] * 4)
 x = fresh()
 x.brain = True  # brain.ps1 is there to ask
-got = hear(x, "Jupiter, play something else by them.")[0]
-check("a guess of the rules goes to the brain, with the guess", got["action"] == "think" and got["said"] == "play something else by them" and got["rules"][0]["app"] == "spotify")
+got = hear(x, "Jupiter, play something new by them.")[0]
+check("a guess of the rules goes to the brain, with the guess", got["action"] == "think" and got["said"] == "play something new by them" and got["rules"][0]["app"] == "spotify")
 check("what no rule knows too", hear(x, "Jupiter, is it going to flood tomorrow?")[0] == {"action": "think", "said": "is it going to flood tomorrow?", "rules": []})
 check("a clear command does not, but its words are kept for later", hear(x, "Jupiter, open Brave.")[0] == {**BRAVE, "said": "open Brave"})
 for text in ("Jupiter, tell Rahul I am late.", "Jupiter, write my dear friend.", "Jupiter, reply to the other one.", "Jupiter, message somebody else on WhatsApp.", "Jupiter, delete the other one."):
@@ -323,13 +323,13 @@ for text in ("Jupiter, let Rahul know I'm late.", "Jupiter, inform mom I'll be l
 check("but a wish for music is", hear(x, "Jupiter, let me know who sings this.")[0]["action"] == "think")
 check("one word is passed on: it can answer a question", hear(x, "Jupiter, Kesariya.")[0] == {"action": "think", "said": "Kesariya", "rules": []})
 check("talk about the planet is not sent", hear(x, "Jupiter is the biggest planet.")[0] is None)
-check("nor what has no name in front", hear(x, "Play something else by them.")[0] is None and hear(x, "Will it rain today?")[0] is None)
-check("nor another voice, nor an unsure one", hear(x, "Jupiter, play something else by them.", OTHER)[0] is None and hear(x, "Jupiter, play something else by them.", UNSURE)[0] is None)
+check("nor what has no name in front", hear(x, "Play something new by them.")[0] is None and hear(x, "Will it rain today?")[0] is None)
+check("nor another voice, nor an unsure one", hear(x, "Jupiter, play something new by them.", OTHER)[0] is None and hear(x, "Jupiter, play something new by them.", UNSURE)[0] is None)
 check("nor unclear sound", hear(x, "Jupiter, is it going to flood tomorrow?", score=-0.6, again="Hmm hmm.")[0] is None)
 working[0] = True
-check("while the AI works there is no thinking", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task")
+check("while the AI works there is no thinking", hear(x, "Jupiter, play something new by them.")[0]["action"] == "task")
 x = fresh()
-check("without a brain nothing changes", hear(x, "Jupiter, play something else by them.")[0]["action"] == "task" and hear(x, "Jupiter, is it going to flood tomorrow?")[0] is None)
+check("without a brain nothing changes", hear(x, "Jupiter, play something new by them.")[0]["action"] == "task" and hear(x, "Jupiter, is it going to flood tomorrow?")[0] is None)
 x.person = None
 x.person = type("Anybody", (), {"next": 0})()
 x.whose = lambda phrase, called: 1.0

@@ -58,7 +58,7 @@ function Try-Brain($words, $answer, $rules = @(), $ago = 0) {
     $did -join '|'
 }
 function Steps($list) { @{ steps = @($list) } | ConvertTo-Json -Depth 5 -Compress }
-$guess = @{ action = 'task'; task = 'play something else by them'; app = 'spotify'; query = 'something else by them' }
+$guess = @{ action = 'task'; task = 'play something new by them'; app = 'spotify'; query = 'something new by them' }
 
 if (-not $Live) {
     Check 'another place in the video' (Try-Brain 'take me near the one hour part' (Steps @{ do = 'go_to_time'; level = 3600 })) 'media seek 3600'
@@ -77,7 +77,7 @@ if (-not $Live) {
     Check 'half of the screen' (Try-Brain 'I want this over on the left half' (Steps @{ do = 'window'; words = 'left' })) 'window left'
     Check 'a picture, when they say it' (Try-Brain 'I want a nice picture of us two' (Steps @{ do = 'camera'; words = 'photo' })) 'camera photo'
     foreach ($s in 'show me how I look', 'do not take a picture now', 'open the camera thing') { Check "never the camera on a guess: $s" (Try-Brain $s (Steps @{ do = 'camera'; words = 'photo' })) '' }
-    Check 'a song it chose' (Try-Brain 'play something else by them' (Steps @{ do = 'play'; app = 'spotify'; words = 'Thunder Imagine Dragons' }) $guess) 'open spotify [Thunder Imagine Dragons]|AI spotify play Thunder Imagine Dragons on Spotify'
+    Check 'a song it chose' (Try-Brain 'play something new by them' (Steps @{ do = 'play'; app = 'spotify'; words = 'Thunder Imagine Dragons' }) $guess) 'open spotify [Thunder Imagine Dragons]|AI spotify play Thunder Imagine Dragons on Spotify'
     Check 'a video needs no AI on the screen' (Try-Brain 'search the same on YouTube' (Steps @{ do = 'play'; app = 'youtube'; words = 'lofi beats' })) 'open youtube [lofi beats]|video 1'
     Check 'the newest video of a channel' (Try-Brain 'his new one' (Steps @{ do = 'play'; app = 'youtube'; words = 'Tanmay Bhat latest video' })) 'open youtube [Tanmay Bhat]|video 1 of the channel'
     Check 'a website' (Try-Brain 'x y' (Steps @{ do = 'open'; app = 'hotstar' })) 'open brave/hotstar'
@@ -90,6 +90,7 @@ if (-not $Live) {
     Check 'and its name is not sent' "$($sent -match 'Kesariya' | Measure-Object | ForEach-Object Count)" '0'
     [void](Try-Brain 'who sings this' (Steps @{ do = 'current_song' })); Check 'who sings this' ($notes -join '|') 'Kesariya, by Arijit Singh'
     $script:song = $null; [void](Try-Brain 'who sings this' (Steps @{ do = 'current_song' })); Check 'nothing plays' ($notes -join '|') 'Nothing is playing now.'
+    Check 'a task is done without talking' "$(Try-Brain 'the screen is hurting my eyes' (Steps @{ do = 'pause' }, @{ do = 'answer'; words = 'I have dimmed it.' }))$($notes -match 'dimmed')" 'media pause'
     [void](Try-Brain 'capital of Japan' (Steps @{ do = 'answer'; words = 'Tokyo.' })); Check 'an answer is shown' "$($notes -join '|') $($did.Count)" 'Tokyo. 0'
     Check 'and is not in the log' "$($logged -match 'Tokyo' | Measure-Object | ForEach-Object Count)" '0'
 
@@ -146,11 +147,11 @@ if (-not $Live) {
     $script:song = $null; $script:brainPast.Clear(); Clear-All; $script:answers = Steps @{ do = 'nothing' }
     [void](Step-Assistant ([pscustomobject]@{ action = 'open'; app = 'spotify'; query = 'Time Pink Floyd'; said = 'search Time on Spotify'; at = Get-Now })); [void](Try-Brain 'and now' (Steps @{ do = 'nothing' }))
     Check 'nor a singer that was added on the laptop' "$([bool]($sent[0] -match 'Pink Floyd')) $([bool]($sent[0] -match 'search Time on Spotify'))" 'False True'
-    [void](Try-Brain 'something else by them' (Steps @{ do = 'play'; app = 'youtube'; words = 'Thunder' })); [void](Try-Brain 'and now' (Steps @{ do = 'nothing' }))
+    [void](Try-Brain 'something new by them' (Steps @{ do = 'play'; app = 'youtube'; words = 'Thunder' })); [void](Try-Brain 'and now' (Steps @{ do = 'nothing' }))
     Check 'but what Google chose is remembered' "$([bool]($sent[0] -match 'Thunder'))" 'True'
 
-    [void](Try-Brain 'something else by them' (Steps @{ do = 'answer'; words = 'Tokyo.' }))
-    Check 'the log has the request and what was chosen, not the answer' "$([bool]($logged -match 'something else by them')) $([bool]($logged -match 'the brain.*: answer')) $([bool]($logged -match 'Tokyo'))" 'True True False'
+    [void](Try-Brain 'something new by them' (Steps @{ do = 'answer'; words = 'Tokyo.' }))
+    Check 'the log has the request and what was chosen, not the answer' "$([bool]($logged -match 'something new by them')) $([bool]($logged -match 'the brain.*: answer')) $([bool]($logged -match 'Tokyo'))" 'True True False'
     foreach ($w in "don't close Spotify", 'without closing Spotify', 'never close it', 'Spotify band mat karo', 'close nahi karna hai') { Check "no close: $w" (Try-Brain $w (Steps @{ do = 'close'; app = 'spotify' })) '' }
 
     # One word is only an answer to its question.
@@ -193,7 +194,7 @@ if ($Model) { $script:BrainModels = @($Model) }
 $h = -join [char[]](0x0907, 0x0938, 0x0915, 0x0947, 0x0020, 0x0932, 0x093F, 0x0930, 0x093F, 0x0915, 0x094D, 0x0938, 0x0020, 0x0926, 0x093F, 0x0916, 0x093E, 0x0913)   # "show its lyrics"
 $imagine = 'played "Believer Imagine Dragons" in spotify'; $lofi = 'searched for "lofi beats" in youtube'
 $rows = @(
-    @($imagine, 'play something else by them', '^play spotify (?!.*believer).*imagine dragons'), @($imagine, 'unka koi aur gaana lagao', '^play spotify (?!.*believer).*imagine dragons'),
+    @($imagine, 'play something new by them', '^play spotify (?!.*believer).*imagine dragons'), @($imagine, 'unka koi aur gaana lagao', '^play spotify (?!.*believer).*imagine dragons'),
     @($lofi, 'search the same on Spotify', '^(search|play) spotify .*lo-?fi'), @($lofi, 'ab wahi cheez Brave pe dhundo', '^search brave .*lo-?fi'), @($lofi, 'no I meant on Spotify', '^(search|play) spotify .*lo-?fi'),
     @('opened calculator; opened spotify', 'close the first one', '^close calculator'), @('opened calculator; opened paint', 'close both', '^close (calculator.*close paint|paint.*close calculator)'),
     @('opened calculator; opened paint', 'dono band kar do', '^close (calculator.*close paint|paint.*close calculator)'), @('played "Kesariya" in spotify', $h, '^lyrics'),
@@ -211,9 +212,9 @@ $rows = @(
     @('', 'go back to the last page', '^page .*back'), @('', 'pause the music and open YouTube', '^pause.*open youtube'), @('', "I can't hear it properly", '^louder'), @('', 'awaaz bahut zyada hai', '^quieter'), @('volume 40', 'put it back to where it was at 70', '^volume_to  ?70'),
     @('', 'play the new video of Tanmay Bhat', '^play youtube .*tanmay.*latest video'), @('', 'play read by see the mout', '^play spotify .*red.*seedhe maut'), @('', 'put the match on', '^(play hotstar|open hotstar|ask|search)'), @('', 'play Stranger Things', '^play netflix'),
     @('you asked: Do you want it on Spotify or YouTube?; they said: play the song Perfect', 'the second one', '^play youtube .*perfect'), @('', 'open Hotstar and Spotify', '^open (hotstar.*open spotify)'),
-    @($imagine, 'play another song by them', '^play spotify (?!.*believer)(?=.*imagine dragons).{22,}'), @('played "Skyfall Adele" in spotify', 'play another song by Jupiter', '^play spotify (?!.*jupiter)'), @('', 'play random song by Adele', '^play spotify (?=.*adele).{13,}'),
+    @($imagine, 'play one more song by them', '^play spotify (?!.*believer)(?=.*imagine dragons).{22,}'), @('played "Skyfall Adele" in spotify', 'play one more song by Jupiter', '^play spotify (?!.*jupiter)'), @('', 'play random song by Adele', '^play spotify (?=.*adele).{13,}'),
     @($imagine, 'start a jam', '^(screen_task spotify|ask|cannot)'), @($imagine, "open Spotify's queue", '^screen_task spotify'), @('', "open Veritasium's YouTube page", '^channel .*veritasium'), @('', 'close Wikipedia', '^close brave .*wikipedia'),
-    @('muted the sound', 'mute Spotify, not the system', '^(unmute \+ )?mute spotify'), @('', 'I want the in-app sound of Spotify to be 20', '^volume_to spotify.*20'), @('', 'I want the volume to be 20', '^volume_to  ?20'), @('', 'open Wikipedia', '^search brave .*wikipedia'),
+    @('muted the sound', 'mute Spotify, not the laptop', '^(unmute \+ )?mute spotify'), @('', 'I want the in-app sound of Spotify to be 20', '^volume_to spotify.*20'), @('', 'I want the volume to be 20', '^volume_to  ?20'), @('', 'open Wikipedia', '^search brave .*wikipedia'),
     # Quick things in words that no rule knows
     @('', 'I want to see the part at about one and a half hours', '^go_to_time +5400'), @('', 'I missed what he just said', '^skip_back'), @('', 'the screen is hurting my eyes', '^laptop +darker'),
     @('', 'get rid of all these windows', '^window +show desktop'), @('', 'I want to read further down', '^page .*down'), @('', 'I closed that page by accident, bring it back', '^page .*reopen tab'),

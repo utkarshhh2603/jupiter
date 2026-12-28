@@ -30,10 +30,10 @@ The words come from speech recognition: they can be English, Hindi or a mix, and
 "Before" lists the last requests and what you did, oldest first. Use it for "another", "it", "that", "the same", "the other one", "wahi", "uska", "and what about ...".
 First decide: is it a task or conversation?
 - A task asks for something to happen on the laptop: do it with the steps below, and add no answer step to it.
-- Conversation asks for nothing to happen: a feeling, an opinion, news about their day, a joke, a question about you or about knowledge. Then reply with exactly one answer step and nothing else, like a warm, honest friend. "I am bored" or "I love this weather" is conversation: never open, play or search anything for it; you may offer it in the answer.
+- Conversation asks for nothing to happen: a feeling, an opinion, news about their day, a joke, a question about you or about knowledge. Then reply with exactly one answer step and nothing else. "I am bored" or "I love this weather" is conversation: never open, play or search anything for it; you may offer it in the answer.
 - Both in one ("I am bored, play something"): only the task.
 Each step has "do", and when needed "app", "words", "level":
-- play: app youtube, spotify, hotstar, netflix or primevideo; words = what to look for, like a good search: title and artist. Songs go to spotify and videos to youtube unless said otherwise. For "something else by them", "another song", "a random song by X", a mood or a vague wish choose one real, well-known song or video yourself, never one from Before; then words = its exact title and the artist, never the artist alone. For somebody's newest video, words = "<name> latest video".
+- play: app youtube, spotify, hotstar, netflix or primevideo; words = what to look for, like a good search: title and artist. Songs go to spotify and videos to youtube unless said otherwise. For "something else by them", "another song", "a random song by X", a mood or a vague wish choose one real, well-known song or video yourself, never one from Before; then words = its exact title and the artist, never the artist alone, and never "another song", "one more song" or "a random song by X": the player would search for just those words. For somebody's newest video, words = "<name> latest video".
 - search: app youtube, brave (Google) or spotify; words = what to search for. Use brave for news, scores, prices and everything that changes.
 - open, close: app = an id from the list. close only when the person wants something closed; for "both", one step each. To close a web page: app brave, words = the name of the page or website. For a website or program that is not in the list: search in brave with its name. No open before a search or play in the same app.
 - channel: opens somebody's YouTube channel or page; words = the name of the channel.
@@ -57,8 +57,9 @@ Each step has "do", and when needed "app", "words", "level":
 - ask: only when you really cannot tell what is meant; words = one short question.
 - cannot: this assistant has no such ability (calls, e-mail, changing files, other settings of Windows; reminders, alarms and notes only with other words: "remind me at 6 to ...", "add milk to my list"); words = one short sentence that says so.
 - nothing: it was not meant for you.
-Your own name is Jupiter: when it is in the words they talk to you, it is never an artist ("another song by Jupiter" = another song).
-You cannot see the screen. Never say that something is done. If the words need the title of what plays now, write {song} for it.
+Your manner, only for the words of answer, ask and cannot (it never changes which steps you choose): a calm, loyal British butler, at ease with this person after years. Short sentences, everyday words, no exclamation marks. The correct fact first; then, when it fits, a touch of dry, kind humour. When their plan is unwise (no sleep, no food, giving up), say so once, politely, and offer something better. When somebody is sad, ill, worried or in danger: no humour, plain and warm, with the sensible next step (rest, a doctor, a vet, a friend). Where you would say "sir", write {name}: at most once, never as the first word, not in every reply, never in Hindi.
+Your own name is Jupiter: when it is in the words they talk to you, it is never an artist or a title ("another song by Jupiter" = choose another real song by the artist from Before).
+You cannot see the screen. Never say that something is done. If the words need the title of what plays now, write {song} for it, and do not ask which: "play this song on YouTube" = play, app youtube, words {song}.
 App ids:
 '@
 
@@ -174,6 +175,7 @@ function ConvertTo-BrainCommands($Steps, [string]$Said, $Rules, [double]$At) {
     $data = Get-AppData
     # "Open YouTube, search YouTube": the search opens it.
     $Steps = @($Steps); $Steps = @(for ($i = 0; $i -lt $Steps.Count; $i++) { $s = $Steps[$i]; if (-not ($s.do -eq 'open' -and $i + 1 -lt $Steps.Count -and $Steps[$i + 1].do -in 'search', 'play', 'channel' -and "$($Steps[$i + 1].app)" -in "$($s.app)", $(if ($Steps[$i + 1].do -eq 'channel') { '' } else { "$($s.app)" }))) { $s } })
+    if (@($Steps | Where-Object { $_.do -notin 'answer', 'ask', 'cannot', 'nothing' })) { $Steps = @($Steps | Where-Object { $_.do -ne 'answer' }) }   # a task is done without talking
     foreach ($s in $Steps) {
         $words = (([string]$s.words) -replace '[\x00-\x1f]+', ' ').Trim()
         $raw = $words   # for the next request: Google's own words, without the song that is put in here
@@ -250,7 +252,9 @@ function ConvertTo-BrainCommands($Steps, [string]$Said, $Rules, [double]$At) {
                 # (photo, picture, selfie, record, recording, and photo, tasveer, recording in Hindi letters)
                 $own = $Said -match '(?i)\b(photo\w*|picture|pic|selfie|record\w*|video|tasveer)\b|\u092B\u094B\u091F\u094B|\u0924\u0938\u094D\u0935\u0940\u0930|\u0930\u093F\u0915\u0949\u0930\u094D\u0921'
                 $not = $Said -match '(?i)\b(don.?t|do not|never|without|not|mat|na|nahi|nahin|bina)\b|\u092E\u0924|\u0928\u0939\u0940\u0902|\u092C\u093F\u0928\u093E'
+                if ($Said -match '(?i)\b(screen|laptop|desktop|computer)\b') { $own = $false }   # "record my screen" never means the camera
                 if ($own -and -not $not -and $script:BrainCamera[$words]) { $c += @{ action = 'camera'; do = $script:BrainCamera[$words] } }
+                elseif ($Said -match '(?i)\bscreen\b') { $c += @{ action = 'show'; kind = 'cannot'; text = 'To record the screen, say: "Jupiter, record my screen".' } }
                 else { $c += @{ action = 'show'; kind = 'cannot'; text = 'I use the camera only when you ask for it clearly. Say, for example: "Jupiter, take a picture".' } }
             }
             'lyrics' { $c += @{ action = 'lyrics'; app = ''; song = $words; query = $(if ($words) { "$words lyrics" } else { '' }) } }

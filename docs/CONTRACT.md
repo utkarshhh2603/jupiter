@@ -42,7 +42,7 @@ In `app\`, if nothing else is said.
 | `write` | `text` | "write good morning", "hello likho" |
 | `edit` | `edit`: newline, delete_that, delete_word, select_all, copy, cut, paste, undo, redo, save, enter | "delete that", "sab select karo", "send it" |
 | `task` | `task`: the request in the person's words, `app`: app id or "" (the app in front), sometimes `query`: what to open the results for first. With `sum` (the keys for Calculator, "23*24") or `last` (the video watched last) it is done without the AI | "calculate 5 plus 6 times 7", "play Believer": anything that no other row covers |
-| `task` with app `whatsapp` | from `message.py`: `to` (in English letters), `text` ("" : only open the chat), sometimes `also` (other names to look for: mom, mummy), `call`. Without `to` nothing is done | "tell Neha that I am late", "open the chat with Neha" |
+| `task` with app `whatsapp` | from `message.py`: `to` (in English letters), `text` ("" : only open the chat), sometimes `also` (other names to look for: mom, mummy), `call`. Instead of `to` there can be `who`: `self` (the chat marked "(You)", looked for with the setting `name`), `last` (him, her, or nobody was named: the chat opened in the last 5 minutes) or `ask`. Without both nothing is done. A task without an app never goes to WhatsApp | "tell Neha that I am late", "open the chat with Neha" |
 | `media` | `do`: a list of play, pause, next, previous, mute, unmute, "volume 50", "volume +10", "seek 3600" (seconds from the beginning), "seek +30", "seek -10", "shuffle on", "shuffle off", "repeat one", "repeat on", "repeat off"; `app` or ""; `task`: the words, for the AI when no player answers | "pause", "volume up", "gaana band karo" |
 | `unclear` | `heard` | "close 45": a close without a known app. The person is asked to say it again |
 | `screen` | `on`: true or false; `app` or "". `else`: "minimize" for "minimize it": the window, when nothing is in full screen | "full screen", "remove full screen" |
@@ -51,7 +51,7 @@ In `app\`, if nothing else is said.
 | `laptop` | `do`: "brightness 50", "brightness +20", battery, time, date, screenshot, lock, wifi, bluetooth, "wifi off", "bluetooth on"; sleep, shutdown, restart (with `ask`: only after a yes and a countdown of 10 seconds) | "increase the brightness" |
 | `timer` | `do`: start (`instead`: takes the place of the one set just before), ask, left, cancel, snooze, not later; `kind`: timer, alarm, reminder, action (with `steps`: done later); `label`; `seconds`, or `h`, `m`, `half` ("either": before or after noon is not known), `day`; `all`; `every` (daily, weekdays, weekends or "Monday,Thursday") or `everySeconds` when it comes again; `again` (cancel only what comes again) | "remind me at 6 to call mom" |
 | `note` | `do`: add (`items`), show, remove (`what`), clear, restore, secret (a password: refused) | "add milk to my list" |
-| `file` | `do`: latest, find (`name`, `open`); `kind`: "", pdf, document, presentation, sheet, picture, video, song, screenshot, photo, folder | "find the file resume" |
+| `file` | `do`: latest, find (`name`, `open`); `kind`: "", pdf, document, presentation, sheet, picture, video, song, screenshot, photo, recording (camera), folder | "find the file resume" |
 | `weather` | `do`: show, rain, city; `city`; `day`: "", tomorrow or a weekday | "will it rain today" |
 | `routine` | `do`: run (`name`, `steps`: a list of commands), show (`names`, `wrong`) | "study mode" |
 | `own` | `do`: again, undo level, ask name, brief, song (what plays now) | "good morning" |
@@ -59,13 +59,13 @@ In `app\`, if nothing else is said.
 | `setting` | `what`: speak, follow, autostart, dot; `value` | "be quiet", "always need your name" |
 | `camera` | `do`: photo, record, stop | "take a picture" |
 | `pick` | `n`: 1 to 5; `file`: true when a file was named ("the third file"). Within 90 seconds of a list of files it means that list; `task`: the words, for the AI when it does not work | "play the second video" |
-| `lyrics` | `app`: "", spotify or brave; `song` and `query`: the words, or "". `off`: true closes them | "open lyrics", "open lyrics of Red" |
+| `lyrics` | `app`: "", spotify or brave; `song` and `query`: the words, or "". `off`: true closes them | "open lyrics", "open lyrics of blue" |
 | `yes` / `no` | `named`: false when it was said without the name | "yes do it", "haan karo" / "no", "cancel", "mat karo", "stop" |
 | `called` | | "Jupiter" alone: the next phrase, within 8 seconds, needs no name |
 | `unknown_app` | `heard`: the name | "open Telegram" (assistant explains why not) |
 | `stop` | | "stop listening", "band karo sunna" |
 
-| `think` | `said`: the words, `rules`: what the fixed rules made of them (a list of commands, can be empty) | "play something else by them", "who sings this" |
+| `think` | `said`: the words, `rules`: what the fixed rules made of them (a list of commands, can be empty) | "play something new by them", "who sings this" |
 
 `think` is printed only with `--think` (there is a Gemini key and no `-NoBrain`). `grammar.for_brain` decides: a guess of the rules (`unclear`,
 `unknown_app`, an AI task without a `query`, words that point back such as "the same") or a request that no rule knows. With `--think` every
@@ -124,7 +124,7 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 `quick_command` in grammar.py is tried before every other rule except "stop" and "close it", and only fits whole sentences.
 
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
-`talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
+`talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json. Manner: a calm British butler, short and a little dry; `{name}` at most once, never first; no exclamation marks; serious answers stay plain (`test_manner.py`). `Get-Regret` makes problems polite, aloud only. The brain writes `{name}` too: `Show-Words` fills it in, and the question that goes back to the brain keeps the placeholder. Tasks stay silent, questions before sending or shutting down stay literal.
 
 `hindi.py`: Whisper writes spoken Hindi in Hindi letters; `latin()` writes it the way the rules read it. `command()` looks a second time with that when the first look was not sure. Words to write or to send stay as they were said.
 `Listener.which_app`: when no app was clear, or "open Word" was heard, the sound is read a second time with WhatsApp in the hint. For Word it changes only when WhatsApp fits the sound better, and never for "close".

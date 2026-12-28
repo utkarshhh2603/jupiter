@@ -649,6 +649,14 @@ function Close-VaTab([string]$Title, [string]$Browser, $Window, [scriptblock]$Sh
 # Asks a window to close, like its X button, so a program can still ask to save. Only windows the assistant opened.
 # Apps with closeAny in apps.json have nothing to lose (Calculator, Spotify): there every window goes. Of your own
 # browser one window goes, with its tabs: the one on top.
+# "Close all Hotstar tabs": one after the other, each with the same care as one alone.
+function Close-AllOf([string]$Site) {
+    $n = 0
+    do { $r = Close-App -Id (Get-VaSite $Site).in -Site $Site; if ($r.Ok) { $n++ } } while ($r.Ok -and $n -lt 8 -and -not $script:AssistantDryRun)
+    if ($n -gt 1 -and $r.Message -match 'is not open') { return New-VaResult $true "$n tabs of $((Get-VaSite $Site).title) are closed." }
+    if ($n -eq 1 -and $r.Message -match 'is not open') { return New-VaResult $true "$((Get-VaSite $Site).title) is closed." }
+    $r
+}
 function Close-App {
     param([string]$Id, [string]$Site)
     try {
@@ -794,6 +802,7 @@ function Find-VaButton([long]$Handle, [string]$Pattern, [double]$Seconds) {
         Start-Sleep -Milliseconds 300
     } while ($clock.Elapsed.TotalSeconds -lt $Seconds)
 }
+function Set-VaButtonFocus($Button) { try { $Button.Element.SetFocus(); Start-Sleep -Milliseconds 200; $true } catch { $false } }
 function Invoke-VaButton($Button) {
     $p = $null
     if ($Button.Element.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); return $true }

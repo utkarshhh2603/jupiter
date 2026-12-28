@@ -59,9 +59,9 @@ BAD = re.compile(r"\b(?:accident|reject\w*|cancel\w*|stolen|robbed|lost|broke|br
 GOOD = re.compile(r"\b(?:promot\w+|married|marriage|wedding|shaadi|engaged|pregnant|expecting|baby|bought|new (?:job|phone|car|bike|house|flat|laptop|scooter)|selected|admission|scholarship|finished|completed|quit smoking|stopped smoking|proud|lucky|"
                   r"visiting|coming (?:over|home|tomorrow|today)|going on a date|date tonight|in love|crush|got (?:the|a) (?:job|visa|raise|offer|award|prize)|better now|recovered|graduat\w+|topped|birthday|anniversary)\b")
 SORRY = ["I am sorry to hear that, {name}. That stays between us.", "That does not sound easy, {name}. I hope it gets better soon.", "Oh no. I hope things turn out well, {name}."]
-GLAD = ["That is great news, {name}! It stays between us.", "How nice! I am happy for you, {name}.", "Wonderful! I wish you all the best, {name}."]
+GLAD = ["Excellent news, {name}. It stays between us.", "I am very pleased for you, {name}.", "Splendid. I wish you all the best, {name}."]
 SAFE = "I am sorry. That is not okay, and it is not your fault. If you are in danger, call 112. Please tell someone you trust."
-OURS = [*SORRY, *GLAD, SAFE, "Thank you for telling me. That stays between us.", "Okay, {name}. That stays between us.", "I see. Thanks for telling me, {name}.", "Got it, {name}."]
+OURS = [*SORRY, *GLAD, SAFE, "Thank you for telling me. That stays between us.", "Very good, {name}. That stays between us.", "I see. Thank you for telling me, {name}.", "Understood, {name}."]
 # A question about it: what the person told Jupiter to remember.
 ASKED = re.compile(rf"(?:(?:do you know |tell (?:mein|me) )?(?:what|which) (?:is|was) (?:my|our) (?!ip |mac |web |screen )(?P<a>(?:\w+ )?{FACT})|(?:when|what time) (?:is|are) (?:my|our|the) (?P<b>(?:next )?(?:\w+ )?{EVENT})|(?:mera|meri) (?P<c>(?:\w+ )?{FACT}) (?:kya|kitna|kitni) hai|(?:mera|meri) (?P<d>(?:\w+ )?{EVENT}) kab hai)(?: again| now)?")
 FIND = re.compile(rf"(?:find|search(?: for)?|look(?: for)?|show(?: (?:mein|me))?|open) (?:my|mera|meri) (?P<x>(?:\w+ )?{PAPERS}(?: (?:card|copy|pdf|file|photo|scan))?)(?: (?:pdf|file|on (?:my|the|this) laptop))?|(?:mera|meri) (?P<y>(?:\w+ )?{PAPERS}(?: card)?) (?:dhundo|dhund do|kholo|khol do|dikhao|dikha do|kahan hai)")

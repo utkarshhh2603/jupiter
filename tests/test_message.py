@@ -27,12 +27,12 @@ for line in open(os.path.join(here, "people_message.txt"), encoding="utf-8"):
     to, text, said = [x.strip() for x in line.replace(":: ::", "::  ::").split("::", 2)]
     for t in [x.strip() for x in said.split(" | ")]:
         r = message.split(t) or {"to": "-", "text": ""}
-        check(t, (r["to"].lower(), r["text"].lower()) == (to.lower(), text.lower()), r)
+        check(t, ((r.get("who") or r["to"]).lower(), r["text"].lower()) == (to.lower(), text.lower()), r)
         if to != "-":  # and through everything that comes before it
             c = grammar.command(f"Jupiter, {t}", names) or {}
             check(f"a WhatsApp request: {t}", c.get("action") == "task" and c.get("app") == "whatsapp", c)
             p = message.parts(c)
-            check(f"the same person and words: {t}", p.get("text", "").lower() == text.lower() and p.get("to", "").isascii(), p)
+            check(f"the same person and words: {t}", p.get("text", "").lower() == text.lower() and p.get("to", "").isascii() and (p.get("who") == to if to in ("self", "last", "ask") else "who" not in p), p)
 for step in ({"action": "task", "app": "whatsappweb", "task": "send hi to Rahul"}, {"action": "write", "text": "send hi to Rahul"}, {"action": "task", "app": "spotify", "task": "play hi"}):
     check(f"not for the app: {step}", message.parts(step) == {})
 check("mom has other names", message.parts({"action": "task", "app": "whatsapp", "task": "tell mom hi"})["also"][0] == "mummy")

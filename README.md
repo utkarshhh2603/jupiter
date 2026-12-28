@@ -8,8 +8,9 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
 - **Clear requests work without an AI service:** open and close apps, play videos on YouTube, search on YouTube and Spotify, pause and
   volume (of the laptop or of one app), full screen, lyrics, sums, dictation, another place in a video ("go to 1 hour"), scrolling and tabs,
   windows side by side, brightness, battery, screenshots, timers and reminders, a list, finding files, Wi-Fi, lock and shut down (it asks
-  first), your own routines. The weather comes from [Open-Meteo](https://open-meteo.com). Also the camera, only when you ask for a picture or a recording.
-- **Unclear ones are understood too:** "play something else by them", "close both", "who sings this". Then Google Gemini is asked what you
+  first), your own routines. The weather comes from [Open-Meteo](https://open-meteo.com). Also the camera, only when you ask for a picture or a recording,
+  and "record my screen" (without sound, into your Videos folder).
+- **Unclear ones are understood too:** "play something new by them", "close both", "who sings this". Then Google Gemini is asked what you
   meant. It can only choose from what Jupiter can already do.
 - **WhatsApp messages in the desktop app:** "tell Neha on WhatsApp that I will be late". It finds the chat, writes the words and asks before it
   sends. Without the AI: Windows reads the names in the WhatsApp window, on your laptop.
@@ -18,7 +19,8 @@ A voice assistant for Windows 11 that understands English, Hindi and a mix of bo
 - **It knows a task from a conversation:** "volume 40" is done without a word, "I am bored" gets an answer. Somebody else who says "Hi Jupiter" is
   greeted, but it takes orders only from your voice.
 - **You can teach it by voice:** "when I say movie time, open Hotstar and set the volume to 60". Then "movie time" is enough. That stays on your laptop.
-- **It answers aloud,** with a voice of Windows or one of eight human voices that are made on your laptop ("change your voice to Heart").
+- **It answers aloud,** in the manner of a calm British butler, with a voice of Windows or one of ten human voices that are made on your laptop
+  ("change your voice to George").
   Units, dates, spelling and the like it answers by itself, without the internet.
 - **It can learn your names:** songs, singers and channels from your own last month of YouTube (in Brave) and Spotify. Only when you
   start that yourself, and the list stays on your laptop.

@@ -33,7 +33,7 @@ Check 'only these may be used as a whole, with your own account' (($data.apps | 
 Check 'these stay blocked inside them too' (($data.blocked | Where-Object always).title -join ', ') 'Password manager, Authenticator, Banking and payments'
 Check 'the tips fit into Jupiter''s notes (5 lines of 200 letters)' (($data.apps | Where-Object { $_.tips -and ($_.tips.Count -gt 5 -or ($_.tips | Where-Object { $_.Length -gt 200 })) }).id -join ',') ''
 Check 'words of chats are marked, so that they are not logged' (($data.apps | Where-Object chat).id -join ' ') 'whatsapp whatsappweb'
-Check 'every website is a safe link in a browser the AI may use' (($data.sites | Where-Object { $s = $_; -not (Get-VaApp $s.in).whole -or @($s.url, $s.search | Where-Object { $_ -and $_ -notmatch '^https://www\.[a-z]+\.com/' }) -or -not $s.page }).id -join ',') ''
+Check 'every website is a safe link in a browser the AI may use' (($data.sites | Where-Object { $s = $_; -not (Get-VaApp $s.in).whole -or @($s.url, $s.search | Where-Object { $_ -and $_ -notmatch '^https://(www\.[a-z]+\.com|claude\.ai)/' }) -or -not $s.page }).id -join ',') ''
 Check 'Hindi names were read correctly' ([int][char]$data.apps[0].say[2][0]) 0x0928
 
 Write-Host 'Launch targets on this computer (found, not started)'
@@ -408,6 +408,9 @@ try {
     Check 'the window that shows it is used again' "$((Open-App -Id 'brave' -Site 'hotstar' -Query 'the match' -Reuse).Ok) $($started.Count - $n)" 'True 1'
     $pressed.Clear(); $desk.OnKey = { $desk.Windows["$($desk.Front)"].Title = 'New Tab - Brave' }
     Check 'its tab is closed, the window stays' "$((Close-App -Id 'brave' -Site 'hotstar').Message) $($pressed -join ',') $([bool]$desk.Windows['45'])" 'Hotstar is closed. Ctrl+87 True'
+    $desk.OnKey = $null
+    $script:tabs = 3; $desk.Windows['45'].Title = 'JioHotstar - Brave'; $desk.OnKey = { $script:tabs--; $desk.Windows["$($desk.Front)"].Title = $(if ($script:tabs) { "JioHotstar $($script:tabs) - Brave" } else { 'New Tab - Brave' }) }
+    Check 'all tabs of a website' "$((Close-AllOf 'hotstar').Message) $($script:tabs)" '3 tabs of Hotstar are closed. 0'
     $desk.OnKey = $null
     Check 'no such window' "$((Close-App -Id 'brave' -Site 'hotstar').Message)" 'Hotstar is not open in Brave.'
 

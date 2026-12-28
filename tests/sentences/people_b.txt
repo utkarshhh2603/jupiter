@@ -19,7 +19,7 @@ pick:3 :: open the third one | play the 3rd video | teesri video lagao | watch t
 pick:5 :: play the fifth video | open the 5th one | paanchva video chalao
 close:tab :: please close this tab | close the open tab | shut this tab | is page ko band karo | close this tab please | remove this tab | current tab band karo
 close:front :: close it | close this | ise band karo
-close:whatsappweb :: please close WhatsApp on Brave | close the WhatsApp page | shut WhatsApp in Brave | close WhatsApp in my browser | close the WhatsApp that is open in Brave | Brave wala WhatsApp band karo
+close:whatsappweb :: please shut WhatsApp on Brave | close the WhatsApp page | shut WhatsApp in Brave | close WhatsApp in my browser | close the WhatsApp that is open in Brave | Brave wala WhatsApp band karo
 close:youtube :: can you close YouTube | YouTube ko band karo | close YouTube please | close the YouTube page | leave YouTube | close my YouTube tab
 close:spotify :: can you close Spotify | Spotify ko band kar do | close the music app | close Spotify app | please quit Spotify | Spotify exit karo | close Spotify completely | close spotifi
 close:whatsapp :: close WhatsApp | WhatsApp band karo | please close WhatsApp | shut down WhatsApp | close my WhatsApp | close whats app

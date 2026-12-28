@@ -28,5 +28,20 @@ College Group :: class is cancelled :: send class is cancelled to College Group 
 मम्मी :: मैं लेट हूं :: मम्मी को मैसेज भेजो कि मैं लेट हूं
 Rahul :: :: send Rahul a message | Rahul ko message bhejo | message Rahul on WhatsApp | reply to Rahul on WhatsApp | open Rahul's chat on WhatsApp | WhatsApp pe Rahul ka chat kholo | read my last message from Rahul on WhatsApp | open the chat with Rahul on WhatsApp | show me Rahul's messages on WhatsApp | Rahul ko WhatsApp karo | send a message to Rahul on WhatsApp
 राहुल :: :: व्हाट्सएप पर राहुल को मैसेज भेजो | राहुल को मैसेज करो
-- :: :: how many unread messages do I have on WhatsApp | archive all my chats on WhatsApp | who texted me on WhatsApp | send a message on WhatsApp
+- :: :: how many unread messages do I have on WhatsApp | archive all my chats on WhatsApp | who texted me on WhatsApp
 Rahul :: :: call Rahul on WhatsApp | video call Rahul on WhatsApp | WhatsApp pe Rahul ko call karo | open WhatsApp and search for Rahul | open the chat with Rahul | open Rahul's chat
+# self: the chat with yourself. last: "him", "her", or nobody at all, so the chat that was opened last. ask: neither who nor what.
+self :: hi :: send hi to myself on WhatsApp | text me hi on WhatsApp | send myself a message saying hi | message myself hi | send a message to myself saying hi | send hi to my own number on WhatsApp | send hi to me on WhatsApp | khud ko WhatsApp pe hi bhejo | apne aap ko hi bhejo
+self :: this is a test :: tell myself on WhatsApp that this is a test | send a message to my own number saying this is a test | send this is a test to myself on WhatsApp | write a message to myself saying this is a test
+self :: buy milk at 5 :: message myself buy milk at 5 | send a message to my own WhatsApp saying buy milk at 5 | send me a message on WhatsApp saying buy milk at 5
+self :: :: send a message to myself on WhatsApp | send a message to me on WhatsApp | send a text to my own WhatsApp | send a message to my own number | message myself | message me on WhatsApp | open my own chat | open my chat | open my own chat on WhatsApp | open my chat on WhatsApp | open the chat with myself | open the chat with me | open my own WhatsApp message | open my own WhatsApp chat | open my chat with myself | send myself a message | khud ko message bhejo | apne aap ko WhatsApp karo
+last :: hey :: text him hey | text him, hey | text her hey | message them hey | send him hey | send her a message saying hey | send hey to him on WhatsApp | usko hey bhejo | unko message bhejo ki hey
+last :: I am late :: tell him I am late | tell her that I am late | tell them on WhatsApp that I am late | let him know that I am late
+last :: come home :: tell him to come home | ask her to come home
+last :: see you :: takes time, see you | take him, see you
+last :: hello :: send hello on WhatsApp | send a message saying hello | send a message on WhatsApp saying hello | write a WhatsApp message saying hello
+ask :: :: send a message on WhatsApp | send a WhatsApp message | send a message | mujhe WhatsApp pe message bhejna hai
+Rahul :: call me on my number :: tell Rahul to call me on my number | message Rahul that call me on my number
+Rahul :: I will do it myself :: tell Rahul I will do it myself | tell Rahul that I will do it myself
+Rahul :: tell him I am late :: message Rahul saying tell him I am late
+- :: :: send me a joke | message me when the match starts | tell me a joke | tell me about him | remind me to text him | ask me a question | tell us a story

@@ -16,7 +16,7 @@ pick:1 :: play the first one please | go for the first video | can you open the 
 pick:2 :: play the second one on the page | I said the second one | can you click on the second video | dusri wali video chalao | second one please | number two please | not the first one the second one
 pick:3 :: can you play the third video | the third one please | teesra wala chalao | go to the third video
 close:tab :: tab close kar do | can you shut this tab | I want to close this tab | close the tab I am on | close this tab now
-close:whatsappweb :: can you please close WhatsApp on Brave | WhatsApp ka tab band karo | close WhatsApp on my browser | remove the WhatsApp tab
+close:whatsappweb :: can you please shut WhatsApp on Brave | WhatsApp ka tab band karo | close WhatsApp on my browser | remove the WhatsApp tab
 close:youtube :: I want to close YouTube | YouTube band kar do yaar | YouTube close kar do | please quit YouTube | done with YouTube
 close:spotify :: Spotify ko close karo | close my Spotify | close down Spotify | can you quit Spotify for me
 close:front :: close this window | close it please | ise close karo

@@ -84,7 +84,7 @@ function Get-Now { ([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds }
 function Write-Note([string]$text, [string]$color = 'Gray', [string]$logAs, [switch]$Quiet) {
     Write-Host "  $text" -ForegroundColor $color
     Write-Log "   $(if ($logAs) { $logAs } else { $text })"
-    if ($color -eq 'Yellow' -and -not $logAs -and -not $Quiet) { Invoke-Speech $text }
+    if ($color -eq 'Yellow' -and -not $logAs -and -not $Quiet) { Invoke-Speech (Get-Regret $text) }
 }
 
 # The other files answer with text, or with an object that has Ok and Message, and Say when other words are said aloud.
@@ -95,7 +95,7 @@ function Show-Result($result, [switch]$Answer) {
         if ($r -is [string]) { Write-Note $r }
         elseif ($r.PSObject.Properties['Message']) {
             Write-Note $r.Message $(if ($r.Ok) { 'Green' } else { 'Yellow' }) $r.LogAs -Quiet:([bool]$r.Say)
-            if ($r.Say) { if ($r.Long) { Invoke-Speech $r.Say 600 } else { Invoke-Speech $r.Say } } elseif ($Answer -and $r.Ok) { Invoke-Speech $r.Message }
+            if ($r.Say) { $say = if ($r.Ok) { $r.Say } else { Get-Regret $r.Say }; if ($r.Long) { Invoke-Speech $say 600 } else { Invoke-Speech $say } } elseif ($Answer -and $r.Ok) { Invoke-Speech $r.Message }
         }
     }
 }
@@ -284,21 +284,35 @@ function Test-AskFirst([string]$task, $app, [switch]$WordsOnly) {
     ($AskFirst -and -not $WordsOnly) -or [bool]$app.chat -or $task -match "(?i)\b(?:$english|$hinglish)\b|$hindi"
 }
 
+# "Switch to video" and "start the video" mean the camera only while Camera is in front.
+function Start-CameraWords([string]$Said) {
+    $s = ($Said -replace '(?i)\b(please|jupiter|try again|again|now|can you|and)\b', ' ' -replace '[^\w ]', ' ' -replace '\s+', ' ').Trim()
+    $do = switch -Regex ($s) {
+        '(?i)^(switch|change|go) (it )?(to|into) (the )?(video|photo|picture)( mode)?$' { if ($Matches[5] -eq 'video') { 'video mode' } else { 'photo mode' }; break }
+        '(?i)^(start|begin|take|record|make) (taking |recording |making )?(a |the |another )?(new )?(video|recording)$' { 'record'; break }
+        '(?i)^(stop|end|finish) (taking |recording )?(a |the )?(video|recording)$' { 'stop'; break }
+    }
+    if (-not $do -or (Get-FrontApp -Any) -ne 'camera') { return $false }
+    Write-Log "   camera is in front: $do"
+    Show-Result (Invoke-Camera -Do $do)
+    $true
+}
 function Request-Engine($cmd) {
     # "Play X" without a place means Spotify, but not while the person is on a YouTube page.
     if ($cmd.app -eq 'spotify' -and $cmd.query -and $cmd.task -notmatch '(?i)spotify|\b(songs?|music|gaana|gana|album|playlist)\b|\u0938\u094D\u092A\u0949' -and (Get-FrontApp) -eq 'youtube') {
         $cmd = [pscustomobject]@{ action = 'task'; task = [string]$cmd.task; app = 'youtube'; query = [string]$cmd.query; site = ''; at = $cmd.at }
     }
+    if (-not $cmd.site -and (Start-CameraWords ([string]$cmd.task))) { return }
     if (Start-Quick $cmd) { return }
     if (Start-Video $cmd) { return }
     $ready = Test-EngineReady
     if (-not $ready.Ready) { Write-Note "Jupiter cannot run: $($ready.Why)" 'Yellow'; return }
     $id = [string]$cmd.app
     if (-not $id) {
-        # No app was named: use the one in front, or the last one the assistant opened that the engine may see.
+        # No app was named: use the one in front, or the last one the assistant opened that the engine may see. Never WhatsApp: it stays there after closing.
         $id = [string](Get-FrontApp)
-        if (-not $id -or -not (Get-AppEntry $id).ai) {
-            $open = @(Get-AssistantWindows | Where-Object { (Get-AppEntry $_.AppId).ai })
+        if (-not $id -or $id -eq 'whatsapp' -or -not (Get-AppEntry $id).ai) {
+            $open = @(Get-AssistantWindows | Where-Object { $_.AppId -ne 'whatsapp' -and (Get-AppEntry $_.AppId).ai })
             $id = if ($open) { [string]$open[-1].AppId } else { '' }
         }
     }
@@ -348,27 +362,51 @@ function Request-Engine($cmd) {
 
 # A WhatsApp message in the desktop app: the words are written first, so the person sees them in the right chat. Then the question.
 # The log gets neither the name nor the words.
+# The log keeps 15 days. A line without a date belongs to the one before it.
+function Remove-OldLog([string]$File, [int]$Days = 15) {
+    if (-not (Test-Path -LiteralPath $File)) { return }
+    try {
+        $all = [IO.File]::ReadAllLines($File, [Text.Encoding]::UTF8); $from = (Get-Date).AddDays(-$Days).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+        $old = $false
+        $keep = @(foreach ($l in $all) { if ($l -match '^\W?(\d{4}-\d\d-\d\d) \d\d:') { $old = [string]::CompareOrdinal($Matches[1], $from) -lt 0 }; if (-not $old) { $l } })
+        if ($keep.Count -gt 40000) { $keep = $keep[-30000..-1] }   # about 2 MB, only if something writes far too much
+        if ($keep.Count -lt $all.Count) { [IO.File]::WriteAllLines($File, [string[]]$keep, [Text.Encoding]::UTF8) }
+    } catch { }
+}
+$script:lastChat = $null   # the chat that was opened last, for "text him": the name stays in memory only
 function Request-Chat($cmd) {
-    $to = [string]$cmd.to
+    $to = [string]$cmd.to; $self = $cmd.who -eq 'self'
+    if ($self) {
+        $to = [string](Get-Setting 'name' '')
+        if (-not $to) { Write-Note 'To find your own chat I need your name as it is in WhatsApp. Say, for example: "Jupiter, my name is Sam".' 'Yellow' '(WhatsApp: the own chat, but no name is set)'; Invoke-Speech 'Please tell me your name first.'; return }
+    }
+    if ($cmd.who -eq 'last' -and $script:lastChat -and (Get-Now) - $script:lastChat.At -lt 300) { $to = $script:lastChat.Name; $self = $script:lastChat.Self }
+    if (-not $to -and $cmd.who) {
+        Write-Note 'To whom? Say it in one go. For example: "Jupiter, tell Neha on WhatsApp that I am late", or "Jupiter, message myself buy milk".' 'Yellow' $(if ($cmd.who -eq 'last') { '(WhatsApp: "him", "her" or no name, and no chat was open)' } else { '(WhatsApp: a message, but not to whom and what)' })
+        Invoke-Speech 'To whom? Please say the name and the message in one go.'
+        return
+    }
     if (-not $to) {
-        Write-Note 'In WhatsApp I can write to one person and open a chat. For example: "Jupiter, tell Neha on WhatsApp that I am late", or "Jupiter, open the chat with Neha".' 'Yellow' '(a WhatsApp request without a name)'
+        Write-Note 'In WhatsApp I can write to one person and open a chat. For example: "Jupiter, tell Neha on WhatsApp that I am late", or "Jupiter, open the chat with Neha".' 'Yellow' '(WhatsApp: this way of asking is not known)'
         Invoke-Speech 'In WhatsApp I can write to one person, or open a chat.'
         return
     }
     $text = [string]$cmd.text
     if (-not $script:AssistantDryRun) { Write-Note 'I am looking for the chat. Please leave the mouse and the keyboard for a moment.' 'Cyan' }
-    try { $chat = Start-ChatMessage $to $text $cmd.also } catch { $chat = [pscustomobject]@{ Ok = $false; Message = "I could not do that in WhatsApp: $($_.Exception.Message)" } }
+    try { $chat = Start-ChatMessage $to $text $cmd.also -Self:$self } catch { $chat = [pscustomobject]@{ Ok = $false; Message = "I could not do that in WhatsApp: $($_.Exception.Message)" } }
     if ($chat.Would) { Write-Note $chat.Would 'Cyan' '(a WhatsApp message; words not saved)'; return }
     $script:ignoreBefore = Get-Now
     if (-not $chat.Ok) { Write-Note $chat.Message 'Yellow' "(WhatsApp: $(if ($chat.Log) { $chat.Log } else { 'an error' }); name and words not saved)"; Show-Box 'WhatsApp' $chat.Message 10 | Out-Null; Invoke-Speech $chat.Message; return }
+    $script:lastChat = [pscustomobject]@{ Name = ([string]$chat.Name -replace '\s*\(\w{3}\)\s*$', ''); Self = $self; At = Get-Now }
+    $whom = if ($self) { 'yourself' } else { $chat.Name }
     if (-not $chat.Text) {
-        $t = if ($cmd.call) { "The chat with $($chat.Name) is open. To call, click the phone at the top." } else { "The chat with $($chat.Name) is open." }
+        $t = if ($cmd.call) { "The chat with $whom is open. To call, click the phone at the top." } else { "The chat with $whom is open." }
         Write-Note $t 'Green' '(WhatsApp: a chat is open)'; Invoke-Speech $t; return
     }
-    $box = Show-Box "Send this to $($chat.Name)?" $chat.Text ($YES_SECONDS + 5) -Question
-    Write-Note "Send this to $($chat.Name)? Say `"yes`" or `"no`", or click in the small window." 'Cyan' '(WhatsApp: written, asked for a yes; name and words not saved)'
+    $box = Show-Box "Send this to ${whom}?" $chat.Text ($YES_SECONDS + 5) -Question
+    Write-Note "Send this to ${whom}? Say `"yes`" or `"no`", or click in the small window." 'Cyan' '(WhatsApp: written, asked for a yes; name and words not saved)'
     $script:pending = [pscustomobject]@{ Chat = $chat; Title = 'WhatsApp'; Box = $box; AskedAt = Get-Now }
-    Invoke-Speech "Send this to $($chat.Name)?"
+    Invoke-Speech "Send this to ${whom}?"
 }
 function Send-Pending($Chat) {
     try { $r = Send-ChatMessage $Chat } catch { $r = [pscustomobject]@{ Ok = $false; Message = "I could not send it: $($_.Exception.Message)" } }
@@ -503,8 +541,24 @@ function Invoke-Own([string]$Do) {
 function Get-Named([string]$Text) {
     $n = [string](Get-Setting 'name' '')
     $call = [string](Get-Setting 'title' ''); if (-not $call) { $call = $n }   # "call me sir"
+    $Text = $Text -replace '(?<=\w)(?<!\b(for|to|of|with|is|are|and|by|from|about)) \{name\}(?=[.?!]|$)', ', {name}'   # Google forgets the comma, and then it is said without a pause
     $Text = if ($call) { $Text.Replace('{name}', $call) } else { $Text -replace ',? ?\{name\}', '' }
     $Text.Replace('{owner}', $(if ($n) { $n } else { 'one person' }))
+}
+# A problem, said politely: "I cannot ..." becomes "I am afraid I cannot ...". Only aloud; the screen and the log keep the plain text.
+function Get-Regret([string]$Text) {
+    if ($Text -cnotmatch '^(I (cannot|can not|could not|do not|did not|have no|have not|am not)\b|There (is|was) no\b|No (?!yes)[a-z]+ (is|was) )') { return $Text }
+    $said = if ($Text -cmatch '^I ') { "I am afraid $Text" } else { "I am afraid $($Text.Substring(0, 1).ToLowerInvariant())$($Text.Substring(1))" }
+    $call = [string](Get-Setting 'title' '')
+    if ($call -and $said -match '^[^.?!,:"]{1,70}\.(\s|$)') { $said = "$($said.Substring(0, $said.IndexOf('.'))), $call$($said.Substring($said.IndexOf('.')))" }
+    $said
+}
+# Once, when it hears for the first time.
+function Step-Greeting {
+    if ($script:greeted -or -not [Assistant.Dot]::State) { return }
+    $script:greeted = $true
+    $t = Get-Named "$(Get-DayHello), {name}. I am at your service."
+    Write-Note $t 'Cyan' '(said hello at the start)'; Invoke-Speech $t
 }
 # Somebody else spoke to Jupiter. It answers and does nothing: a question that is open, and what is running, stay as they are.
 function Show-Guest([string]$Do) {
@@ -519,11 +573,12 @@ function Show-Guest([string]$Do) {
     Invoke-Speech $text
 }
 function Show-Words($cmd) {
-    if ($cmd.kind -eq 'talk') { $cmd.text = Get-Named $cmd.text }
+    $raw = [string]$cmd.text   # this one may go back to the brain, so without the name
+    if ($cmd.kind -in 'talk', 'answer', 'ask', 'cannot') { $cmd.text = Get-Named $raw }
     $color = if ($cmd.kind -in 'answer', 'song', 'time', 'talk') { 'Green' } else { 'Yellow' }
     Write-Note $cmd.text $color "($($cmd.kind); words not saved)"
-    Invoke-Speech $cmd.text
-    if ($cmd.kind -eq 'ask') { $script:brainAsked = [pscustomobject]@{ Question = [string]$cmd.text; At = Get-Now }; Start-CallSound }
+    if ($cmd.kind -eq 'talk') { Invoke-Speech $cmd.text 600 } else { Invoke-Speech $(if ($cmd.kind -eq 'cannot') { Get-Regret $cmd.text } else { $cmd.text }) }   # the help in an emergency is never cut
+    if ($cmd.kind -eq 'ask') { $script:brainAsked = [pscustomobject]@{ Question = $raw; At = Get-Now }; Start-CallSound }
     if ($script:resultBox) { $script:resultBox.Dispose() }
     $script:resultBox = Show-Box 'Jupiter' $cmd.text $(if ($cmd.kind -in 'answer', 'ask', 'talk') { 15 } else { 8 })
 }
@@ -539,6 +594,7 @@ function Step-Think($cmd) {
     $steps = @()
     $script:brainWhy = ''
     Write-Log "what was meant: $said"
+    if (Start-CameraWords $said) { return }
     # One word alone is only asked about when it can be the answer to its question.
     $asked = $script:brainAsked -and (Get-Now) - $script:brainAsked.At -le 60
     if (-not $asked) { $script:brainAsked = $null }
@@ -712,7 +768,7 @@ function Step-Assistant($cmd) {
                 if (-not $id) { Write-Note 'Which app? For example: "Jupiter, close calculator".' 'Yellow'; return }
                 if ($id -eq 'brave') { $id = 'tab' }
             }
-            Show-Result (Close-App -Id $id -Site ([string]$cmd.site))
+            Show-Result $(if ($cmd.all -and $cmd.site) { Close-AllOf ([string]$cmd.site) } else { Close-App -Id $id -Site ([string]$cmd.site) })
         }
         'openwrite' {
             # Type only into the window that was just opened, never into whatever else is there.
@@ -840,7 +896,8 @@ function Start-Assistant([string]$arguments) {
     $script:queue = $listener.Queue
     try {
         while ($true) {
-            try { Set-Asking ([bool]($script:pending -or $script:countdown)); Step-Speaking; Step-Countdown; Step-Timers } catch { Write-Log "   timers: $($_.Exception.Message)" }
+            try { Set-Asking ([bool]($script:pending -or $script:countdown)); Step-Speaking; Step-Countdown; Step-Timers; $ended = Step-ScreenRecording; if ($ended) { Show-Result $ended } } catch { Write-Log "   timers: $($_.Exception.Message)" }
+            if (-not $LearnVoice) { try { Step-Greeting } catch { $script:greeted = $true } }
             $running = $listener.Running
             if (-not $running) { $code = $listener.Finish() }
             $cmd = Read-Command
@@ -886,7 +943,7 @@ if ($LearnVoice) { $arguments += ' --learn' } elseif ($AnyVoice) { $arguments +=
 if (-not $DryRun -and -not $ListMics) {
     $script:logFile = Join-Path $env:LOCALAPPDATA 'VoiceAssistant\log.txt'
     [void](New-Item -ItemType Directory -Force (Split-Path $script:logFile))
-    if ((Test-Path $script:logFile) -and (Get-Item $script:logFile).Length -gt 200KB) { Set-Content $script:logFile (Get-Content $script:logFile -Tail 1500 -Encoding UTF8) -Encoding UTF8 }
+    Remove-OldLog $script:logFile
     Write-Log '---- started ----'
 }
 $script:quietFile = Join-Path $env:TEMP "voice-assistant-quiet-$PID"

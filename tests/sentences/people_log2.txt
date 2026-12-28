@@ -1,0 +1,24 @@
+# Sentences like the ones that went wrong on 28 December, written again with other names. See test_people.py.
+open:spotify :: open Spotify, Jupiter | open Spotify Jupiter | please open Spotify, Jupiter
+close:spotify :: close Spotify, Jupiter | there is another Spotify window open, close it too
+search:brave=Jupiter :: search for Jupiter
+camera:record :: start making a video | start recording a video | begin shooting a video | record a video
+file latest photo :: show me the last photo | open the last picture you took | bring up the newest picture that you took with the camera | open the latest photo from the camera | show me the picture I just took
+cannot :: begin a screen share | share my screen | from now on always open YouTube in Brave | always use my profile on Netflix
+record screen :: record my screen | start a screen recording | screen record the whole laptop | screen record my screen | start recording my screen | record what is on my screen | record everything on the screen | screen recording start karo | please record the screen
+record screen 5 :: record my screen for 5 minutes | screen record for five minutes
+record screen 0.5 :: record my screen for 30 seconds
+record screen 60 :: record my screen for an hour
+record screen 120 :: record my screen for 2 hours
+no :: don't record my screen | don't start a screen recording
+stop recording screen :: stop the screen recording | stop screen recording | screen recording band karo | end the screen recording
+camera:stop :: stop recording
+no lyrics :: hide the lyrics window
+mute@spotify :: mute Spotify, not the whole laptop | mute Spotify, not my computer
+open:fotmob :: open FotMob | open fot mob
+open:claude :: open Claude
+down :: scroll town
+close:netflix :: there is another Netflix tab open, close that as well | close the other Netflix as well
+file latest recording :: play the last video we recorded | open the video I just recorded | show me the latest recording from the camera | play the newest video that you made with the camera
+song :: read out the title of this song | tell me the name of the song | say the name of this track
+ai:youtube=* :: play the latest video of Mark Rober

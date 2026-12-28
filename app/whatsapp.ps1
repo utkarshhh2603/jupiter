@@ -134,17 +134,18 @@ function Get-ChatNames($Page, [string]$Said) {
     }
 }
 # The one chat that is meant. An exact name wins. Otherwise only one may fit at all: "Ankit" with Ankita and Ankit Sharma is a question.
-function Select-Chat($Page, [string]$Said) {
-    $fits = @(Get-ChatNames $Page $Said | ForEach-Object { $n = Compare-ChatName $Said $_.Text; if ($n) { [pscustomobject]@{ Line = $_; Fit = $n } } })
+$script:chatYou = '\((?:You|Vou|Yau)\)'   # so WhatsApp marks the chat with yourself
+function Select-Chat($Page, [string]$Said, [switch]$Self) {
+    $fits = @(Get-ChatNames $Page $Said | ForEach-Object { $n = Compare-ChatName $Said $_.Text; if ($n -and (-not $Self -or $_.Text -match $script:chatYou)) { [pscustomobject]@{ Line = $_; Fit = $n } } })
     $exact = @($fits | Where-Object { $_.Fit -eq 4 })
     $one = if ($exact.Count -eq 1) { $exact[0].Line } elseif ($fits.Count -eq 1) { $fits[0].Line }
     [pscustomobject]@{ Line = $one; Many = @(if (-not $one) { $fits | ForEach-Object { $_.Line.Text } }); All = @($fits | ForEach-Object { (Get-ChatWords $_.Line.Text) -join ' ' }) -join '|' }
 }
 # The results come in bit by bit, so the same names must be there twice in a row.
-function Wait-ChatResults([long]$Handle, [string]$Said) {
+function Wait-ChatResults([long]$Handle, [string]$Said, [switch]$Self) {
     $end = (Get-Date).AddSeconds($script:chatResults); $before = $null; $looks = 0; $seen = $false
     do {
-        $now = Select-Chat (Get-ChatPage $Handle) $Said; $looks++
+        $now = Select-Chat (Get-ChatPage $Handle) $Said -Self:$Self; $looks++
         if ($now.All -and $now.All -ceq $before) { return $now }
         if ($now.All) { $seen = $true }
         $before = $now.All; Start-Sleep -Milliseconds 350
@@ -184,7 +185,7 @@ function Wait-ChatPage([long]$Handle, [scriptblock]$Until, [double]$Seconds = $s
     $null
 }
 # Finds and opens one chat in the app. Name holds how WhatsApp writes it.
-function Open-Chat([string]$To, $Also) {
+function Open-Chat([string]$To, $Also, [switch]$Self) {   # -Self: only the chat with yourself
     $no = { param($why, $log) [pscustomobject]@{ Ok = $false; Message = $why; Log = $log; Name = ''; Record = $null; Right = 0 } }   # Log: the reason without names
     $opened = @(Open-App -Id 'whatsapp' -Reuse)
     if (-not $opened -or -not $opened[-1].Ok) { return & $no $(if ($opened) { $opened[-1].Message } else { 'WhatsApp did not open.' }) 'it did not open' }
@@ -199,7 +200,7 @@ function Open-Chat([string]$To, $Also) {
         foreach ($k in @(@(0x46, $true), @(0x41, $true))) { $why = Send-ChatKeys $record '' $k[0] $k[1]; if ($why) { return & $no $why 'stopped while looking for the chat' }; Start-Sleep -Milliseconds 250 }   # Ctrl+F: the search box, Ctrl+A: over what is in it
         $why = Send-ChatKeys $record $name; if ($why) { return & $no $why 'stopped while looking for the chat' }
         Start-Sleep -Milliseconds 700
-        $found = Wait-ChatResults $h $name
+        $found = Wait-ChatResults $h $name -Self:$Self
         if (-not $found) { continue }
         if (-not $found.Line -and -not $found.Many) { return & $no 'The list in WhatsApp kept changing, so I opened nothing. Please ask again.' 'the results kept changing' }
         if (-not $found.Line) {
@@ -210,9 +211,11 @@ function Open-Chat([string]$To, $Also) {
         $right = $found.Line.X + 60
         $page = Wait-ChatPage $h { param($p) Test-ChatOpen $p $shown $right }
         if (-not $page) { return & $no 'I could not make sure that the right chat is open, so I wrote nothing.' 'the name at the top is not the one in the list' }
+        if ($Self -and (Get-ChatTitle $page $shown $right) -notmatch $script:chatYou) { return & $no 'I could not make sure that this is your own chat, so I wrote nothing.' 'the open chat is not marked as your own' }
         return [pscustomobject]@{ Ok = $true; Message = ''; Log = ''; Name = (Get-ChatTitle $page $shown $right); Box = $null; Record = $record; Right = $right }
     }
     [void](Send-ChatKeys $record '' 0x1B $false)
+    if ($Self) { return & $no "I found no chat with yourself under the name $To in WhatsApp." 'no own chat with this name' }
     & $no "I found no chat called $To in WhatsApp." 'no chat with this name'
 }
 # Writes the text into the open chat, which must have an empty box.
@@ -239,9 +242,9 @@ function Set-ChatBox($Chat, $Page) {
 function Get-ChatText([string]$Text) { ((Get-VaPlainText $Text) -replace '\s*\n\s*', ' ' -replace ':(?=[A-Za-z])', ': ').Trim() }
 
 # "Tell Neha that I am late": up to the question. Returns the chat that waits for a yes, or $null.
-function Start-ChatMessage([string]$To, [string]$Text, $Also) {
+function Start-ChatMessage([string]$To, [string]$Text, $Also, [switch]$Self) {
     if ($script:AssistantDryRun) { return [pscustomobject]@{ Would = "Would $(if ($Text) { "write '$Text' to" } else { 'open the chat with' }) $To in the WhatsApp app." } }
-    $chat = Open-Chat $To $Also
+    $chat = Open-Chat $To $Also -Self:$Self
     if (-not $chat.Ok) { return $chat }
     $chat | Add-Member Text (Get-ChatText $Text)
     if ($chat.Text -and ($why = Write-Chat $chat $chat.Text)) { $chat.Ok = $false; $chat.Message = $why; $chat.Log = 'the words could not be written' }

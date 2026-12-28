@@ -218,12 +218,13 @@ function Invoke-Stopwatch([string]$Do, [DateTime]$Now) {
     New-HelperResult $true "$text$(if (-not $w.Began) { ', and it stands still' })."
 }
 
+function Get-DayHello { $h = (Get-HelperNow).Hour; if ($h -ge 4 -and $h -lt 12) { 'Good morning' } elseif ($h -ge 12 -and $h -lt 17) { 'Good afternoon' } else { 'Good evening' } }
 # "Good morning": the time, the weather, what rings today and the list.
 function Get-Briefing {
     if ($script:AssistantDryRun) { return New-HelperResult $true 'Would tell about the day.' }
     $now = Get-HelperNow; $c = [Globalization.CultureInfo]::GetCultureInfo('en-US')
     $name = Get-Setting 'title' ''; if (-not $name) { $name = Get-Setting 'name' '' }
-    $hello = if ($now.Hour -ge 4 -and $now.Hour -lt 12) { 'Good morning' } elseif ($now.Hour -ge 12 -and $now.Hour -lt 17) { 'Good afternoon' } else { 'Good evening' }
+    $hello = Get-DayHello
     $parts = @("$hello$(if ($name) { ", $name" }). It is $($now.ToString('h:mm tt', $c)) on $($now.ToString('dddd, d MMMM', $c)).")
     if (Get-Setting 'city' $null) { $w = Invoke-Weather ([pscustomobject]@{ do = 'show'; day = ''; city = '' }); if ($w.Ok) { $parts += $w.Say } }
     $today = @((Get-Timers) | Where-Object { ([DateTime][long]$_.Due).Date -eq $now.Date } | Sort-Object { [long]$_.Due })
@@ -567,8 +568,8 @@ function Invoke-File($Cmd) {
     if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with a file: $($Cmd.do)$(if ($Cmd.kind) { " $($Cmd.kind)" })." }
     if ($Cmd.do -eq 'latest') {
         $kind = [string]$Cmd.kind
-        $folder = Get-KnownFolder $(switch ($kind) { 'screenshot' { 'Screenshots' } 'photo' { 'Camera Roll' } default { 'Downloads' } })
-        $ends = if ($kind -and $kind -notin 'screenshot', 'photo') { $KINDS[$kind] }
+        $folder = Get-KnownFolder $(switch ($kind) { 'screenshot' { 'Screenshots' } { $_ -in 'photo', 'recording' } { 'Camera Roll' } default { 'Downloads' } })
+        $ends = switch ($kind) { '' { } 'screenshot' { } 'photo' { $KINDS['picture'] } 'recording' { $KINDS['video'] } default { $KINDS[$kind] } }   # photos and films lie in one folder
         $new = Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -notin '.tmp', '.crdownload', '.part', '.ini' -and (-not $ends -or $ends -contains $_.Extension.ToLower()) } |
             Sort-Object { if ($_.CreationTime -gt $_.LastWriteTime) { $_.CreationTime } else { $_.LastWriteTime } } -Descending | Select-Object -First 1   # a download can keep the date it had on the internet
         if (-not $new) { return New-HelperResult $false "I see no $(if ($kind) { $kind } else { 'file' }) there." }

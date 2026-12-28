@@ -16,7 +16,8 @@ import threading
 HOME = os.path.join(os.environ.get("LOCALAPPDATA", ""), "VoiceAssistant", "human-voice")
 MODEL, STYLES = "kokoro-v1.0.onnx", "voices-v1.0.bin"
 VOICES = {"heart": ("af_heart", "en-us"), "bella": ("af_bella", "en-us"), "nicole": ("af_nicole", "en-us"), "emma": ("bf_emma", "en-gb"),
-          "michael": ("am_michael", "en-us"), "fenrir": ("am_fenrir", "en-us"), "puck": ("am_puck", "en-us"), "george": ("bm_george", "en-gb")}
+          "michael": ("am_michael", "en-us"), "fenrir": ("am_fenrir", "en-us"), "puck": ("am_puck", "en-us"), "george": ("bm_george", "en-gb"),
+          "daniel": ("bm_daniel", "en-gb"), "lewis": ("bm_lewis", "en-gb")}
 
 PACE, SLOWEST, FASTEST = 1.1, 0.8, 1.5
 
