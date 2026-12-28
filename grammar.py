@@ -188,7 +188,7 @@ laga: लगा
 sunao: sunaao sunaiye सुनाओ सुनाइए
 dhundo: dhoondo dhundho dhoondho khojo ढूंढो ढूंढ़ो खोजो
 dhund: dhoond dhundh ढूंढ
-gaana: gana goana gaane gane गाना गाने गानें
+gaana: gana goana gaanye gaanay gaane gane गाना गाने गानें
 video: वीडियो विडियो
 batao: bataiye बताओ बताइए
 bata: बता

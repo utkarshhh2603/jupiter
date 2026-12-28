@@ -302,13 +302,20 @@ class Listener:
         query = library.middle(command.get("query") or "")
         if not self.library.items or not query:
             return command, text
+        fit = self.recognizer.fit if getattr(self.recognizer, "quick", False) else None
+        if command.get("app") == "spotify" and not self.library.known(query) and (m := re.fullmatch(r"(.+?) (?:ka|ki|ke|\u0915\u093e|\u0915\u0940|\u0915\u0947) (?:(?:gaana|gana|song|\u0917\u093e\u0928\u093e) )?(.+)", query, re.I)):
+            # "Ed Sheeran ka Perfect". Only for a singer it knows: "Dil Ka Rishta" is one title.
+            singer = m[1] if self.library.known(m[1]) else self.library.better(text, m[1], fit, score)
+            better = text.replace(query, f"{self.library.better(text, m[2], fit, score) or m[2]} by {singer}")
+            if singer and self.library.known(singer)["kind"] == "singer" and (again := grammar.command(better, self.names, called)) and again["action"] == command["action"]:
+                command, text = again, better
+                query = library.middle(command.get("query") or "")
         if title := self.library.whole(text, query):
             command = {**command, "query": command["query"].replace(query, title, 1)}
             query = title
         if re.match(r"some .", query, re.I) and not self.library.known(query):  # "some Drake", but not the song "Some Nights"
             query = query[5:]
             command = {**command, "query": query}
-        fit = self.recognizer.fit if getattr(self.recognizer, "quick", False) else None
         parts = re.split(r" by (?!.* by )", query, flags=re.I)
         for said in [query] + (parts[::-1] if len(parts) == 2 and not self.library.known(query) else []):  # "Step By Step", or "Red by Seedhe Maut": the singer, then the title
             name = self.library.better(text, said, fit, score)

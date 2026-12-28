@@ -128,3 +128,13 @@ stays :: मेरे भाई की नौकरी छूट गई | मे
 chat :: माँ की तबीयत खराब है
 vol+ :: और तेज करो आवास
 vol- :: आवास थोड़ी कम करना
+# Fifth round: app names and English names in Hindi sentences, 24 of 25 orders right when spoken.
+search:brave=* :: गूगल पर ताजमहल की टिकट सर्च करो | गूगल पर लैपटॉप के दाम सर्च करो
+open:chrome :: क्रोम चालू करो
+open:excel :: एक्सेल खोलो
+open:powerpoint :: पावरपॉइंट खोल दो
+open:paint :: पेंट खोलो
+open:edge :: माइक्रोसॉफ्ट एज खोलो
+open:settings :: सेटिंग्स खोल दो
+open:calculator :: कैलकुलेटर खोल दो
+ai:spotify=Arijit Singh :: Arijit Singh ke gaanye lagao

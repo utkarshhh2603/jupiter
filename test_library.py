@@ -101,6 +101,12 @@ command, _ = ear.meant(grammar.command("Jupiter, play Time on Spotify", names), 
 check("the AI is told the singer", command["task"] == "play Time by Pink Floyd on Spotify", command)
 command, text = ear.meant(grammar.command("Jupiter, write Phoebe Bridges", names), "Jupiter, write Phoebe Bridges", False, -0.1)
 check("dictated words stay", command["text"] == "Phoebe Bridges", command)
+wide = voice_listen.Listener(types.SimpleNamespace(quick=False, named="", plain=""), names, learned=mine)  # with the well-known names
+for q, want in {"Ed Sheeran ka Perfect": "Perfect by Ed Sheeran", "एड शीरन का परफेक्ट": "परफेक्ट by Ed Sheeran", "अरिजीत सिंह का तुम ही हो": "Tum Hi Ho by Arijit Singh", "Badshah ka gaana Paagal": "Paagal by Badshah",
+                "Dil Ka Rishta": "Dil Ka Rishta", "दिल का रिश्ता": "दिल का रिश्ता", "Pyaar Ka Punchnama": "Pyaar Ka Punchnama", "लाल दुपट्टा": "लाल दुपट्टा", "शीला की जवानी": "शीला की जवानी"}.items():
+    said = f"Jupiter, {q} lagao"
+    command, _ = wide.meant(grammar.command(said, names), said, False, -0.1)
+    check(f"singer and title in Hindi: {q}", command.get("query") == want, command)
 check("titles as they are said", [library.plain_title(x) for x in ("Shallow - From \"A Star Is Born\"", "Work It (feat. X)", "99 Problems")] == ["Shallow", "Work It", "99 Problems"])
 
 

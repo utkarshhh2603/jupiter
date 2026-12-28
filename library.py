@@ -364,7 +364,7 @@ class Library:
     def somebody(self, sentence, said):
         """True where a singer or a channel must be meant: "songs by Akin", "Chunky's latest video"."""
         who = re.escape(said)
-        return re.search(rf"\b(?:by|songs? of|music of) {who}(?!\w)|\b{who}(?:'s)? (?:songs?|music|ke gaane|ka gaana)\b|\b{who}'s (?:latest|newest|new|recent|last) ", sentence, re.I) is not None
+        return re.search(rf"\b(?:by|songs? of|music of) {who}(?!\w)|\b{who}(?:'s)? (?:songs?|music|k[ei] gaan(?:e|ye)|ka gaana|के गाने|का गाना)\b|\b{who}'s (?:latest|newest|new|recent|last) ", sentence, re.I) is not None
 
     def ordinary(self, said):
         """True for one usual English word, such as "photography": it is not the song "Photograph"."""
@@ -399,7 +399,7 @@ class Library:
         near = [(s, x) for s, x in near if (len(words) <= len(x["name"].split()) or len(x["key"]) >= 0.75 * len(self.key(roman(said)))) and not (set(self.grammar.Phrase(x["name"]).folded) < words and len(x["name"].split()) < len(said.split()))]
         if HINDI.search(said):  # written with other letters, so only how it is spelled can tell
             lead = near[0][0] - near[1][0] if len(near) > 1 else 1
-            return near[0][1]["name"] if near and (near[0][0] >= 0.94 or len(near[0][1]["loose"]) > 7 and (near[0][0] >= 0.88 or near[0][0] >= 0.8 and lead >= 0.07)) else None
+            return near[0][1]["name"] if near and (near[0][0] >= 0.94 or len(near[0][1]["loose"]) > 6 and (near[0][0] >= 0.88 or near[0][0] >= 0.8 and lead >= 0.065)) else None
         if not near or not fit:
             return None
         (s, x), lead = near[0], near[0][0] - (near[1][0] if len(near) > 1 else 0.6)
