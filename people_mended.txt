@@ -1,0 +1,24 @@
+# People correct themselves halfway, 28 December 2026. First run, before mended.py: 9 of 24.
+open:notepad :: open Brave, no wait, open Notepad | open Spotify, I mean Notepad | open the, uh, Notepad | um open Notepad | open Notepad, sorry, yes Notepad
+timer 600 :: set a timer for five, no, ten minutes | timer for 5 minutes, actually make it 10 | set a timer for, um, ten minutes
+alarm 7:00? :: wake me at 6, no 7 | set an alarm for 6, sorry, 7
+vol+ :: turn it down, no, up | volume, uh, up
+no :: open Brave, no, forget it | play some music, actually never mind | set a timer for, no, leave it | open Notepad, no don't
+note add=milk :: add eggs, no, milk to my list | add, um, milk to my list
+next :: previous, no, next song | next, uh, song
+weather tomorrow :: weather today, I mean tomorrow | what's the weather today, no, tomorrow
+nothing :: I thought, no, never | it was red, I mean blue
+timer 1800 :: set a timer for 20 minutes, no wait, 30 minutes | timer for ten, sorry, thirty minutes | half an hour timer, uh, please
+timer 7200 :: set a timer for one hour, no, two hours
+reminder 8:00?=call dad :: remind me at 7, no, 8 to call dad | remind me at seven, sorry, eight to call dad
+reminder tomorrow 9:00=pay rent :: remind me today, no, tomorrow at 9 am to pay rent | remind me tomorrow at 8 am, I mean 9 am to pay rent
+weather :: weather tomorrow, sorry, today
+note add=tea :: put coffee, I mean tea on my list | add sugar, sorry, tea to the shopping list
+open:brave :: open Notepad, no, Brave | open, uh, Brave | launch Spotify, sorry, Brave
+no :: remind me at 6 to call mom, no, never mind | timer for ten minutes, no, cancel that | Notepad kholo, nahi, rehne do | close Brave, wait, don't
+write:hello, no, wait, goodbye :: write hello, no, wait, goodbye
+write:um, I think so :: write um, I think so
+write:I said no, forget it :: type I said no, forget it
+note note=* :: note that mom said no, never mind
+ai:spotify=* :: play Sorry by Justin Bieber | play No No No by Destiny's Child | play Actually Romantic | play I Mean It on Spotify | play No No No on Spotify
+nothing :: she said no, never mind the noise | it is nice, no? | he came on Monday, I mean Tuesday | not today, no, tomorrow | the answer is five, no, six | well, no, I don't think so

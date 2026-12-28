@@ -1219,6 +1219,12 @@ def command(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
     if called or name_end(Phrase(text)):
+        said = without_name(text)
+        meant = helpers.mended.mended(said, lambda words: helpers.helper_command(words, names) or at_once(f"{NAME}, {words}", names) or (one := find_once(f"{NAME}, {words}", names, True)) and one["action"] in AT_ONCE and one)
+        if said and not meant:
+            return {"action": "no"}  # "open Brave, no, forget it"
+        if meant != said:
+            text = f"{NAME}, {meant}"
         text = state(text) or text
         if IS_SO.fullmatch(" ".join(Phrase(without_name(text)).folded)):
             return None  # "the camera is on" does not open it

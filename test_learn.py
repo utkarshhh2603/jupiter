@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as home:
     check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
     # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
     import ast
-    for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "voice_listen.py"):
+    for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "voice_listen.py"):
         seen, twice = set(), []
         for node in ast.parse(open(f, encoding="utf-8").read()).body:
             for n in [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []:

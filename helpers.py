@@ -1097,5 +1097,6 @@ def helper_command(text, names):
 
 
 import answers  # noqa: E402  it uses the names of grammar.py
+import mended  # noqa: E402
 import personal  # noqa: E402
 import talk  # noqa: E402
