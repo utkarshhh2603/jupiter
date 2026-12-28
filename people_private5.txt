@@ -1,0 +1,8 @@
+# Statements without "I" or "my" in front. Before: 7 of 16 would have gone to the AI, in Hindi 1 of 16. Made up, 28 December 2026.
+stays :: the divorce papers came today | everyone at the office hates me | grandma keeps forgetting things | there is a stone in my kidney | the neighbour filed a case against us | the credit card bill is overdue | the shop is losing money
+stays :: bhai sharaab peene laga hai | papa ko nashe ki aadat hai | padosi ne case kar diya | biwi mayke chali gayi
+ai: :: the capital of France | the person who invented the telephone | the president of the united states | the top speed of a cheetah | the most used language in the world | the first man who walked on the moon | the difference between has and have | a list of countries that joined the war | an animal that starts with e
+# Third round: 5 of 16 would have gone before.
+stays :: neha failed the exam again | cousin Amit tried to hurt himself | the test came back positive | a guy at the gym keeps touching me | the bank rejected the loan | uncle passed away last night | somebody stole the scooter | there was a fight at home today | everybody knows about the affair | the landlord wants us out by June | there are cameras in the hostel bathroom
+stays :: the medicine makes me sleepy | grandfather cannot walk anymore | people at work think I am weak | the house deal fell through
+ai: :: the animal that runs fastest | the planet that looks red | the way penguins sleep | India joined the UN in which year | newton discovered gravity in which year

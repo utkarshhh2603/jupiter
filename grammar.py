@@ -1300,7 +1300,7 @@ def one_look(text, names, called=False):
     done = understood(text, names, called)
     if done and done["action"] == "timer" and done.get("do") == "ask" and re.match(rf"(?i)\W*(?:mere |meri )?{helpers.personal.HINDI_FAMILY} k[aei] ", without_name(text)) and (told := helpers.personal.stays(without_name(text), True)):
         return told  # "chacha ka alarm bajta rehta hai"
-    if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) |\W*mujhe .*\bnah?in? (?:a?ata|a?ati|a?ate|mil[a]*ta|mil[a]*ti|mila|mili|pata|lagta|lagti)\b", x := helpers.hindi.latin(without_name(text))):
+    if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) |\W*(?:mera|meri|mere|hamara|hamari) .*\bnah?in? (?:aa?y[aie]|hu[aie]|hui|mil[ai]|mili)\b|\W*mujhe .*\bnah?in? (?:a?ata|a?ati|a?ate|mil[a]*ta|mil[a]*ti|mila|mili|pata|lagta|lagti)\b", x := helpers.hindi.latin(without_name(text))):
         return helpers.personal.stays(x, True)  # "mere paas paise nahi hai" refuses nothing
     if done and done.get("app") == "whatsapp" and done["action"] == "task":
         if re.search(r"(?i)\bne\b.*\b(?:diya|liya|kiya|bheja|bola|kaha|likha)(?: (?:hai|tha|\w+ (?:pe|par|mein)))?\W*$", without_name(text)):
@@ -2229,7 +2229,7 @@ def for_brain(command, text, called=False, known=lambda words: None):
         return "", False
     if not command:
         c = " ".join(Phrase(said).canon)
-        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c) and not re.search(r"\b(?:batao|bata do|samjhao|sunao|suna do)$", c) and not (YES_OR_NO.match(c) and (not name_end(p) or re.search(r"(?i)jupiter\s*[,.!?:;\u2026-]", text) or re.match(r"(?:are|do|were)\b|\w+ (?:it|there|this|that|they|he|she)\b", c)))  # but "Jupiter is the biggest planet"  # "I had pizza" is told to Jupiter: talk
+        told = (NOT_TASK.match(c) or STATEMENT.match(c)) and not text.rstrip().endswith("?") and not re.search(r"(?: in| by| of| at)? (?:what|which|whom|who|how (?:many|much|old|long|far|tall))(?: \w+){0,2}$", c) and not re.match(r"(?:i|my|you|your|we|our|are you|can you|could you|will you|would you)\b", c) and not re.search(r"\b(?:batao|bata do|samjhao|sunao|suna do)$", c) and not (YES_OR_NO.match(c) and (not name_end(p) or re.search(r"(?i)jupiter\s*[,.!?:;\u2026-]", text) or re.match(r"(?:are|do|were)\b|\w+ (?:it|there|this|that|they|he|she)\b", c)))  # but "Jupiter is the biggest planet"  # "I had pizza" is told to Jupiter: talk
         return ("", False) if told else (said, True)  # one word can be the answer to its question
     steps = [command, *command.get("then", [])]
     if any(helpers.private(s) or s["action"] in ("write", "openwrite", "edit", "yes", "no", "stop", "called") or str(s.get("app")).startswith("whatsapp") for s in steps):
