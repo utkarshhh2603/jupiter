@@ -335,6 +335,8 @@ def end_of(p):
 
 ITS_KIND = r"(?P<k>timer|countdown|alarm|reminder)"
 MOVE = r"(?:change|move|shift|reschedule|push|bring|postpone|delay|extend|prepone)"
+LET_ME_KNOW = re.compile(rf"(?:(?:let mein )?know|tell mein|inform mein|bata dena|ping mein) (?:(?:in|after) (?P<a>{TIME})|when (?P<b>{TIME}) (?:are|is|have|has) (?:over|up|done|passed|gone))")
+UP_BY = re.compile(r"(?:make sure|see to it) (?:that )?(?:i am|im|i get) up (?:by|at) (?P<t>.+)|(?:(?:i|we) (?:have to|need to|must|should|want to|gotta) )?(?:get|be|wake)(?: mein)? up (?P<t2>(?:by|at|tomorrow|today|on) .+)")
 CANCEL_IT = r"(?:get rid of|(?:i )?(?:do not|dont) (?:need|want)|cancel|stop|delete|remove|clear|(?:turn|switch) off|shut off|dismiss)"
 CHANGES = [(what, re.compile(rf"(?:{x})(?: (?:anymore|any more|instead))?{END}")) for what, x in [
     ("cancel", rf"{CANCEL_IT} {THE}(?P<t>.+?) {ITS_KIND}"),
@@ -369,6 +371,10 @@ def changed(p):
     if re.search(r"(?i)\bmore (?:minute|hour|second|min)", p.text):  # "5 more minutes"
         p = g.Phrase(re.sub(r"(?i)\bmore (?=(?:minute|hour|second|min))", "", p.text))
     c = " ".join(p.canon)
+    if m := LET_ME_KNOW.fullmatch(c):
+        return {"action": "timer", "do": "start", "kind": "timer", "label": "", "seconds": g.seconds(m["a"] or m["b"])}
+    if (m := UP_BY.fullmatch(c)) and (at := when(m["t2"]) if m["t2"] else when("at " + m["t"]) or when(m["t"])):
+        return {"action": "timer", "do": "start", "kind": "alarm", "label": "", **at}
     for what, pattern in CHANGES:
         if not (m := pattern.fullmatch(c)):
             continue
@@ -441,12 +447,12 @@ def timer(p):
             return {"action": "timer", "do": "left"} if what == "left" else {"action": "timer", "do": "cancel", "kind": "action", "all": bool(m["all"] or re.search(r"plans\b|things\b|actions\b|tasks\b", c))}
     if done := end_of(p):
         return done
-    if ABOUT_REMINDERS.search(c) and p.canon[0] not in ("tell", "ask", "message", "text", "reply", "whatsapp", "listen") and not re.search(r"\b(?:ko|se) (?:bolo|bol do|kaho|batao|bata do|likho|message)\b", c):  # not understood, but about a reminder: its words must not go on to the engine, which works with Gemini
+    if ABOUT_REMINDERS.search(c) and p.canon[0] not in ("tell", "ask", "message", "text", "reply", "whatsapp", "listen", "watch", "find", "google", "look", "copy", "paste", "select", "click") and (re.search(r"\bremind|\b(?:my|mera|mere) \w*\b ?alarm", c) or not re.search(r"\b(?:song|video|movie|lyrics|gaana|youtube|spotify|google|by|app|kholo|khol do)\b", c)) and not re.search(r"\b(?:ko|se) (?:bolo|bol do|kaho|batao|bata do|likho|message)\b", c):  # not understood, but about a reminder: its words must not go on to the engine, which works with Gemini
         return {"action": "timer", "do": "ask", "label": ""}
     return None
 
 
-ABOUT_REMINDERS = re.compile(rf"\b(?:remind(?:ing)? (?:mein|us)|(?:set|make|add|create|cancel|stop|delete|remove|change|move|clear|turn|switch|shift|push|postpone|delay|extend|reschedule|put)\b.* (?:reminders?|alarms?)|wake (?:mein|us) up(?! by\b| when september)|yaad (?:dila|kara)\w*|(?:reminder|alarm) (?:laga|set|band|hata|cancel)\w*)\b")
+ABOUT_REMINDERS = re.compile(rf"\b(?:reminders?|alarms?|(?:not |dont |to )?remind(?:ing|ed)?|remind(?:ing)? (?:mein|us)|(?:set|make|add|create|cancel|stop|delete|remove|change|move|clear|turn|switch|shift|push|postpone|delay|extend|reschedule|put)\b.* (?:reminders?|alarms?)|wake (?:mein|us) up(?! by\b| when september)|yaad (?:dila|kara)\w*|(?:reminder|alarm) (?:laga|set|band|hata|cancel)\w*)\b")
 
 TALKING = r"(?:talk|talking|speak|speaking|read|reading|say|saying|answer|answering)"
 SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, pattern in [
@@ -627,7 +633,7 @@ def files(p, names):
 # ---- Notes: one list. Only what comes with "note" or "my list". ----
 LIST = r"(?:(?:the|my|a|meri|mere|mera) )+(?:(?:shopping|grocery|to do|todo|task) )?(?:list|notes?)|(?:shopping|grocery|to do|todo) list|list|notes"
 NOTE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
-    ("show", rf"(?:(?:whats|what is|what do i have|what all is)(?: there)? (?:on|in)|show(?: mein)?|read(?: out| mein)?|tell mein|open|see|check) (?:{LIST})|(?:{LIST}) (?:mein kya (?:kya )?hai|dikhao|padho|padh do|batao|kholo)|what (?:are|did i) (?:my notes|note(?: down)?)"),
+    ("show", rf"(?:(?:whats|what is|what do i have|what all is)(?: there)? (?:on|in)|show(?: mein)?|read(?: out| mein)?|tell mein|open|see|check) (?:{LIST})|what (?:do i (?:have|need) to|should i|must i) buy|(?:{LIST}) (?:mein kya (?:kya )?hai|dikhao|padho|padh do|batao|kholo)|what (?:are|did i) (?:my notes|note(?: down)?)"),
     ("clear", rf"(?:clear|empty|delete|erase|wipe|reset|remove) (?:everything (?:on|from|in) )?(?:all (?:of )?)?(?:{LIST})|(?:{LIST}) (?:ko )?(?:khali|saaf|clear|delete) {KARO}"),
     ("restore", rf"(?:bring back|restore|get back|undo) (?:{LIST})|(?:{LIST}) wapas (?:lao|la do)"),
     ("about", rf"what (?:did|have|do) (?:i (?:tell you|told you|note|noted|write|written|say|save|saved)(?: down)?|my notes say|you remember|you know) about (?P<what>.+?)|where (?:did|have) i (?:keep|kept|put|leave|left|park|parked|hide|hidden|store|stored) (?P<what2>.+?)|(?:find|search|look for) (?P<what3>.+?) in (?:{LIST})|where (?:is|are) my (?!.*\b(?:files?|documents?|docs?|pdfs?|ppts?|presentations?|folders?|photos?|pictures?|screenshots?|downloads?|resume|cv)\b)(?P<what4>[\w ]+?)|(?:do you )?(?:know|remember) where my (?P<what5>.+?) (?:is|are)"),
@@ -834,8 +840,23 @@ def taken(name, names):
 recent = []   # (when, the words, the steps); steps None: the AI had to be asked, so the words alone do not say it
 
 
+resolved = ("", None)  # what "do it again" or "I meant Spotify" stood for: the sentence and its steps
+
+
+def stands_for(sentence, names):
+    """The command of a whole sentence that the person did not say in these words."""
+    global resolved
+    done = g.command(sentence, names, True)
+    resolved = (sentence, [{k: v for k, v in s.items() if k != "then"} for s in [done, *done.get("then", [])]]) if done else ("", None)
+    return done
+
+
 def did(text, steps, at):
     """voice_listen.py tells every request that was understood."""
+    global resolved
+    (sentence, done), resolved = resolved, ("", None)
+    if sentence and steps == done:  # "no, I meant Spotify" is remembered as "open Spotify"
+        text = sentence
     if not steps or steps[0]["action"] in ("yes", "no", "stop", "called", "learn", "own", "unclear", "show", "write", "openwrite", "edit"):
         return
     recent.append((at, text, None if any(s["action"] == "think" for s in steps) else steps))
@@ -867,10 +888,15 @@ def corrected(p, names):
     step = last[2][0]
     if m := re.fullmatch(rf"(?:(?:no|wait|actually|sorry) )*(?:i (?:meant|said) )?(?:(?:make|set) (?:it|that)(?: to)? )?(?P<n>\d{{1,3}}){END}", c):
         changed_it = step["action"] == "media" and any(str(d).startswith("volume ") for d in step.get("do", [])) or step["action"] == "laptop" and "brightness" in str(step.get("do"))
-        return g.command(f"make it {m['n']} percent", names, True) if changed_it and int(m["n"]) <= 100 else None
+        return stands_for(f"{'volume' if step['action'] == 'media' else 'brightness'} {m['n']}", names) if changed_it and int(m["n"]) <= 100 else None
     if not (m := MEANT.fullmatch(c)):
         return None
     group = next(k for k in ("x", "x2", "x3", "x4") if m[k])
+    if old := {"x2": "old", "x3": "old2"}.get(group):  # "Spotify not working" corrects nothing
+        s, t = p.span(m, old)
+        was = names.exact(p.folded[s:t]) if s < t else None
+        if not was or "id" not in was:
+            return None
     a, b = p.span(m, group)
     while a < b and p.canon[a] in ("on", "in", "the", "open"):
         a += 1
@@ -880,13 +906,13 @@ def corrected(p, names):
     new, was = p.original(a, b).strip(" ,.!?"), last[1]
     if step["action"] in ("open", "close", "unknown_app") and not step.get("query"):
         verb = "close" if step["action"] == "close" or re.match(r"(?i)(?:close|quit|exit|kill)\b", was) else "open"
-        return g.command(f"{verb} {new}", names, True)
+        return stands_for(f"{verb} {new}", names)
     q = g.Phrase(was)
     for i in range(len(q.words)):  # the old app's name in the last request
         for j in range(min(len(q.words), i + 3), i, -1):
             if (old := names.exact(q.folded[i:j])) and "id" in old and old["id"] != app["id"] and (i == 0 or q.canon[i - 1] in ("on", "in", "from", "using", "open") or j < len(q.words) and q.canon[j] in ("par", "pe", "mein")):
-                return g.command(q.text[: q.words[i][0]] + new + q.text[q.words[j - 1][1] :], names, True)
-    return g.command(f"{was} on {new}", names, True) if step["action"] == "task" and step.get("query") else None
+                return stands_for(q.text[: q.words[i][0]] + new + q.text[q.words[j - 1][1] :], names)
+    return stands_for(f"{was} on {new}", names) if step["action"] == "task" and step.get("query") else None
 
 
 def helpers_private(step):
@@ -894,12 +920,15 @@ def helpers_private(step):
 
 
 def save_that(p, names):
+    global resolved
     c = " ".join(p.canon)
     if REDO.fullmatch(c):
         last = lately()
         if not last:
             return {"action": "own", "do": "redo nothing"}
         steps = last[-1][2]
+        if steps and harmless(steps):
+            resolved = (last[-1][1], steps)
         return {**steps[0], **({"then": steps[1:]} if steps[1:] else {})} if steps and harmless(steps) else {"action": "own", "do": "redo no"}
     for pattern in SAVE:
         if not (m := pattern.fullmatch(c)):

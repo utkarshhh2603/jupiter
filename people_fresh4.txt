@@ -1,0 +1,22 @@
+# A mix written after the rules, 28 December 2026. First run: 42 of 61, 7 of them only written differently.
+open:youtube :: take me to YouTube | I want to watch YouTube | YouTube chalao
+search:youtube=lofi beats :: find lofi beats on YouTube | YouTube par lofi beats dhoondo
+vol=0 :: volume zero | put the volume at zero
+mute :: mute it | no sound please | awaaz band karo
+unmute :: turn the sound back on | unmute it
+brightness 100 :: full brightness | brightness to max
+full :: go full screen | make it full screen | poora screen karo
+timer 1500=pomodoro :: start a 25 minute pomodoro timer
+timer 90 :: timer for a minute and a half | set a timer for 90 seconds
+reminder 1800=drink water :: remind me in half an hour to drink water | half an hour from now remind me to drink water
+reminder tomorrow 8:00=pay the rent :: tomorrow at 8 am remind me to pay the rent
+note show :: read my notes | what do I have to buy
+note clear :: clear the list
+weather :: how's the weather | is it cold outside | mausam kaisa hai
+ai:calculator :: what's 15 percent of 240 | what is 12 times 12
+chat :: do you sleep | I had a fight with my friend | I'm hungry | what should I eat | I can't focus | you're funny | how was your day | I'm so excited | I hate Mondays | my day was fine
+called :: what's up | yo | sup
+close:front :: close this window | close this
+sleep :: put the laptop to sleep | laptop sula do
+screenshot :: take a screenshot | screenshot lo
+wifi off :: turn the wifi off | disconnect the wifi

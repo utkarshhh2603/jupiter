@@ -1,0 +1,19 @@
+# A mix written after the rules, 28 December 2026. First run: 36 of 56, 9 of them only written differently.
+alarm 6:30 :: I need to get up at 6:30 am | get me up at 6:30 am | make sure I'm up by 6:30 am
+timer 300 :: five minute timer please | let me know in 5 minutes | tell me when 5 minutes are over
+reminder 1200=turn off the gas :: remind me to turn off the gas in 20 minutes | in 20 minutes remind me to turn off the gas
+vol=30 :: volume 30 please | could you set the volume to 30 | volume ko 30 kar do | awaaz 30 karo
+vol- :: that's too loud | it's too loud | bahut tez awaaz hai
+vol+ :: I can't hear it | I can't hear anything
+next :: I don't like this song | skip this one | ye gaana badlo
+prev :: play the previous song | go back to the last song | pichla gaana
+pause :: hold the music | stop the music for a moment | gaana roko
+play :: continue the music | keep playing | gaana chalu karo
+open:whatsapp :: open my WhatsApp | WhatsApp kholo
+chat :: I passed | I'm so stressed about work | tell me a fun fact | can we talk | I need someone to talk to | I am very lonely today | you made me laugh | that joke was bad | what are you up to | are you okay | am I your friend | I don't feel like working | motivate me
+ai:calculator :: what's 20 plus 35
+battery :: is the laptop charging | how's my battery | battery kitni hai
+alarm 7:00? :: I have to get up at 7 | I must be up by 7 | I should wake up at 7
+alarm 5:00 :: I have to be up by 5 am
+alarm tomorrow 6:00? :: I need to get up tomorrow at 6
+vol+ :: turn it up | get the volume up

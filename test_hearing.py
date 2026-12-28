@@ -168,6 +168,31 @@ for t in ("Open Brave.", "I like Jupiter", "Jupiter is a planet", "What a nice d
     check(f"no answer to: {t}", guest(t) == "", guest(t))
 check("not twice within seconds", (guest("Hi Jupiter"), guest("Hi Jupiter", after=1), guest("Jupiter, open Brave.", after=1)) == ("hi", "", "no"))
 check("perhaps the person: hello without the name", guest("Hi Jupiter", margin=-0.04) == "hi shown")
+spoken = [2e9, 0.0, False, False]
+y.talk = lambda: tuple(spoken)
+spoken[:2] = [clock[0], clock[0] + 100]  # Jupiter speaks for these 100 seconds
+check("its own greeting is no guest", guest("Hi! I am Jupiter, Sam's personal assistant.") == "" and guest("Jupiter, open Brave.") == "")
+spoken[1] = clock[0] + 10.4  # it ends just before the phrase begins
+check("nor its echo", guest("Hi Jupiter") == "")
+spoken[:2] = [0.0, 0.0]
+check("later it answers again", guest("Hi Jupiter") == "hi")
+working[0] = True
+check("while the engine works, nobody else gets an answer", guest("Hi Jupiter") == "" and guest("Jupiter, open Brave.").replace(" shown", "") == "")
+check("but anybody may stop it", guest("Jupiter, stop").startswith("no"))
+working[0] = False
+y.why = True
+got = guest("Jupiter, open Brave.", margin=-0.25, after=30)
+check("the log gets the reason and a number, no words", got == "no|missed", got)
+y.why = False
+R = grammar.helpers.recent
+R.clear()
+y.recognizer.score = -0.1
+guest("Jupiter, open Spotify.")
+guest("Jupiter, open Spotify.", margin=-0.04)
+check("what others say is not remembered", R == [], R)
+for t, never in (("Jupiter, do it again", "open"), ("Jupiter, save that as x", "add"), ("Jupiter, no, I meant Brave", "open")):
+    got = hear(y, t)[0] or {}
+    check(f"so the person cannot repeat it by mistake: {t}", never not in (got.get("action"), got.get("do")), got)
 y.guests = lambda: False
 check("it can be turned off", guest("Hi Jupiter") == "")
 z = fresh()

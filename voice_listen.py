@@ -399,6 +399,7 @@ class Listener:
             return True  # they had that answer just now
         self.guested = phrase.ended, do
         print(json.dumps({"action": "guest", "do": do, "at": round(phrase.ended, 3)}), flush=True)
+        self.missed("voice", phrase, whose)  # when it was the person after all, "check the logs" shows how far off the voice was
         return True
 
     def understand(self, phrase):

@@ -278,29 +278,50 @@ function Invoke-Timer($Cmd) {
         }
         'move' {   # "move my 7 am alarm to 8", "add 5 minutes to the timer"
             $mine = @(Find-Timers $all $Cmd $now)
-            if (-not $mine -and [int]$Cmd.seconds -gt 0 -and -not $Cmd.which -and -not $Cmd.label -and ($script:ringing -or ($script:rang -and ($now - $script:rang.At).TotalMinutes -lt 15))) { return Invoke-Timer ([pscustomobject]@{ do = 'snooze'; seconds = $Cmd.seconds }) }
+            $rang = if ($script:ringing) { $script:ringing.Item } elseif ($script:rang -and ($now - $script:rang.At).TotalMinutes -lt 15) { $script:rang.Item }
+            if ($rang -and @(Find-Timers @($rang) $Cmd $now).Count -and ($script:ringing -or -not @($mine | Where-Object { $_.Set -ne $rang.Set }))) {   # the one that rings, or rang just now: only this time, and a daily one stays as it is
+                if ([int]$Cmd.seconds -gt 0) { return Invoke-Timer ([pscustomobject]@{ do = 'snooze'; seconds = $Cmd.seconds }) }
+                if ($Cmd.to) {
+                    $due = Get-MovedDue $Cmd.to $now ([pscustomobject]@{ Kind = $rang.Kind; Every = '' }) $now
+                    if (-not $due -or $due -le $now) { return New-HelperResult $false 'That time is over already.' }
+                    [void](Stop-Ringing); $script:rang = $null
+                    [void]$all.Add([pscustomobject]@{ Kind = $rang.Kind; Label = $rang.Label; Due = $due.Ticks; Set = $now.Ticks }); Save-Timers
+                    $text = "It rings again $(Get-DueText $due $now)."; return New-HelperResult $true $text $text
+                }
+            }
             if (-not $mine) { return Get-NoTimer $Cmd $all $now }
             if ($mine.Count -gt 1) { return Get-WhichTimer $Cmd $mine $now 'move' }
             $t = $mine[0]; $old = [DateTime][long]$t.Due
-            $due = if ($Cmd.seconds) { $old.AddSeconds([double]$Cmd.seconds) } else { Get-MovedDue $Cmd.to $old $t $now }
+            $due = if ($Cmd.seconds) { $old.AddSeconds([double]$Cmd.seconds) } else { Get-MovedDue $Cmd.to $old $(if ($Cmd.which.day) { [pscustomobject]@{ Kind = $t.Kind; Every = '' } } else { $t }) $now }
             if (-not $due -or $due -le $now) { return New-HelperResult $false "That time is over already, so I left the $($t.Kind) as it was." }
+            if ($Cmd.which.day -and (Test-Repeats $t)) {   # "move tomorrow's alarm to 8": the others stay
+                $t.Due = (Get-NextDue $t $old).Ticks
+                [void]$all.Add([pscustomobject]@{ Kind = $t.Kind; Label = $t.Label; Due = $due.Ticks; Set = $now.Ticks }); Save-Timers
+                $text = "Only this time: the $($t.Kind) is $(Get-DueText $due $now). After that it comes $(Get-EveryText $t) as before."; return New-HelperResult $true $text $text
+            }
             $t.Due = $due.Ticks; Save-Timers
             $text = if ($t.Kind -eq 'timer') { "The timer rings in $(Get-SpanText ($due - $now).TotalSeconds) now." } elseif (Test-Repeats $t) { "The $($t.Kind) comes $(Get-EveryText $t) now, next $(Get-DueText $due $now)." } else { "The $($t.Kind) is $(Get-DueText $due $now) now." }
             return New-HelperResult $true $text $text
         }
         'cancel' {
-            if ($Cmd.which) {   # "cancel my 7 am alarm"
+            $now1 = $script:ringing -and $Cmd.which -and @(Find-Timers @($script:ringing.Item) $Cmd $now).Count   # "turn off the 7 am alarm" while it rings: only this time, as without the hour
+            if ($Cmd.which -and -not $now1) {   # "cancel my 7 am alarm"
                 $mine = @(Find-Timers $all $Cmd $now)
                 if (-not $mine) { return Get-NoTimer $Cmd $all $now }
                 if ($mine.Count -gt 1) { return Get-WhichTimer $Cmd $mine $now 'cancel' }
-                $t = $mine[0]; $all.Remove($t); Save-Timers
+                $t = $mine[0]
+                if ($Cmd.which.day -and (Test-Repeats $t)) {   # "cancel tomorrow's alarm": the others stay
+                    $old = [DateTime][long]$t.Due; $next = Get-NextDue $t $old; $t.Due = $next.Ticks; Save-Timers
+                    $text = "The $($t.Kind) $(Get-DueText $old $now) is left out. It comes again $(Get-DueText $next $now)."; return New-HelperResult $true $text $text
+                }
+                $all.Remove($t); Save-Timers
                 if ($script:ringing -and $script:ringing.Item.Set -eq $t.Set) { [void](Stop-Ringing) }
                 $text = if (Test-Repeats $t) { "The $($t.Kind) $(Get-EveryText $t) is cancelled. It does not come again." } elseif ($t.Kind -eq 'timer') { 'The timer is cancelled.' } else { "The $($t.Kind) $(Get-DueText ([DateTime][long]$t.Due) $now) is cancelled." }
                 return New-HelperResult $true $text $text
             }
             $more = ''
             $series = $Cmd.again -or $Cmd.label
-            if ($script:ringing -and $script:ringing.Item.Kind -eq $Cmd.kind -and -not $Cmd.all -and -not $series) {
+            if ($script:ringing -and ($now1 -or $script:ringing.Item.Kind -eq $Cmd.kind) -and -not $Cmd.all -and -not $series) {
                 $rang = $script:ringing.Item; [void](Stop-Ringing)
                 $same = @($all | Where-Object { (Test-Repeats $rang) -and (Test-Repeats $_) -and $_.Kind -eq $rang.Kind -and $_.Set -eq $rang.Set })[0]
                 if ($same) { $text = "The $($Cmd.kind) is off. It rings again $(Get-DueText ([DateTime]$same.Due) $now). To end it for good, say `"cancel the daily $($Cmd.kind)`"."; return New-HelperResult $true $text $text }

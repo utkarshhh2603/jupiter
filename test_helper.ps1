@@ -159,6 +159,22 @@ try {
     Check 'by its word' "$((By move reminder $null '' @{ h = 9; m = 0; half = 'either'; day = '' } @{ label = 'medicine' }).Ok) $(Rest)" 'True reminder 29 09:00, reminder 28 23:00'
     Check 'by its word, later' "$((By move reminder $null '' @{ h = 11; m = 30; half = 'either'; day = '' } @{ label = 'medicine' }).Ok) $(Rest)" 'True reminder 29 11:30, reminder 28 23:00'
     $script:timers = $null; Check 'after a restart' (Rest) 'reminder 29 11:30, reminder 28 23:00'
+
+    # While it rings, "turn off the 7 am alarm" is only for this time
+    function Ring($every) { (Get-Timers).Clear(); $script:ringing = $null; $script:rang = $null; $script:now = [DateTime]'2026-12-28 21:00'; A 7 0 'alarm' '' @{ every = $every }; $script:now = [DateTime]'2026-12-29 07:00:01'; Step-Timers; if (-not $script:ringing) { throw 'it does not ring' } }
+    Ring ''; Check 'once: off' "$((By cancel alarm 7 either).Message) $([bool]$script:ringing) $(Rest)" 'The alarm is off. False '
+    Ring 'daily'; Check 'daily: off for today, and tomorrow stays' "$((By cancel alarm 7 either).Say) $([bool]$script:ringing) $(Rest)" 'The alarm is off. It rings again tomorrow at 7:00 AM. To end it for good, say "cancel the daily alarm". False alarm 30 07:00'
+    Ring 'daily'; Check 'another word for it' "$((By cancel reminder 7 either).Ok) $([bool]$script:ringing) $(Rest)" 'True False alarm 30 07:00'
+    Ring 'daily'; Check '5 minutes more: only today' "$((By move alarm $null '' $null @{ seconds = 300 }).Message) $([bool]$script:ringing) $(Rest)" 'It rings again in 5 minutes. False alarm 30 07:00, alarm 29 07:05'
+    Ring ''; Check 'once, 5 minutes more' "$((By move alarm 7 either $null @{ seconds = 300 }).Ok) $(Rest)" 'True alarm 29 07:05'
+    Ring 'daily'; Check 'to 8 while it rings: only today' "$((By move alarm $null '' @{ h = 8; m = 0; half = 'either'; day = '' }).Message) $([bool]$script:ringing) $(Rest)" 'It rings again today at 8:00 AM. False alarm 30 07:00, alarm 29 08:00'
+    Ring 'daily'; [void](Stop-Ringing); Check 'it rang just now: later, only today' "$((By move alarm $null '' $null @{ seconds = 600 }).Ok) $(Rest)" 'True alarm 30 07:00, alarm 29 07:10'
+    Ring 'daily'; A 9; Check 'another one is not touched' "$((By cancel alarm 9 either).Message) $([bool]$script:ringing) $(Rest)" 'The alarm today at 9:00 AM is cancelled. True alarm 30 07:00'
+    [void](Stop-Ringing); $script:rang = $null
+    $day = @{ which = [pscustomobject]@{ day = 'tomorrow'; part = '' } }
+    Check "tomorrow's alarm is left out, the others stay" "$((By cancel alarm $null '' $null $day).Message) $(Rest)" 'The alarm tomorrow at 7:00 AM is left out. It comes again on Thursday at 7:00 AM. alarm 31 07:00'
+    (Get-Timers).Clear(); A 7 0 'alarm' '' @{ every = 'daily' }
+    Check "tomorrow's alarm at 8, the others stay" "$((By move alarm $null '' @{ h = 8; m = 0; half = 'either'; day = '' } $day).Message) $(Rest)" 'Only this time: the alarm is tomorrow at 8:00 AM. After that it comes every day as before. alarm 31 07:00, alarm 30 08:00'
     (Get-Timers).Clear(); Save-Timers; $script:now = $keep
 
     # Settings

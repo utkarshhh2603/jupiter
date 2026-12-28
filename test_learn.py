@@ -97,7 +97,34 @@ with tempfile.TemporaryDirectory() as home:
     check("the same song on the other app", x and x["action"] == "task" and x.get("query") == "Believer" and x["app"] == "youtube", x)
     x = say("I meant the one by Imagine Dragons")
     check("other words are not an app", not x or x["action"] != "open", x)
+    for t in ("Spotify not working", "not now, later", "not good", "Brave not Tuesday"):
+        h.recent.clear()
+        ask("close Brave")
+        x = say(t) or {}
+        check(f"not a correction: {t}", x.get("action") not in ("close", "open"), x)
+
+    def after(*said):  # as in voice_listen.py: each request is remembered
+        h.recent.clear()
+        for t in said:
+            c = say(t)
+            h.did(t, [{k: v for k, v in s.items() if k != "then"} for s in [c, *c.get("then", [])]] if c else [], h.clock())
+        return c
+    check("save a corrected request: the request, not the correction", after("open Brave", "no, I meant Spotify", "save that as music").get("text") == "open Spotify", after("open Brave", "no, I meant Spotify", "save that as music"))
+    check("save what was done again", after("volume up", "do it again", "save that as loud").get("text") == "volume up", after("volume up", "do it again", "save that as loud"))
+    check("save a corrected volume", after("volume 20", "I meant 40", "save that as calm").get("text") == "volume 40", after("volume 20", "I meant 40", "save that as calm"))
+    check("corrected twice", h.answers and tuple(after("open Brave", "no, I meant Spotify", "no, I meant Notepad")[k] for k in ("action", "app")) == ("open", "notepad"))
+    after("open Brave", "no, I meant Spotify")
+    check("and what is remembered is the request itself", h.recent[-1][1] == "open Spotify", h.recent[-1])
+    x = after("play Believer on Spotify", "no, I meant YouTube", "I meant Spotify")
+    check("a song, back again", x and x.get("query") == "Believer" and x["app"] == "spotify", x)
     h.recent.clear()
+    for t in ("what was that reminder about the doctor", "is my reminder still there for the dentist", "the alarm did not ring this morning", "why did you not remind me about the rent", "how do reminders work", "rename my reminder to call Neha",
+              "when is my next alarm", "push the reminder by an hour", "turn off the 8 pm reminder", "I missed the reminder about the bank", "reminder", "the medicine alarm", "that reminder has to be done by Friday", "where is the reminder that the bank will close at 4", "what was my reminder about the movie", "mera doctor wala reminder kahan gaya"):
+        x = say(t)
+        check(f"stays on the laptop: {t}", x and x["action"] in ("timer", "show", "note", "setting") and g.for_brain(x, "Jupiter, " + t) == ("", False), (x, g.for_brain(x, "Jupiter, " + t)))
+    for t in ("play Alarm by Anne-Marie", "play the song Alarm on Spotify", "search alarm clock on YouTube"):
+        x = say(t)
+        check(f"a title is a title: {t}", x and x["action"] == "task" or x and x.get("query"), x)
     ask("message Neha that I am late")
     check("a message is never sent again somewhere else", not (say("I meant Spotify") or {}).get("task"), say("I meant Spotify"))
     h.recent[:] = [(h.clock() - 500, "open Brave", [{"action": "open", "app": "brave"}])]
