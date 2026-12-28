@@ -398,11 +398,11 @@ class Listener:
         again = grammar.command(words, self.names, called)
         if again and not grammar.vague(again) and again["action"] not in ("yes", "no", "stop", "called", "write", "openwrite", "edit") and not str(again.get("app")).startswith("whatsapp"):
             return again, words, words, second, False
-        if not grammar.for_brain(again, words, called)[0]:
+        if not grammar.for_brain(again, words, called)[0] and not (again and again["action"] == "timer"):
             return command, heard, text, score, True  # private in one of the two: nothing goes out
         if order := self.nearest_order(text, words, called):
             return grammar.command(order, self.names, called), order, order, 0.0, False
-        return same
+        return command, heard, text, score, bool(again and again["action"] == "timer")
 
     def nearest_order(self, text, words, called):
         """The simple order that this sound is, or None: "gana rop do" is "gaana rok do". Only when it fits the sound nearly as well as
@@ -419,7 +419,7 @@ class Listener:
         first, second, *each = self.recognizer.fit([text, words] + [name + x for x in near])
         fits, best = max(zip(each, near))
         others = [f for f, x in zip(each, near) if self.orders[x][1] != self.orders[best][1]]
-        if like[best] < 0.55 or fits - max(first, second) < -13 or fits - max(others, default=-math.inf) < 7:
+        if like[best] < 0.55 or fits - max(first, second) < -16 or fits - max(others, default=-math.inf) < 7:
             return None
         return name + best
 

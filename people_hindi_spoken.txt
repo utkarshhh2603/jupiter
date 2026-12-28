@@ -159,3 +159,5 @@ weather tomorrow :: कल का मौसम कैसा होगा
 note show :: लिस्ट दिखाओ
 full :: वीडियो फुल स्क्रीन करो
 timer cancel timer :: टाइमर हटा दो
+alarm 8:00 :: सुभा आठ बजी का अलाम लगा दो
+reminder 600=* :: 10 minute बाद, याद दुलाना की चाई बनानी है
