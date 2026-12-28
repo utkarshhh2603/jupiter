@@ -205,6 +205,23 @@ UNDO_LATER = {"pause": "play", "mute": "unmute", "play": "pause", "unmute": "mut
 NOT_LATER = re.compile(r"(?:play|send|message|write|type|tell|call|close|shut|turn off (?:the |my )?(?:laptop|computer|pc)|restart|reboot|sleep|lock|take|record|search|find|order|book|delete|post|reply|run|start|chalao|bajao)\b")
 
 
+FOR_LATER = re.compile(rf"\b(?:in|after) (?:{TIME})(?:$| (?!of\b))|\b(?:{TIME}) (?:mein|baad|bad|ke baad)\b|\bat (?:midnight|noon)\b|\b(?:baje|am|pm|a m|p m)\b")
+
+
+def time_left_out(whole, steps, said, time):
+    """The whole sentence was read as something for now, and its time was lost: "mute at midnight", "lower the volume in ten minutes"."""
+    if not steps or len(whole) != 1 or len(steps) != 1 or whole[0]["action"] != steps[0]["action"] or not FOR_LATER.search(said) or time.get("seconds", 60) < 60:
+        return None
+    if whole[0]["action"] == "close":
+        return "close" if whole[0].get("app") == steps[0].get("app") else None
+    if whole[0]["action"] == "screen":
+        return "later" if whole[0].get("on") == steps[0].get("on") else None
+    a, b = str(whole[0].get("do")), str(steps[0].get("do"))
+    if b in ("['unmute']", "['mute']") and a.startswith("['volume"):  # "unmute in five minutes" is not volume 5
+        return "later"
+    return "later" if whole[0]["action"] in ("media", "laptop") and (a == b or re.fullmatch(r"\['volume [+-]?\d+'\]|brightness \d+", a) and re.sub(r"[ +-]*\d+", "", a) == re.sub(r"[ +-]*\d+", "", b)) else None
+
+
 def later(p, names):
     c, n = p.canon, len(p.words)
     if looking or n < 3:
@@ -245,16 +262,23 @@ def later(p, names):
     if not found:
         return None
     time, rest, first = found
+    if not first and not how and re.fullmatch(r"(?i)play", rest) and not re.search(r"\b(?:at|in|after|mein|baad)\b", " ".join(c)) or re.fullmatch(r"(?i)play in \d+ minutes", p.original(0, n)):
+        return None  # "play 3 AM", "play Raat 8 baje": these are songs
     if time.get("seconds", 60) < 20 and not first:
         return None  # "go forward in 10 seconds" is about the video
     if whole := tried(p.original(0, n), names):  # "go to 10 minutes", "brightness at 9"
         if not how and whole[0]["action"] not in ("task", "unclear", "unknown_app") and not (whole[0]["action"] == "open" and whole[0].get("query")):
-            return None
+            if not (now := time_left_out(whole, tried(rest, names), " ".join(c), time)):
+                return None
+            if now == "close":
+                return {"action": "timer", "do": "not later", "kind": "action"}
     steps = tried(rest, names)
     seek = any("seek" in str(s.get("do")) or str(s.get("do")).startswith("['skip") for s in steps)
     if steps and harmless(steps) and not seek and not any(s["action"] == "page" for s in steps) and not any(guessed([s]) for s in steps):
         day = "" if how else time.get("day", "")
         return {"action": "timer", "do": "start", "kind": "action", "label": rest[:100], "steps": steps[:6], **time, **({"day": day} if "h" in time else {}), **how}
+    if FOR_LATER.search(" ".join(c)) and re.match(r"(?:close|shut|play|(?:take |grab )?(?:a |the )?screen ?shot|take a (?:photo|picture))\b", " ".join(g.Phrase(rest).canon)) and steps and steps[0]["action"] in ("close", "task", "laptop", "camera") and not steps[0].get("chat"):
+        return {"action": "timer", "do": "not later", "kind": "action"}
     if (first or how) and NOT_LATER.match(" ".join(g.Phrase(rest).canon)) or steps and steps[0]["action"] == "laptop" and steps[0].get("do") in ("sleep", "shutdown", "restart", "lock", "wifi off", "wifi on", "bluetooth off", "bluetooth on"):
         return {"action": "timer", "do": "not later", "kind": "action"}
     return None

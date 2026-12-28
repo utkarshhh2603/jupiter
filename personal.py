@@ -9,7 +9,7 @@ MINE = r"(?:my|our|mera|meri|mere|(?:my )?(?:mom|mum|dad|mother|father|brother|s
 IS = r"(?: (?:is|are|was|will be|hai|hain))"
 NUMBER = (r"(?:(?:phone|mobile|contact|cell|telephone|landline|account|bank account|aadhaa?r|adhar|pan|pan card|aadhaa?r card|passport|licen[cs]e|driving licen[cs]e|roll|enrol?l?ment|registration|seat|pnr|ticket|locker|"
           r"room|flat|house|car|bike|scooter|vehicle|employee|student|customer|order|policy|card|id|serial|upi|ifsc|gst) )?(?:number|no|id)|aadhaa?r|pan|pnr|upi id|number plate")
-FACT = rf"(?:{NUMBER}|(?:home |house |office |postal |email |e-?mail )?address|e-?mail(?: id)?|salary|income|stipend|pocket money|bank balance|balance|blood group|height|weight)"
+FACT = rf"(?:{NUMBER}|(?:home |house |office |postal |email |e-?mail )?address|e-?mail(?: id)?|salary|income|stipend|pocket money|bank balance|balance|blood group|locker|parking spot|height|weight)"
 SECRET = r"(?:pass ?words?|pass ?codes?|pin(?: code| number)?|otp|cvv|(?:credit|debit|atm) card(?: number)?|card number|(?:security|login|lock|door|locker|verification|secret) code)"
 MONEY = r"(?:rs |rupees |rupaye )?\d[\d,.]*(?: (?:rupees|rs|rupaye|bucks|dollars|lakhs?|k|thousand|hundred))?"
 ILL = (r"(?:fever|cold|cough|flu|headache|migraine|stomach ?ache|toothache|back ?(?:ache|pain)|pain|infection|injury|allergy|diabetes|sugar|bp|blood pressure|asthma|thyroid|covid|dengue|malaria|typhoid|cancer|anxiety|depression|"

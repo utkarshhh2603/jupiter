@@ -1192,6 +1192,15 @@ STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"
     (r"(?:awaaz|awaz|sound) (?:ko )?(?:bilkul|poori|puri) (?:band|khatam) (?:karo|kar do|karna|kar dena|karna zara)", "mute"),
     (r"(?:ye|yeh|is|iss) (?:gaana|gana|gaane|song) (?:ko )?(?:hatao|hata do|band karo|badlo|badal do) (?:aur )?(?:agla|dusra|doosra|next)(?: wala)? (?:lagao|laga do|chalao|chala do|bajao|baja do)", "next song"),
     (r"(?:sab|saari|sari|saare|sare|sabhi) windows? (?:ko )?(?:chh?ot[aie]|neeche) (?:karo|kar do)", "minimize all windows"),
+    (r"(?:i )?(?:cant|cannot|can not) hear (?:a thing|anything|a word|it)(?: at all)?(?: (?:louder|turn it up|volume up))?(?: please)?", "turn the volume up"),
+    (r"(?:its|it is|thats|that is) (?:blasting|deafening|way too loud|so loud)(?: (?:lower it|turn it down|bring it down))?(?: please)?", "turn the volume down"),
+    (r"(?:hold|stop|pause) (?:the )?(?:music|song|video) (?:for )?(?:a|one|just a) (?:sec|second|minute|moment|bit)", "pause"),
+    (r"(?:hows|how is|whats up with|what about) (?:my|the) (?:timer|countdown)(?: (?:doing|going|coming along))?", "how much time is left on the timer"),
+    (r"(?:meri |shopping )?list (?:ko )?(?:poori |puri )?(?:khaali|khali|saaf|clear|empty) (?:karo|kar do|kardo)", "clear my list"),
+    (r"(?:whats|what is) (?:it )?today", "what is the date"),
+    (r"(?:hows|how is) (?:it|it looking|it looking like|the sky|things)(?: looking)? outside(?: today| now)?", "how is the weather"),
+    (r"(?:screen|display)(?: ki| ka)? ?(?:light|roshni|chamak)? ?(?:ko )?(?:thodi |thoda |zara )?(?:aur )?(?:bright|tez|zyada|badha|badhao) ?(?:karo|kar do|do)?", "increase the brightness"),
+    (r"(?:screen|display)(?: ki| ka)? ?(?:light|roshni|chamak)? ?(?:ko )?(?:thodi |thoda |zara )?(?:aur )?(?:dim|kam|halki|dheemi|dark) (?:karo|kar do)", "decrease the brightness"),
     (r"(?:abhi )?samay kya (?:hai|hua hai|ho raha hai)|ghadi mein kya (?:time|samay|baj raha|baja)(?: hai)?", "what time is it"),
     (r"kal (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya kal (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather tomorrow"),
     (r"aaj (?:bahut )?(?:garmi|thand|sardi|dhoop) (?:hogi|rahegi|padegi)(?: kya)?|kya aaj (?:garmi|thand|sardi|dhoop) (?:hogi|rahegi)", "weather today"),
@@ -1230,7 +1239,32 @@ def frozen(text, names):
     return None
 
 
+# Other ways to say something, with a part of the sentence kept.
+SAID_SO = [(re.compile(rf"(?i)\W*(?:please )?(?:{a})\W*"), b) for a, b in [
+    (r"(?:nudge|poke|ping) me (.+)", r"remind me \1"),
+    (r"(\d[\d,.]*) ?(?:ka|का) (\d+) ?(?:percent|per cent|%|pratishat)(?: kitna)?(?: (?:hota|hoga|hai|hua))*", r"what is \2 percent of \1"),
+    (r"(?:what is |what's |whats )?half of (\d[\d,.]*)|(\d[\d,.]*) (?:ka|का) aadha(?: kitna)?(?: (?:hota|hoga|hai))*", r"what is 50 percent of \1\2"),
+    (r"(?:if (?:i|we) )?(?:split|divide|share) (\d[\d,.]*)(?: rupees| dollars)? (\w+) ways(?:,? how much(?: is it| does)?(?: for)? each(?: get| pay| one)?)?", r"split \1 between \2 people"),
+    (r"(\d[\d,.]*)(?: rupees| rupaye| rs)? (?:ko )?(\w+) (?:logon|log|doston|dost) (?:mein|me) (?:baanto|baant do|bato|baat do|divide karo|split karo)", r"split \1 between \2 people"),
+    (r"born (?:on |in )(.+?),? how old am i(?: now)?", r"I was born on \1, how old am I"),
+    (r"what have you (?:got )?planned|what(?:'s| is) (?:lined up|coming up later)", "what is planned"),
+    (r"(?:scrap|drop|call off|forget about) the plans?", "cancel the plan"),
+    (r"forget what i (?:taught|told) you about (.+)", r"forget \1"),
+    (r"(?:which|what) voices have you got", "what voices do you have"),
+    (r"(?:apni )?(?:awaaz|awaz|voice) (?:badlo|badal do|change karo)(?: apni)?|apni (?:awaaz|awaz|voice) (?:badlo|badal do|change karo)", "change your voice"),
+    (r"(?:mera|meri|mere) ([\w ]+?) (?:kahan|kidhar|kaha) (?:hai|hain|rakha hai|rakhi hai|rakhe hain|khada hai|khadi hai)", r"where is my \1"),
+    (r"(?:mera|meri|mere) ([\w ]+?) (?:kaunsa|kaunsi|kaun sa|kaun si) (?:hai|tha|thi)|which (?:one )?is my (\w+(?: \w+)?)", r"what is my \1\2"),
+    (r"where did i park(?: (?:my|the) (?:car|bike|scooter))?", "where did I keep my parking"),
+    (r"(?:make|set|put) it (?:to |at |for )?(.+?) instead", r"make it \1"),
+    (r"(?:no,? )?not (\d[\d:]*(?: ?[ap]m)?),? (?:but )?(\d[\d:]*(?: ?[ap]m)?)", r"no, make it \2"),
+    (r"i (?:said|meant|wanted) (\w+(?: \w+)?),? (?:and )?not (?:\w+(?: \w+)?)", r"no, I meant \1"),
+]]
+
+
 def state(text):
+    for pattern, to in SAID_SO:
+        if m := pattern.fullmatch(without_name(text)):
+            return f"{NAME}, {m.expand(to)}"
     t = re.sub(r"\s+", " ", re.sub(r"[^\w ]+", " ", without_name(text).lower().replace("\u2019", "").replace("'", ""))).strip()
     if m := re.fullmatch(r"(?i)\W*(?:please )?(?:get|take|clear) (?P<x>[\w ]+?) (?:off|out of|away from) (?:my|the) (?:screen|sight|desktop)\W*", without_name(text)):
         return f"{NAME}, close {m['x']}"  # "get Spotify off my screen"
@@ -1283,7 +1317,7 @@ def one_look(text, names, called=False):
             text = f"{NAME}, {meant}"
         if not OWN_WORDS.match(" ".join(polite(Phrase(without_name(text))).canon)):  # "band kar dena ab" is "band karo"
             text = re.sub(r"(?i)(\b(?:karo|do|dena|lagao|chalao|bajao|kholo)) ab(?=\W*$)", r"\1", text)
-            text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata) dena(?=\W*$)", r"\1 do", text)
+            text = re.sub(r"(?i)\b(kar|baja|chala|laga|khol|hata|rok|badha|ghata|bada|dikha|suna|daal|dal|nikal|bata|roka|chhod|badal) dena(?=\W*$)", r"\1 do", text)
             if not re.search(r"(?i)\b(?:kaise|kab|kyun?|kya|kahan|mujhe|humein|chahiye|yaad)\b|\bto\b", text):  # "band karna" said as an order
                 text = re.sub(r"(?i)\b(band|chalu|lock|open|close|kam|zyada|tez|start|stop|mute) karna(?=\W*$)", r"\1 karo", text)
                 text = re.sub(r"(?i)\b(screen ?shot) lena(?=\W*$)", r"\1 lo", text)

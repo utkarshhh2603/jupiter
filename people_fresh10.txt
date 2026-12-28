@@ -1,0 +1,61 @@
+# Made up on 28 December 2026, before the rules: 79 of 89 right at first try.
+vol+ :: volume thoda up karo | crank it up a bit | can't hear a thing, louder please
+vol- :: volume down kar do yaar | bring the volume down a notch | it's blasting, lower it
+vol=25 :: volume ko 25 pe set karo | put the sound at 25 percent
+mute :: sound off kar do | mute kar do please
+next :: next song laga do | yeh wala skip karo | not this one, next
+prev :: previous song chalao | go back one song
+pause :: gaana pause kar do | hold the music for a sec
+play :: gaana resume karo | ok continue the song
+full :: full screen kar do video ko | make this video fill the screen
+nofull :: full screen se bahar aao | get out of full screen
+open:brave :: Brave open kar do | launch Brave for me
+open:notepad :: Notepad open karo na | bring up Notepad
+open:calculator :: calculator on karo | pull up the calculator
+close:spotify :: Spotify close kar do | shut Spotify down
+close:notepad :: Notepad ko band kar do | get rid of Notepad
+timer 300 :: 5 minute ka timer set karo | timer for five minutes please | count down five minutes
+timer 5400 :: set a timer for an hour and a half | dedh ghante ka timer lagao
+timer left :: timer kitna bacha hai | how's my timer doing
+timer cancel timer :: timer cancel kar do | kill the timer
+alarm 6:00 :: subah 6 baje alarm set karo | get me up at 6 am
+alarm tomorrow 7:15? :: wake me tomorrow at quarter past seven
+alarm tomorrow 7:15 :: kal subah sava saat baje uthana
+reminder 1800=* :: remind me in half an hour to check the oven | aadhe ghante mein yaad dilana ki oven check karna hai
+note add=* :: list mein milk add karo | put bananas on the shopping list | shopping list mein aalu daal do
+note show :: shopping list dikhao | read me my list
+note clear :: list khaali kar do | wipe my shopping list
+time :: time kya ho raha hai | got the time?
+date :: aaj ki date batao | what's today
+battery :: battery kitni percent hai | how's the battery
+weather :: bahar garmi hai kya | how's it looking outside
+weather rain tomorrow :: kal barish hogi kya | will I need an umbrella tomorrow
+screenshot :: screenshot le lo | grab a screenshot
+lock :: laptop lock kar do | lock my computer please
+wifi off :: Wi-Fi off kar do | disconnect the Wi-Fi
+bluetooth on :: Bluetooth on kar do | enable Bluetooth
+brightness +20 :: screen thodi bright karo | brightness up please
+brightness -20 :: screen ki light kam karo | dim it a little
+ai:youtube=* :: YouTube pe lofi music lagao | put on a cooking video on YouTube | YouTube par latest news chalao
+ai:spotify=* :: Spotify pe Kesariya bajao | play some old Hindi songs | mood fresh karne wale gaane lagao
+search:brave=* :: Google pe flight tickets search karo | look up train timings on Google
+folder:downloads :: downloads folder open karo | show me my downloads
+desktop :: sab minimize kar do | show me the desktop
+# For later: the time must not get lost, and nothing may happen at once.
+not later :: close Spotify at midnight | close Spotify in 5 minutes | close Spotify at 12 am
+action 600=* :: in ten minutes lower the volume | lower the volume in ten minutes | 10 minute mein volume kam karo
+action 300=* :: in 5 minutes mute | lower the volume to 10 in 5 minutes
+action 0:00=mute :: mute at midnight
+vol=10 :: lower the volume at 10
+vol=9 :: put the volume at 9
+reminder 3600=* :: nudge me every hour to stand up
+ai:calculator :: 640 ka 15 percent kitna hota hai | half of 370 | 640 ka aadha
+say=Each pays 300. :: if I split 900 three ways how much each | 900 ko 3 logon mein baanto
+action 300=* :: unmute in five minutes | exit full screen in five minutes
+action 60=* :: full screen in one minute
+action 1800=* :: aadhe ghante baad gaana rok dena | aadhe ghante mein volume badha dena
+not later :: close Brave in an hour | play music at 7 am | play lofi in ten minutes | take a screenshot in five minutes
+pause :: gaana rok dena | video rok dena
+vol+ :: volume badha dena
+vol=5 :: set volume to 5
+ai:spotify=* :: play 7 am by Ritviz | play 3 am | play the 10 minute meditation

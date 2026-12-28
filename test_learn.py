@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as home:
                        ("wake me at 6 am", "sorry, 7 am", "timer start 7 True"), ("remind me at 6 pm to call mom", "no, at 7 pm", "timer start call mom 19 True"), ("remind me in 5 minutes to call mom", "I meant 10", "timer start call mom 600 True"),
                        ("weather today", "no, tomorrow", "weather show tomorrow"), ("add eggs to my list", "I meant milk", "note remove eggs"), ("play Believer", "no, I meant Thunder", "task Thunder"),
                        ("play Believer on YouTube", "I said Thunder", "task Thunder"), ("set a timer for 5 minutes", "no, thanks", "no"), ("set a timer for 5 minutes", "set a timer for 10 minutes", "timer start 600"),
-                       ("volume 20", "make it 40", "media ['volume 40']"), ("open Brave", "no, I meant Spotify", "open")]:
+                       ("volume 20", "make it 40", "media ['volume 40']"), ("wake me at 6 am", "make it 7 instead", "timer start 7 True"), ("wake me at 6 am", "not 6, 7", "timer start 7 True"), ("open Brave", "I said Spotify not Brave", "open"), ("open Brave", "no, I meant Spotify", "open")]:
         check(f"{a} / {b}", second(a, b) == want, second(a, b))
     x = second("play Believer", "I mean it is nice")
     check("no title: I mean it is nice", x.startswith("show"), x)
