@@ -15,7 +15,7 @@ END = r"(?: (?:please|now|abhi|jupiter|yaar|bhai))*"
 NUM = rf"(?:\d{{1,2}}|{'|'.join(sorted((w for w, n in COUNTS.items() if n == int(n) and 0 < n <= 12 and w not in ('a', 'an')), key=len, reverse=True))})"
 MIN = r"(?:[0-5]\d|(?:oh |o )?[1-9]|ten|fifteen|twenty(?: five)?|thirty(?: five)?|forty(?: five)?|fifty(?: five)?)"
 HALF = r"(?:am|pm)"
-CLOCKED = rf"(?:(?P<part>half past|quarter past|quarter to|saade|sadhe|sava|paune) )?(?P<h>{NUM})(?: (?P<m>{MIN}))?(?P<sure>(?: (?:oclock|o clock|baje|bajke|sharp))*)(?: (?P<half>{HALF}))?(?P<sure2>(?: (?:oclock|o clock|baje|sharp))*)"
+CLOCKED = rf"(?:(?P<part>half past|quarter past|quarter to|saade|saadhe|sadhe|sava|paune) )?(?P<h>{NUM})(?: (?P<m>{MIN}))?(?P<sure>(?: (?:oclock|o clock|baje|bajke|sharp))*)(?: (?P<half>{HALF}))?(?P<sure2>(?: (?:oclock|o clock|baje|sharp))*)"
 DAYTIME = r"(?:(?:in the |this |the |at )?(?P<time{}>morning|afternoon|evening|night|tonight|noon|midnight|subah|dopahar|dophar|shaam|sham|raat)(?: (?:ko|mein|ke|at))?)"
 WEEK = "monday tuesday wednesday thursday friday saturday sunday".split()
 DAY = rf"(?:(?:on |next |this )?(?P<day{{}}>today|tomorrow|aaj|kal|{'|'.join(WEEK)})(?: (?:ko|at))?)"
@@ -58,7 +58,7 @@ def when(said, strict=False):
     if d["part"]:
         if d["m"]:
             return None
-        h, minute = {"half past": (h, 30), "quarter past": (h, 15), "quarter to": (h - 1, 45), "saade": (h, 30), "sadhe": (h, 30), "sava": (h, 15), "paune": (h - 1, 45)}[d["part"]]
+        h, minute = {"half past": (h, 30), "quarter past": (h, 15), "quarter to": (h - 1, 45), "saade": (h, 30), "saadhe": (h, 30), "sadhe": (h, 30), "sava": (h, 15), "paune": (h - 1, 45)}[d["part"]]
         h = h or 12
     if h > 23 or minute > 59:
         return None
@@ -94,7 +94,7 @@ TIMER_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
              rf"|(?:mere |meri )?(?:reminders?|timers?|alarms?) (?:dikhao|batao|kya hai|kaunse hai)"),
     ("left", rf"how much longer(?: (?:is it|to go|is left))?|is {THE}{KIND} (?:still )?(?:running|on|going|set|active)|when is {THE}(?:next )?{KIND}|(?:what time|when|for when) (?:is|are) {THE}{KIND}(?: set)?(?: for)?|(?:is|are) there {THE}(?:any )?{KIND}(?: set| on| running)?|(?:have i|did i) set {THE}(?:any )?{KIND}(?: for .+)?"),
     ("cancel", rf"(?:(?:i )?(?:do not|dont) (?:need|want)|get rid of) (?:any |{ALL} )?{THE}{KIND}(?: anymore| any more)?"),
-    ("cancel", rf"(?:remove|cancel|delete) (?:every|each) {KIND}"),
+    ("cancel", rf"(?:remove|cancel|delete) (?:every|each) {KIND}|never mind (?:about )?{THE}{KIND}"),
     ("cancel", rf"(?:cancel|stop|end|delete|remove|clear|(?:turn|switch) off|shut off|close|dismiss|forget|kill) (?:{ALL} )?{THE}{KIND}|(?:{ALL} )?{THE}{KIND} (?:ko )?(?:(?:band|cancel|stop|off|delete) {KARO}|hatao|hata do|band|off|roko|rok do)|(?:turn|switch) {THE}(?:alarm|timer) off"),
     ("snooze", rf"snooze(?: (?:it|the alarm|alarm|that))?(?: (?:for )?(?P<time>{TIME}))?|(?:alarm )?snooze {KARO}|(?P<time2>{TIME}) (?:aur|more)(?: sone do| so lene do)?"),
 ]]
@@ -601,8 +601,18 @@ NUMBERS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "pehli"
 NUMBERED = re.compile(rf"(?:(?:open|show(?: mein)?|find) )?(?:the )?(?P<n>{'|'.join(NUMBERS)}) (?:file|document|pdf|folder)(?: (?:kholo|khol do|dikhao))?{END}")
 
 
+LAST_ONE = re.compile(rf"(?:what (?:did i|have i|was the last thing i) (?:just )?download(?:ed)?(?: last| just now)?|(?:open|show(?: mein)?) (?:the )?(?:thing|one|stuff) i (?:just|last) downloaded|(?:open|show(?: mein)?) (?:the |my )?(?:{NEWEST}) (?P<t>pdf|document)(?: (?:that )?i downloaded)?){END}")
+MY_FILE = re.compile(rf"(?:(?:search|look in|check) (?:my|the|this) (?:laptop|computer|pc|files) for (?:the |my )?(?P<a>.+)|(?:find|locate|where (?:is|are)) (?:my|mein my) (?P<b>.*\b(?:notes|assignment|assignments|project|report|thesis|essay|homework|syllabus|timetable|time table|question papers?|sheet|slides|book|ebook|novel))"
+                  rf"|where (?:did|have) i (?:save|saved) (?:the |my )?(?P<c>.+)|find (?P<d>.+) (?:on|in) (?:my|this|the) (?:laptop|computer|pc))(?: (?:file|document))?{END}")
+
+
 def files(p, names):
     c = " ".join(p.canon)
+    if m := LAST_ONE.fullmatch(c):
+        return {"action": "file", "do": "latest", "kind": m["t"] or ""}
+    if m := MY_FILE.fullmatch(c):
+        k = next(k for k in "abcd" if m[k])
+        return {"action": "file", "do": "find", "name": clean(p.original(*p.span(m, k)))[:100], "kind": "", "open": False}
     if m := NUMBERED.fullmatch(c):
         return {"action": "pick", "n": NUMBERS[m["n"]], "task": c, "file": True}
     if m := LATEST.fullmatch(c):
@@ -638,7 +648,7 @@ NOTE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("restore", rf"(?:bring back|restore|get back|undo) (?:{LIST})|(?:{LIST}) wapas (?:lao|la do)"),
     ("about", rf"what (?:did|have|do) (?:i (?:tell you|told you|note|noted|write|written|say|save|saved)(?: down)?|my notes say|you remember|you know) about (?P<what>.+?)|where (?:did|have) i (?:keep|kept|put|leave|left|park|parked|hide|hidden|store|stored) (?P<what2>.+?)|(?:find|search|look for) (?P<what3>.+?) in (?:{LIST})|where (?:is|are) my (?!.*\b(?:files?|documents?|docs?|pdfs?|ppts?|presentations?|folders?|photos?|pictures?|screenshots?|downloads?|resume|cv)\b)(?P<what4>[\w ]+?)|(?:do you )?(?:know|remember) where my (?P<what5>.+?) (?:is|are)"),
     ("remove", rf"(?:remove|delete|take|cross|strike|erase|cut) (?P<what>.+?) (?:from|off|off of|out of|off from) (?:{LIST})|(?:{LIST}) (?:se|mein se) (?P<what2>.+?) (?:ko )?(?:hatao|hata do|nikalo|nikal do|delete {KARO})|(?:cross off|tick off) (?P<what3>.+?)(?: (?:on|from) (?:{LIST}))?"),
-    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|likh lo|likh dena|daal lo|daal dena|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)|(?:i have to |remember to )?buy (?P<what4>(?!it\b|this\b|that\b|one\b)(?!.*\b(?:online|from|on|at|for|ticket|tickets)\b)[^ ]+(?: [^ ]+){{0,4}})"),
+    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|likh lo|likh dena|daal lo|daal dena|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)|(?:(?:i|we) need|we are out of|we have no|i am out of) (?P<what5>.+?)(?: so)? (?:add|put) (?:it|that|them|those)(?: (?:to|on) (?:{LIST}))|(?P<what6>.+?) (?:bhi |ko )?(?:likh lo|likh do|likho|daal do|daalo|add {KARO}) (?:{LIST}) mein|(?:i have to |remember to )?buy (?P<what4>(?!it\b|this\b|that\b|one\b)(?!.*\b(?:online|from|on|at|for|ticket|tickets)\b)[^ ]+(?: [^ ]+){{0,4}})"),
     ("note", rf"(?:please )?(?:make|take|write|add|create|save) (?:a |down a )?note(?: (?:that|of|saying|to|about))? (?P<what>.+)|note (?:down |that |down that |this down |{KARO} (?:ki )?)(?P<what2>.+)|remember (?:that|(?=(?:i|we|my|our|the|\w+s) (?:\w+ ){{0,4}}(?:is|are|was|will|has|have|owes?|lent|gave|parked|kept|left|put|need|needs|must|expires?|ends?|starts?)\b)) ?(?P<what3>.+)|yaad rakhna (?:ki )?(?P<what4>.+)"),
 ]]
 SECRET = re.compile(r"\b(?:pass ?words?|pass ?code|pin|otp|cvv|(?:credit|debit|atm) card|card number|account number)\b", re.I)
@@ -677,7 +687,7 @@ WEATHER_RULES = [re.compile(rf"(?:{pattern})(?: (?:please|kya|hai))*") for patte
     rf"{WEATHER}(?: (?:in|of|for) (?P<city>.+?))(?: (?P<d>{ON_DAY}))?|{WEATHER} (?P<d2>{ON_DAY})|(?:todays|tomorrows) {WEATHER}",
     rf"(?P<rain>(?:will|is|does|can|should|do|going)(?: (?:it|there|i|we|be|going|to|need|take|carry|bring|an|the|any|have|my))* {RAIN}(?: (?:needed|there))?(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*)",
     rf"(?P<rain>(?:(?:kya|in|mein) )*(?:(?P<d>{ON_DAY}) )?(?:kya )?(?:(?P<city>[^ ]+) mein )?(?:(?P<d2>{ON_DAY}) )?{RAIN} (?:(?:le jaana|le jana|leni|lena|lekar jaana) (?:chahiye|hai|padega|padegi)(?: kya)?|hogi|hoga|hai|aayegi|ayegi|ho rahi hai|padegi|lagega))",
-    rf"how (?:hot|cold|warm) (?:is|will)(?: it| be)*(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*|is it (?:hot|cold|warm|sunny)(?: (?P<d3>{ON_DAY}))*")]
+    rf"how (?:hot|cold|warm) (?:is|will)(?: it| be)*(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*|(?:is|will) it(?: (?:be|going to be|get))? (?:hot|cold|warm|sunny|cloudy|windy)(?: outside)?(?: (?P<d3>{ON_DAY}))*")]
 CITY = re.compile(rf"(?:my (?:city|town|location) is|i live in|i am in the city of|(?:set|change) (?:my |the )?(?:city|location) to|mera (?:city|shehar|sheher|shahar)) (?P<city>.+?)(?: hai)?{END}")
 
 

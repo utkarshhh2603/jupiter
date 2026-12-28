@@ -91,6 +91,7 @@ function Invoke-Page {
     param([string]$Do, [int]$N = 1, [string]$Id)
     try {
         if ($script:AssistantDryRun) { return New-VaResult $true "Would do on the page: $Do." }
+        if ($Do -match '^(faster|slower|normal speed|speed [\d.]+)$') { return Set-VideoSpeed $Do $N $Id }
         if ($Do -match ' (ad|short)$|^subtitles') { return Invoke-VideoButton $Do $Id }
         $scroll = $Do -in 'up', 'down', 'top', 'bottom'
         $w = Get-VaPageWindow $Id -Browser:(-not $scroll -and $Do -notmatch '^zoom')
@@ -123,6 +124,26 @@ function Invoke-Page {
 }
 # Ctrl+Shift with a key, for the tab that was closed last.
 function Send-VaShiftKey([int]$Vk) { [VoiceApps.Native]::SendShiftKey([uint16]$Vk) }
+
+# The speed of a YouTube video, with YouTube's own keys: > is one step of 0.25 faster, < one slower. Nothing tells the speed of now,
+# so a certain speed goes down to the slowest (0.25) first and up from there. Never while a text box is in use: the keys would be typed.
+function Send-VaUpperKey([int]$Vk) { [VoiceApps.Native]::SendUpperKey([uint16]$Vk) }
+function Set-VideoSpeed([string]$Do, [int]$N, [string]$Id) {
+    $w = Find-VaOpenWindow (Get-VaApp 'youtube')
+    if (-not $w) { return New-VaResult $false 'I can change the speed only of a YouTube video, and I see none.' }
+    $h = $w.Handle
+    if (-not (Find-VaButton $h '^(play|pause|replay)\b' 1.5)) { return New-VaResult $false 'I see no video on this YouTube page. Open one first.' }
+    if (-not (Wait-VaFront $h 3) -or -not (Wait-VaModifier)) { return New-VaResult $false 'I could not bring that window to the front. Click on it first.' }
+    if ((Get-VaFocus).Type -in 'Edit', 'ComboBox') { return New-VaResult $false 'A text box is in use on that page. Click on the video first, then say it again.' }
+    $down = 0xBC; $up = 0xBE
+    $speed = if ($Do -eq 'normal speed') { 1.0 } elseif ($Do -match '^speed ([\d.]+)$') { [math]::Min(2.0, [math]::Max(0.25, [math]::Round([double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture) * 4) / 4)) }
+    $keys = if ($null -ne $speed) { @($down) * 8 + @($up) * [int](($speed - 0.25) * 4) } else { @($(if ($Do -eq 'faster') { $up } else { $down })) * [math]::Min(4, [math]::Max(1, $N)) }
+    foreach ($k in $keys) {
+        if ((Get-VaFrontHandle) -ne $h) { return New-VaResult $false 'Another window came to the front, so I stopped. The speed may be wrong now: say "normal speed".' }
+        [void](Send-VaUpperKey $k); Start-Sleep -Milliseconds 40
+    }
+    New-VaResult $true $(if ($null -ne $speed) { if ($speed -eq 1) { 'Normal speed.' } else { "Speed $($speed.ToString([Globalization.CultureInfo]::InvariantCulture))." } } else { "A step $Do." })
+}
 
 # The buttons of the YouTube page: skip the ad, subtitles, the next Short.
 $script:vaAdSeconds = 6   # an ad can be skipped after about 5 seconds

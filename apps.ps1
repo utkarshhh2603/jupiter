@@ -80,6 +80,13 @@ namespace VoiceApps {
             if (!ok && ctrl) Send(new INPUT[] { Key(0x11, (ushort)MapVirtualKey(0x11, 0), KEYUP) });  // never leave Ctrl held
             return ok;
         }
+        // Shift and a key, for the speed of a YouTube video.
+        public static bool SendUpperKey(ushort vk) {
+            ushort s = (ushort)MapVirtualKey(0x10, 0), k = (ushort)MapVirtualKey(vk, 0);
+            INPUT[] up = { Key(vk, k, KEYUP), Key(0x10, s, KEYUP) };
+            if (Send(new INPUT[] { Key(0x10, s, 0), Key(vk, k, 0), up[0], up[1] })) return true;
+            Send(up); return false;
+        }
         // Ctrl+Shift and a key. All of them are let go, also when only some could be pressed.
         public static bool SendShiftKey(ushort vk) {
             ushort c = (ushort)MapVirtualKey(0x11, 0), s = (ushort)MapVirtualKey(0x10, 0), k = (ushort)MapVirtualKey(vk, 0);

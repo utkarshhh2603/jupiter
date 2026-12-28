@@ -1668,6 +1668,28 @@ PAGE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("previous short", rf"(?:(?:play|show(?: mein)?|go(?: back)? to|open) )?{WHICH}(?:previous|last|pichla) {SHORT}(?: (?:{BAJAO}|dikhao))?"),
 ]]
 
+# The speed of a video. "1.5x" arrives here as "1 5x".
+FILM = r"(?:(?:the|this|my|it|that) )?(?:video|movie|clip|lecture|playback|it|this|that)(?: (?:ka|ki|ke|ko))?"
+SPEEDS = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
+    ("faster", rf"(?:play|make|run|watch|put) {FILM} (?:(?:a )?(?:bit|little|lot|little bit) )?(?:faster|quicker|fast)|speed {FILM} up(?: a (?:bit|little))?|speed up(?: {FILM})?|(?:increase|raise) (?:the )?(?:{FILM} )?speed|{FILM} (?:thoda |zara )?(?:(?:tez|fast) (?:chalao|chala do)|fast {KARO})|(?:{FILM} )?speed (?:thodi |zara )?(?:badhao|badha do|increase {KARO})|{FILM} is (?:too|so|very) slow"),
+    ("slower", rf"(?:play|make|run|watch|put) {FILM} (?:(?:a )?(?:bit|little|lot|little bit) )?(?:slower|slow)|slow {FILM} down(?: a (?:bit|little))?|slow down(?: {FILM})?|(?:decrease|reduce|lower) (?:the )?(?:{FILM} )?speed|{FILM} (?:thoda |zara )?(?:(?:dheere|dheemi|slow) (?:chalao|chala do)|slow {KARO})|(?:{FILM} )?speed (?:thodi |zara )?(?:kam {KARO}|ghatao|ghata do)|{FILM} is (?:too|so|very) fast"),
+    ("normal speed", rf"(?:(?:play|put|set|make|bring|turn|go|run)(?: {FILM})? )?(?:back )?(?:at |to |on )?(?:the )?(?:normal|regular|original|usual) speed(?: {KARO}| par {KARO}| par chalao)?|(?:reset|normalise|normalize) (?:the )?speed|speed (?:normal|reset)(?: {KARO})?"),
+    ("speed 2", rf"(?:(?:play|run|watch|put|set)(?: {FILM})? )?(?:at |on |to )?(?:double|twice the) speed|double (?:the )?speed"), ("speed 0.5", rf"(?:(?:play|run|watch|put|set)(?: {FILM})? )?(?:at |on |to )?half (?:the )?speed"),
+    ("speed {}", rf"(?:(?:play|run|watch|put|set|change|make)(?: {FILM})? )?(?:at |on |to )?(?:the )?(?:{FILM} )?(?:(?:playback )?speed (?:ko )?(?:to |at |of )?(?P<a>[0-2])(?: (?P<b>\d\d?))? ?(?:x|times)?(?: (?:par )?{KARO})?|(?P<a2>[0-2])(?: (?P<b2>\d\d?))? ?(?:x|times)(?: speed)?(?: par chalao| {KARO})?|(?P<a3>[0-2]) (?P<b3>\d\d?) speed)"),
+]]
+
+
+def speed(said):
+    """ "faster", "slower", "normal speed" or "speed 1.5", or None."""
+    for what, pattern in SPEEDS:
+        if m := pattern.fullmatch(re.sub(r"(?<=\d)x\b", " x", said)):
+            if "{}" not in what:
+                return what
+            d = m.groupdict(); a, b = next(((d["a" + k], d["b" + k]) for k in ("", "2", "3") if d["a" + k]))
+            return None if a == "0" and not b else what.format(a + (f".{b}" if b else ""))
+    return None
+
+
 YOUTUBE_PAGES = [(page, re.compile(rf"(?:(?:{OPEN}|go(?: back)? to|go(?= home)|back to|take mein(?: back)? to|switch to|show(?: mein)?|play|watch|visit|bring up) )?(?:(?:the|my|on|of|some|ka|ki|ke|page) )*(?:{words})(?: (?:page|feed|section|tab|videos|list|playlist))?(?: (?:on|of|in))?"
                                    rf"(?: (?:{KHOLO}|dikhao|dikha do|{BAJAO}|par jao|par chalo))?{END}")) for page, words in [
     ("home", "home|homepage|home screen"), ("shorts", "shorts|short|shots"), ("subscriptions", "subscriptions?|subscribed(?: channels)?"), ("history", "history|watch history"),
@@ -1707,7 +1729,7 @@ LAPTOP_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in 
                 r"|(?:laptop|computer) (?:mein |ka |ki )?(?:battery|charge) (?:batao|bata do)|battery (?:batao|bata do)|is (?:it|(?:the |my )?(?:laptop|computer|battery)) charging"),
     ("time", rf"(?:tell mein )?(?:whats|what is) the time(?: (?:right )?now)?|(?:(?:tell mein|do you know) )?what time (?:is it|it is)(?: (?:right )?now)?|time|(?:tell mein|show mein|check) the time|(?:abhi )?(?:kya|kitna) time (?:hua|ho raha|ho gaya)(?: hai)?|(?:abhi )?time (?:kya|kitna)(?: (?:hua|ho raha|ho gaya))?(?: hai)?(?: abhi)?|(?:abhi )?kitne baje(?: (?:hai|hain))?|abhi (?:kya|kitna) time hai|(?:time|samay) (?:batao|bata do)|the time"),
     ("date", r"(?:tell mein )?(?:whats|what is) (?:the |todays )*(?:date|day)(?: (?:today|of today|now))?|(?:what|which) (?:day|date) is (?:it|today)(?: today)?|(?:tell mein )?(?:todays|the) date|aaj (?:ki |ka )?(?:(?:kya|kaun sa|kaun si|kaunsa|kaunsi) )?(?:date|tareekh|tarikh|din)(?: (?:kya|kaun sa|kaun si|kaunsa))?(?: hai)?|(?:aaj ki )?date (?:batao|bata do)|(?:aaj )?(?:ki )?(?:date|tarikh|tareekh) kya hai"),
-    ("screenshot", rf"(?:(?:take|capture|click|grab|get|make|save) )?(?:(?:a|an|the|ek|another|one|my) )*(?:screen ?shots?|screen shots?|screen capture)(?: (?:of (?:{PAGE_NAME}|{THAT}|{WINDOW}|{LIT})|lo|low|le lo|lelo|khicho|kheecho|khich do|nikalo|click {KARO}|{KARO}|for mein))?|capture {LIT}"),
+    ("screenshot", rf"(?:(?:take|capture|click|grab|get|make|save) )?(?:(?:a|an|the|ek|another|one|my) )*(?:screen ?shots?|screen shots?|screen capture)(?: (?:of (?:{PAGE_NAME}|{THAT}|{WINDOW}|{LIT})|lo|low|le lo|lelo|khicho|kheecho|khich do|nikalo|click {KARO}|{KARO}|for mein))?|capture {LIT}|screen (?:ka|ki) (?:photo|picture|pic) (?:lo|le lo|khicho|kheecho|khich do)"),
 ]]
 
 PHOTO = r"(?:photo|picture|pic|selfie|photograph|snap|tasveer|pics|photos|pictures)"
@@ -1742,6 +1764,8 @@ def quick_command(p, names):
     usable = not entry or entry.get("whole") and not entry.get("chat") or entry["launch"]["kind"] == "browser"
     where = entry["id"] if entry else ""
 
+    if (not entry or where in ("youtube", "brave")) and (do := speed(rest)):
+        return {"action": "page", "do": do, "n": 1, "app": "", "task": whole}
     if usable and (do := player_extra(rest)):
         return {"action": "media", "do": [do], "app": where, "task": whole}
     if not entry or where in ("youtube", "brave"):

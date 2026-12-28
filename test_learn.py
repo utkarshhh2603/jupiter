@@ -113,6 +113,16 @@ with tempfile.TemporaryDirectory() as home:
     then("20 percent off 1500", "what about 30 percent?")
     h.did("what about 30 percent?", [say("what about 30 percent?")], h.clock())
     check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
+    # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
+    import ast
+    for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "voice_listen.py"):
+        seen, twice = set(), []
+        for node in ast.parse(open(f, encoding="utf-8").read()).body:
+            for n in [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []:
+                on_purpose = isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == n for x in ast.walk(node.value))  # ORDER = {**ORDER, ...}
+                twice += [n] if n in seen and not on_purpose else []
+                seen.add(n)
+        check(f"no name twice in {f}", not twice, twice)
     # Private statements: nothing is given to the AI, now or later. Questions still go there.
     lines = [x.split(" :: ")[1] for x in open("people_private.txt", encoding="utf-8") if " :: " in x]
     for t in [x.strip() for row in lines for x in row.split(" | ")] + ["what is my roll number", "when is my appointment", "find my Aadhaar card", "open my bank statement"]:

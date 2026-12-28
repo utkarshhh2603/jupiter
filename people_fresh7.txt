@@ -1,0 +1,35 @@
+# Files, lists, times, the speed of a video: written before the rules, 28 December 2026. First run: 50 of 68.
+file latest :: open my last download | what did I download last | open the thing I just downloaded
+file latest pdf :: open the latest PDF | show me the last PDF I downloaded
+folder:downloads :: go to my downloads | take me to the downloads folder | downloads folder kholo
+folder:documents :: open my documents | documents kholo
+file find=physics notes? :: find my physics notes | search my laptop for physics notes | where did I save my physics notes
+note add=eggs :: put eggs on the list | we are out of eggs, add that to my list | I need eggs, put it on the list | eggs bhi likh lo list mein
+note show :: what do I need to buy | list padho | what all is on my shopping list
+note clear :: clear my list | empty my shopping list | delete everything on my list
+note remove=eggs :: take eggs off the list | cross off eggs | list se eggs hata do
+reminder 1800=take out the trash :: remind me to take out the trash in half an hour | in 30 minutes remind me to take out the trash
+reminder tomorrow 9:00=pay the bill :: tomorrow at 9 am remind me to pay the bill | remind me at 9 am tomorrow to pay the bill
+reminder 600=check the oven :: remind me in ten minutes to check the oven | ten minutes from now remind me to check the oven
+timer 300 :: five minute timer | start a 5 minute countdown | paanch minute ka timer
+timer 5400 :: set a timer for an hour and a half | timer for 90 minutes | dedh ghante ka timer lagao
+alarm 6:30 :: wake me at 6:30 am | get me up at half past six in the morning | subah saadhe chhe baje uthana
+timer cancel timer :: stop the timer | timer band karo | never mind the timer
+timer cancel reminder :: delete my reminder | cancel the reminder
+screenshot :: capture my screen | take a screen shot | screen ka photo lo
+left :: snap this to the left | dock this window on the left side
+desktop :: hide all windows | show me the desktop
+next :: skip this song | ye gaana skip karo | agla wala chalao
+prev :: go back to the last song | pichla gaana lagao
+seek +30 :: skip 30 seconds
+seek +10 :: go forward 10 seconds | 10 second aage karo
+faster :: play it faster | make the video faster | speed up the video | speed it up | video tez chalao | the video is too slow | play this a bit faster | speed badhao
+slower :: slow the video down | slow it down | play it slower | video dheere chalao | the video is too fast | reduce the speed
+normal speed :: normal speed | play it at normal speed | back to normal speed | reset the speed | speed normal karo
+speed 1.5 :: speed 1.5 kar do | play it at 1.5x | set the speed to 1.5 | 1.5x speed | change the playback speed to 1.5 | play the video at 1.5 speed
+speed 2 :: double speed | play it at 2x | 2x speed | play at double speed
+speed 0.75 :: set the speed to 0.75
+speed 0.5 :: half speed
+weather rain tomorrow :: do I need an umbrella tomorrow
+weather tomorrow :: kal ka mausam kaisa rahega | will it be hot tomorrow
+nothing :: my internet is too slow | he drives too fast | time goes faster now

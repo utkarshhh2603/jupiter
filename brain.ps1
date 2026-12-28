@@ -15,7 +15,7 @@ $script:BrainDo = @('play', 'search', 'open', 'close', 'pause', 'resume', 'next'
     'fullscreen_on', 'fullscreen_off', 'lyrics', 'current_song', 'date_time', 'channel', 'screen_task', 'answer', 'ask', 'cannot', 'nothing',
     'go_to_time', 'skip_forward', 'skip_back', 'shuffle_on', 'shuffle_off', 'repeat_one', 'repeat_off', 'lyrics_close', 'youtube_page', 'page', 'window', 'laptop', 'camera', 'timer', 'weather')
 # What the brain may choose for these four, and what it means here.
-$script:BrainPage = @('up', 'down', 'top', 'bottom', 'back', 'forward', 'refresh', 'next tab', 'previous tab', 'reopen tab', 'zoom in', 'zoom out', 'zoom normal', 'skip ad', 'subtitles on', 'subtitles off', 'next short', 'previous short')
+$script:BrainPage = @('up', 'down', 'top', 'bottom', 'back', 'forward', 'refresh', 'next tab', 'previous tab', 'reopen tab', 'zoom in', 'zoom out', 'zoom normal', 'skip ad', 'subtitles on', 'subtitles off', 'next short', 'previous short', 'faster', 'slower', 'normal speed')
 $script:BrainWindow = @{ minimize = 'minimize'; maximize = 'maximize'; restore = 'restore'; 'show desktop' = 'desktop'; 'windows back' = 'undo'; left = 'left'; right = 'right'; front = 'front' }
 $script:BrainLaptop = @{ brighter = 'brightness +20'; darker = 'brightness -20'; battery = 'battery'; screenshot = 'screenshot' }
 # These change more than the screen, so the person's own words must say it (also in Hindi letters: lock, wifi, internet, bluetooth, band, restart). Sleep, shutdown and restart are asked about as well.
@@ -44,7 +44,7 @@ Each step has "do", and when needed "app", "words", "level":
 - shuffle_on, shuffle_off, repeat_one (the same song again and again), repeat_off: Spotify.
 - lyrics: app spotify; words = the song, or empty for the one that plays now. lyrics_close: closes them.
 - youtube_page: words = one of: home, shorts, subscriptions, history, later (the Watch later list), liked.
-- page: the page in front; words = one of: up, down, top, bottom (scrolling), back, forward, refresh, next tab, previous tab, reopen tab, zoom in, zoom out, zoom normal, skip ad, subtitles on, subtitles off, next short, previous short; for up and down level = how many screens, 0 for a little.
+- page: the page in front; words = one of: up, down, top, bottom (scrolling), back, forward, refresh, next tab, previous tab, reopen tab, zoom in, zoom out, zoom normal, skip ad, subtitles on, subtitles off, next short, previous short, faster, slower, normal speed (of a YouTube video); for up and down level = how many screens, 0 for a little.
 - window: words = one of: minimize, maximize, restore, show desktop, windows back, left, right (half of the screen), front (switch to it); app = only when they name one.
 - laptop: words = one of: brighter, darker, brightness (level = 0 to 100), battery, screenshot, lock, wifi on, wifi off, bluetooth on, bluetooth off, sleep, shutdown, restart. The last eight only when the person clearly asks for exactly that.
 - timer: starts a timer; level = its length in seconds; words = its name, if they give one.

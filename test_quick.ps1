@@ -31,6 +31,7 @@ function Set-VaShow([long]$Handle, [int]$How) { Did "show $Handle $How"; if (-no
 function Set-VaDesktop([bool]$Show) { Did "desktop $Show" }
 function Send-VaKey([int]$Vk, [bool]$Ctrl) { Did ("key {0:X2}{1}" -f $Vk, $(if ($Ctrl) { ' ctrl' })) }
 function Send-VaShiftKey([int]$Vk) { Did ("key {0:X2} ctrl shift" -f $Vk) }
+function Send-VaUpperKey([int]$Vk) { Did $(if ($Vk -eq 0xBE) { '>' } elseif ($Vk -eq 0xBC) { '<' } else { "shift $Vk" }) }
 function Send-VaChar { Did 'LETTER' }
 function Send-VaAppCommand([long]$Handle, [int]$Command) { Did "command $Command to $Handle" }
 function Get-VaFocus { [pscustomobject]@{ Type = $script:focus } }
@@ -97,6 +98,18 @@ $script:buttons = @(B 'Subtitles/closed captions unavailable'); Check 'a video w
 $script:buttons = @((B 'Next video'), (B 'Previous video')); Check 'the next Short' (Try-It { Invoke-Page 'next short' }) 'press Next video|The next Short.'
 Check 'the Short before' (Try-It { Invoke-Page 'previous short' }) 'press Previous video|The Short before.'
 Desk @($brave) 1; Check 'without YouTube' (Try-It { Invoke-Page 'skip ad' }) '|NO I see no YouTube page.'
+
+# ---- The speed of a video ----
+$script:focus = 'Document'; Desk @($tube, $brave) 2; $script:buttons = @(B 'Pause (k)')
+Check 'faster' (Try-It { Invoke-Page 'faster' }) '>|A step faster.'
+Check 'slower' (Try-It { Invoke-Page 'slower' }) '<|A step slower.'
+Check 'normal' (Try-It { Invoke-Page 'normal speed' }) '<,<,<,<,<,<,<,<,>,>,>|Normal speed.'
+Check 'one and a half' (Try-It { Invoke-Page 'speed 1.5' }) '<,<,<,<,<,<,<,<,>,>,>,>,>|Speed 1.5.'
+Check 'never more than YouTube can' (Try-It { Invoke-Page 'speed 9' }) '<,<,<,<,<,<,<,<,>,>,>,>,>,>,>|Speed 2.'
+Check 'between two steps' (Try-It { Invoke-Page 'speed 1.3' }) '<,<,<,<,<,<,<,<,>,>,>,>|Speed 1.25.'
+$script:focus = 'Edit'; Check 'not into a text box' (Try-It { Invoke-Page 'faster' }) '|NO A text box is in use on that page. Click on the video first, then say it again.'
+$script:focus = 'Document'; $script:buttons = @(B 'Search'); Check 'a page without a video' (Try-It { Invoke-Page 'faster' }) '|NO I see no video on this YouTube page. Open one first.'
+Desk @($brave) 1; Check 'no YouTube, no key' (Try-It { Invoke-Page 'faster' }) '|NO I can change the speed only of a YouTube video, and I see none.'
 
 # ---- YouTube's own pages ----
 $script:opens = $true
