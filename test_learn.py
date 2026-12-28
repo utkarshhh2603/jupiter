@@ -86,6 +86,22 @@ with tempfile.TemporaryDirectory() as home:
     ask("write hello there"); check("dictated words are not kept", h.recent == [], h.recent)
     ask("open Spotify")
     check("other sentences stay", say("play that").get("action") != "learn" and say("call Neha").get("action") != "learn" and say("save the file").get("action") != "learn" and say("say that again").get("do") == "again", (say("play that"), say("save the file")))
+    for before_it, t, want in [("open Brave", "no, I meant Spotify", "open spotify"), ("open Brave", "I said Notepad", "open notepad"), ("open Brave", "not Brave, Spotify", "open spotify"), ("open Brave", "Spotify, not Brave", "open spotify"),
+                               ("close Brave", "I meant Spotify", "close spotify"), ("volume 20", "wait, make it 40", "media volume 40"), ("volume 20", "I meant 50", "media volume 50"), ("volume 20", "no, 35", "media volume 35")]:
+        h.recent.clear()
+        ask(before_it)
+        check(f"{before_it}: {t}", does(t) == want, (does(t), say(t)))
+    h.recent.clear()
+    ask("play Believer on Spotify")
+    x = say("no, I meant YouTube")
+    check("the same song on the other app", x and x["action"] == "task" and x.get("query") == "Believer" and x["app"] == "youtube", x)
+    x = say("I meant the one by Imagine Dragons")
+    check("other words are not an app", not x or x["action"] != "open", x)
+    h.recent.clear()
+    ask("message Neha that I am late")
+    check("a message is never sent again somewhere else", not (say("I meant Spotify") or {}).get("task"), say("I meant Spotify"))
+    h.recent[:] = [(h.clock() - 500, "open Brave", [{"action": "open", "app": "brave"}])]
+    check("nor what is long ago", not say("I meant Spotify"), say("I meant Spotify"))
     h.recent.clear()
     chill = say(TAUGHT[-1])
     check("a taught word in what is taught next", chill.get("action") == "learn", chill)

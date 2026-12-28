@@ -1,0 +1,26 @@
+# Which alarm, and to what time. Written before the rules, 28 December 2026.
+timer cancel alarm 7:00 :: cancel my 7 am alarm | delete the 7 am alarm | remove the alarm at 7 am | turn off the alarm for 7 am
+timer cancel alarm 7:00? :: cancel the 7 o'clock alarm | saat baje ka alarm cancel karo | cancel the alarm at 7
+timer cancel alarm 6:30? :: delete the alarm for 6:30 | cancel the 6:30 alarm
+timer cancel reminder 20:00 :: turn off the 8 pm reminder | cancel the reminder at 8 pm
+timer cancel alarm tomorrow :: cancel tomorrow's alarm | cancel the alarm for tomorrow
+timer cancel alarm tomorrow morning :: cancel tomorrow morning alarm
+timer cancel timer 600 :: cancel the 10 minute timer | stop the 10 minutes timer
+timer move alarm 7:00 to 8:00? :: change my 7 am alarm to 8 | move the 7 am alarm to 8 | shift my alarm from 7 am to 8
+timer move alarm to 8:00? :: move my alarm to 8
+timer move alarm to 8:00 :: move the alarm to 8 am | change the alarm to 8 am | reschedule my alarm to 8 am
+timer move alarm 7:00? to 8:00? :: saat baje ka alarm aath baje kar do
+timer move alarm to tomorrow :: move the alarm to tomorrow
+timer move reminder medicine to 21:00 :: change the medicine reminder to 9 pm | move my medicine reminder to 9 pm
+timer move timer 300 :: make the timer 5 minutes longer | add 5 minutes to the timer | add 5 more minutes to the timer | extend the timer by 5 minutes
+timer move timer -300 :: make the timer 5 minutes shorter
+timer move alarm -600 :: make the alarm 10 minutes earlier
+timer move reminder 3600 :: push the reminder by an hour | postpone the reminder by 1 hour | delay my reminder by one hour
+alarm 600 :: set the alarm 10 minutes later
+alarm 7:00? :: set an alarm for 7
+alarm 8:00? :: alarm 8 baje karo
+timer cancel timer :: cancel the timer | stop the timer
+timer cancel alarms :: cancel all alarms
+timer cancel alarm again :: cancel the daily alarm
+timer cancel reminder=medicine :: cancel the medicine reminder
+vol=40 :: change the volume to 40

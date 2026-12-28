@@ -1,0 +1,24 @@
+# Task or conversation, second set, written after the rules. First run: 49 of 107 right; most others only went to the AI.
+called :: hello there | hey, how's it going | how's it going | good afternoon | good evening | hi, how are you today | namaste | how have you been | aur kya haal hai | kaise ho aap
+chat :: life is boring | I am getting bored | there's nothing to do | bahut bore ho raha hoon | I'm bored to death
+chat :: I don't feel well | I feel so lonely | I am heartbroken | I feel like crying | main bahut udaas hoon | today was a bad day | I failed my exam | nobody likes me
+chat :: I didn't sleep well | I'm exhausted | I am so tired of studying | bahut thak gaya hoon | I could not sleep last night
+chat :: I'm scared of the interview tomorrow | I have an exam tomorrow | kal mera exam hai | I'm under a lot of stress | wish me luck
+chat :: I got good marks | I got a new job | I won the match | today was a great day | it's my birthday | today is my birthday | I'm in a good mood
+chat :: got any jokes | tell me something funny | say something funny | ek joke sunao | make me smile
+chat :: you're very smart | I'm proud of you | you did well | nice work | that was perfect | thanks buddy | thanks man | bahut accha | you're my best friend
+chat :: that was wrong | that's not what I said | you didn't listen | you got it wrong | you never listen
+chat :: can I ask you something | can you talk | say something | talk to me about anything | are you real | do you have a name | what do you like | do you have a family | what's your favourite food | who's your boss
+chat :: I'm going out | I'm back | I'm home | I am leaving now | main aa gaya | good to see you | nice to meet you | nice to talk to you | happy new year | merry christmas | happy diwali
+chat :: are you smarter than Siri | are you better than Alexa | do you know Siri
+chat :: it's okay | no problem | I was just kidding | just joking
+next :: next song | next one please | change the song
+open:brave :: could you open Brave for me | open Brave yaar | I need Brave open
+vol+ :: it's too quiet, make it louder | louder please | increase the volume a bit
+pause :: stop the song | can you pause this | pause it for now
+reminder tomorrow 9:00=call the bank :: remind me tomorrow at 9 am to call the bank
+search:youtube=how to be happy :: search how to be happy on YouTube
+ai:spotify=* :: play a happy song on Spotify | play Happy by Pharrell on Spotify
+no :: never mind | forget it
+next :: another one please
+nothing :: wrong

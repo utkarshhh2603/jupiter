@@ -111,7 +111,6 @@ search:youtube=the voice kids :: search the voice kids on YouTube
 file find=resume :: open my resume | mera resume kholo | open my resume please
 file find=resume? :: where is my resume | find my resume | show me my resume
 # Not understood, but about a reminder: asked back, never sent to the AI
-timer ask= :: move my alarm to 8
 # Again and again
 reminder daily 8:00=take my medicine :: remind me every day at 8 am to take my medicine | remind me daily at 8 am to take my medicine | every day at 8 am remind me to take my medicine
 reminder daily 22:00=sleep :: every day at 10 pm remind me to sleep | remind me to sleep every day at 10 pm | remind me every night at 10 to sleep

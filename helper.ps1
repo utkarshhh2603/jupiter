@@ -202,6 +202,41 @@ function Get-Briefing {
     New-HelperResult $true ($parts -join ' ') ($parts -join ' ') 'the briefing (words not saved)' | Add-Member Long $true -PassThru
 }
 
+# The timers a sentence is about: by the hour, the day, the length or a word.
+function Find-Timers($All, $Cmd, [DateTime]$Now) {
+    $at = $Cmd.which
+    $fit = @($All | Where-Object { $_.Kind -ne 'action' } | Where-Object {
+        $due = [DateTime][long]$_.Due; $ok = $true
+        if ($at.length) { $ok = $_.Kind -eq 'timer' -and [math]::Abs(($due - [DateTime][long]$_.Set).TotalSeconds - $at.length) -lt 1 }
+        if ($at -and $null -ne $at.h) { $ok = $due.Minute -eq [int]$at.m -and $(if ($at.half -eq 'either') { $due.Hour % 12 -eq [int]$at.h % 12 } else { $due.Hour -eq [int]$at.h }) }
+        if ($ok -and $at.day) { $ok = switch ([string]$at.day) { 'today' { $due.Date -eq $Now.Date } 'tomorrow' { $due.Date -eq $Now.Date.AddDays(1) } default { "$($due.DayOfWeek)" -eq $at.day } } }
+        if ($ok -and $at.part) { $h = $due.Hour; $ok = switch ([string]$at.part) { 'morning' { $h -ge 4 -and $h -lt 12 } 'afternoon' { $h -ge 12 -and $h -lt 17 } 'evening' { $h -ge 16 -and $h -lt 22 } default { $h -ge 19 -or $h -lt 4 } } }
+        if ($ok -and $Cmd.label) { foreach ($w in @(([string]$Cmd.label).ToLowerInvariant() -split '[^\w\u0900-\u097F]+' | Where-Object { $_.Length -gt 2 })) { if (-not $_.Label.ToLowerInvariant().Contains($w)) { $ok = $false } } }
+        $ok })
+    $same = @($fit | Where-Object { $_.Kind -eq $Cmd.kind })
+    if ($same) { $same } elseif ($at -or $Cmd.kind -ne 'reminder') { @($fit | Where-Object { $at -or $_.Kind -ne 'reminder' }) }   # people mix up the words
+}
+function Get-NoTimer($Cmd, $All, [DateTime]$Now) {
+    $n = @($All | Where-Object { $_.Kind -eq $Cmd.kind }).Count
+    if (-not $n) { return New-HelperResult $false "No $($Cmd.kind) is set." }
+    New-HelperResult $false "I have no $($Cmd.kind) like that. Say `"what reminders do I have`" to hear all of them." "I have no $($Cmd.kind) like that."
+}
+function Get-WhichTimer($Cmd, $Mine, [DateTime]$Now, [string]$What) {
+    $list = @($Mine | Sort-Object Due | Select-Object -First 5 | ForEach-Object { "$(Get-TimerName $_) $(Get-DueText ([DateTime][long]$_.Due) $Now)" }) -join '; '
+    New-HelperResult $false "There are $($Mine.Count): $list. Say which one with its time, for example `"$What the 7 am $($Cmd.kind)`"." "There are $($Mine.Count) of them. Please say which one, with its time." "$($Mine.Count) timers fit (words not saved)"
+}
+# "Move it to 8": the same day and the same half of the day, unless something else was said.
+function Get-MovedDue($To, [DateTime]$Old, $Item, [DateTime]$Now) {
+    if ($To.seconds) { return $Now.AddSeconds([double]$To.seconds) }
+    $h = if ($null -eq $To.h) { $Old.Hour } elseif ($To.half -eq 'either') { [int]$To.h % 12 + $(if ($Old.Hour -ge 12) { 12 } else { 0 }) } else { [int]$To.h }
+    $m = if ($null -eq $To.h) { $Old.Minute } else { [int]$To.m }
+    if ($To.day) { return Get-DueTime ([pscustomobject]@{ kind = $Item.Kind; h = $h; m = $m; half = ''; day = $To.day }) $Now }
+    $due = $Old.Date.AddHours($h).AddMinutes($m)
+    if ($Item.Every) { $first = $Now.Date.AddHours($h).AddMinutes($m); foreach ($i in 0..8) { if ($first -gt $Now -and (Test-OnDay $Item.Every $first)) { return $first }; $first = $first.AddDays(1) } }
+    if ($due -le $Now -and $To.half -eq 'either') { $due = $due.AddHours(12) }
+    $due
+}
+
 function Invoke-Timer($Cmd) {
     $now = Get-HelperNow
     if ($script:AssistantDryRun) { return New-HelperResult $true "Would do with the timer: $($Cmd.do) $($Cmd.kind)$(if ($Cmd.do -in 'start', 'snooze') { ", $(Get-DueText (Get-DueTime $Cmd $now.Date.AddHours(12)) $now.Date.AddHours(12))" })." '' "timer: $($Cmd.do)" }
@@ -241,7 +276,28 @@ function Invoke-Timer($Cmd) {
             $say = (@($lines | Select-Object -First 3) -join '. ') -replace '[()]', ','
             return New-HelperResult $true (($lines -join '; ') + '.') ("$say." + $(if ($lines.Count -gt 3) { " And $($lines.Count - 3) more on the screen." })) "$($lines.Count) timers and reminders listed (words not saved)"
         }
+        'move' {   # "move my 7 am alarm to 8", "add 5 minutes to the timer"
+            $mine = @(Find-Timers $all $Cmd $now)
+            if (-not $mine -and [int]$Cmd.seconds -gt 0 -and -not $Cmd.which -and -not $Cmd.label -and ($script:ringing -or ($script:rang -and ($now - $script:rang.At).TotalMinutes -lt 15))) { return Invoke-Timer ([pscustomobject]@{ do = 'snooze'; seconds = $Cmd.seconds }) }
+            if (-not $mine) { return Get-NoTimer $Cmd $all $now }
+            if ($mine.Count -gt 1) { return Get-WhichTimer $Cmd $mine $now 'move' }
+            $t = $mine[0]; $old = [DateTime][long]$t.Due
+            $due = if ($Cmd.seconds) { $old.AddSeconds([double]$Cmd.seconds) } else { Get-MovedDue $Cmd.to $old $t $now }
+            if (-not $due -or $due -le $now) { return New-HelperResult $false "That time is over already, so I left the $($t.Kind) as it was." }
+            $t.Due = $due.Ticks; Save-Timers
+            $text = if ($t.Kind -eq 'timer') { "The timer rings in $(Get-SpanText ($due - $now).TotalSeconds) now." } elseif (Test-Repeats $t) { "The $($t.Kind) comes $(Get-EveryText $t) now, next $(Get-DueText $due $now)." } else { "The $($t.Kind) is $(Get-DueText $due $now) now." }
+            return New-HelperResult $true $text $text
+        }
         'cancel' {
+            if ($Cmd.which) {   # "cancel my 7 am alarm"
+                $mine = @(Find-Timers $all $Cmd $now)
+                if (-not $mine) { return Get-NoTimer $Cmd $all $now }
+                if ($mine.Count -gt 1) { return Get-WhichTimer $Cmd $mine $now 'cancel' }
+                $t = $mine[0]; $all.Remove($t); Save-Timers
+                if ($script:ringing -and $script:ringing.Item.Set -eq $t.Set) { [void](Stop-Ringing) }
+                $text = if (Test-Repeats $t) { "The $($t.Kind) $(Get-EveryText $t) is cancelled. It does not come again." } elseif ($t.Kind -eq 'timer') { 'The timer is cancelled.' } else { "The $($t.Kind) $(Get-DueText ([DateTime][long]$t.Due) $now) is cancelled." }
+                return New-HelperResult $true $text $text
+            }
             $more = ''
             $series = $Cmd.again -or $Cmd.label
             if ($script:ringing -and $script:ringing.Item.Kind -eq $Cmd.kind -and -not $Cmd.all -and -not $series) {

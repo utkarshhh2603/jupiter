@@ -1,0 +1,19 @@
+# A mix written after the rules, 28 December 2026. First run: 24 of 39 right.
+timer move timer 600 :: give the timer 10 more minutes | add ten minutes to my timer
+timer cancel alarm 5:30 :: get rid of the 5:30 am alarm | I don't need the 5:30 am alarm anymore
+timer move alarm to 6:00? :: make my alarm 6 instead
+alarm 6:00? :: wake me at 6
+timer left :: when is my next alarm | what time is my alarm set for | is there an alarm set
+timer cancel alarms :: I don't want any alarms | remove every alarm
+open:spotify :: get me Spotify | launch Spotify for me
+search:youtube=how to cook rice :: look up how to cook rice on YouTube | youtube pe how to cook rice search karo
+vol+ :: awaaz thodi badhao | turn it up a little
+vol- :: awaaz kam karo | turn it down a little
+next :: agla gaana | agla wala
+time :: kitne baje hain | time kya hua hai
+date :: aaj kya tareekh hai | what's today's date
+battery :: how much charge is left | kitni battery bachi hai
+close:brave :: Brave band kar do | get rid of Brave
+note add=eggs :: put eggs on the list | I need to buy eggs
+weather rain tomorrow :: do I need an umbrella tomorrow | kal chhata le jaana chahiye kya
+lock :: lock my screen | screen lock kar do

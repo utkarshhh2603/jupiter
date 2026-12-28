@@ -179,6 +179,8 @@ check("thank you, Jupiter", (hear(z, "Thank you, Jupiter.")[0] or {}).get("kind"
 check("but not every sentence that ends so", hear(z, "I like Jupiter.")[0] is None and hear(z, "Open Jupiter.")[0] is None)
 got = hear(z, "Jupiter, I am bored.")[0]
 check("after its question the answer needs no name", got["kind"] == "talk" and got["text"].endswith("?") and hear(z, "A joke.", after=3.0)[0].get("kind") == "talk", got)
+keys = [set(c) for t in ("cancel my 7 am alarm", "move the alarm to 8", "remind me every day at 8 to drink water", "how are you", "open Spotify at 9 pm", "volume 30") for c in [grammar.command("Jupiter, " + t, names)]]
+check("no request uses the listener's own word \"at\"", all(keys) and not any({"at", "said"} & k for k in keys), keys)
 b = fresh()
 b.brain = True
 for t in ("I think my brother took it", "maybe something with ghosts in it", "what do you think about cricket"):

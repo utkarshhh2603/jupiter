@@ -299,7 +299,7 @@ TEXT = r"(?P<text>.+)"
 LIKHO = rf"(?:likho|likh do|(?:type|write) {KARO})"
 OPEN = r"(?:open|launch|start)(?: up)?"
 KHOLO = rf"(?:kholo|khol do|open {KARO})"
-CLOSE = r"(?:close|quit|exit)"
+CLOSE = r"(?:close|quit|exit|get rid of)"
 CHALU = rf"(?:(?:start|launch|chalu) {KARO}|chalao|chala do|(?:call|cal|kal) do)"  # only after a known app
 
 

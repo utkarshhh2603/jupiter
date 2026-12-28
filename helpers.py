@@ -92,6 +92,9 @@ TIMER_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
              rf"|(?:how (?:much time|long|much) (?:is )?(?:left|remaining)|time left|time remaining|kitna time (?:bacha|baki)(?: hai)?)|(?:check|show(?: mein)?|see|tell mein) {THE}(?:timer|timers|alarm|alarms|reminder|reminders)|{THE}(?:timer|alarm) (?:mein |ka )?(?:kitna|kitni)(?: (?:time|der|bacha|baki|hai))*"
              rf"|(?:what|which)(?: are| is)? {THE}?(?:timers?|alarms?|reminders?)(?: (?:do i have|are (?:set|on|running)|have i set|are there))?|(?:whats|what are|list|show(?: mein)?|read) {THE}(?:all )?(?:timers?|alarms?|reminders?)|(?:do i have|are there) (?:any )?(?:timers?|alarms?|reminders?)|when (?:does|will) {THE}(?:timer|alarm) (?:ring|go off|end)"
              rf"|(?:mere |meri )?(?:reminders?|timers?|alarms?) (?:dikhao|batao|kya hai|kaunse hai)"),
+    ("left", rf"when is {THE}(?:next )?{KIND}|(?:what time|when|for when) (?:is|are) {THE}{KIND}(?: set)?(?: for)?|(?:is|are) there {THE}(?:any )?{KIND}(?: set| on| running)?|(?:have i|did i) set {THE}(?:any )?{KIND}(?: for .+)?"),
+    ("cancel", rf"(?:(?:i )?(?:do not|dont) (?:need|want)|get rid of) (?:any |{ALL} )?{THE}{KIND}(?: anymore| any more)?"),
+    ("cancel", rf"(?:remove|cancel|delete) (?:every|each) {KIND}"),
     ("cancel", rf"(?:cancel|stop|end|delete|remove|clear|(?:turn|switch) off|shut off|close|dismiss|forget|kill) (?:{ALL} )?{THE}{KIND}|(?:{ALL} )?{THE}{KIND} (?:ko )?(?:(?:band|cancel|stop|off|delete) {KARO}|hatao|hata do|band|off|roko|rok do)|(?:turn|switch) {THE}(?:alarm|timer) off"),
     ("snooze", rf"snooze(?: (?:it|the alarm|alarm|that))?(?: (?:for )?(?P<time>{TIME}))?|(?:alarm )?snooze {KARO}|(?P<time2>{TIME}) (?:aur|more)(?: sone do| so lene do)?"),
 ]]
@@ -330,9 +333,74 @@ def end_of(p):
     return None
 
 
+ITS_KIND = r"(?P<k>timer|countdown|alarm|reminder)"
+MOVE = r"(?:change|move|shift|reschedule|push|bring|postpone|delay|extend|prepone)"
+CANCEL_IT = r"(?:get rid of|(?:i )?(?:do not|dont) (?:need|want)|cancel|stop|delete|remove|clear|(?:turn|switch) off|shut off|dismiss)"
+CHANGES = [(what, re.compile(rf"(?:{x})(?: (?:anymore|any more|instead))?{END}")) for what, x in [
+    ("cancel", rf"{CANCEL_IT} {THE}(?P<t>.+?) {ITS_KIND}"),
+    ("cancel", rf"{CANCEL_IT} {THE}{ITS_KIND} (?:(?:set )?(?:for|on|of) )?(?P<t>.+?)(?: (?:anymore|any more))?"),
+    ("cancel", rf"{THE}(?P<t>.+?) (?:ka |ki |ke |wala |wali )?{ITS_KIND} (?:ko )?(?:(?:band|cancel|stop|off|delete) {KARO}|hatao|hata do|band|off)"),
+    ("by", rf"{MOVE} {THE}(?:(?P<t>.+?) )?{ITS_KIND}(?: (?P<back>earlier|forward|back|later|ahead))? by (?P<by>{TIME})(?: (?P<back2>earlier|later))?"),
+    ("by", rf"(?:add|give mein|put) (?:another )?(?P<by>{TIME})(?: more)? (?:to|on|in) {THE}(?:(?P<t>.+?) )?{ITS_KIND}"),
+    ("by", rf"give {THE}{ITS_KIND} (?:another )?(?P<by>{TIME})"),
+    ("by", rf"(?:make|move) {THE}(?:(?P<t>.+?) )?{ITS_KIND} (?:ring )?(?P<by>{TIME}) (?P<back>longer|shorter|earlier|later|more|less|sooner)"),
+    ("by", rf"{ITS_KIND} (?:mein |ko )?(?P<by>{TIME}) (?:aur )?(?:(?P<back>aage|badhao|badha do|kam karo|kam kar do|jod do)(?: {KARO})?)"),
+    ("to", rf"{MOVE} {THE}(?:(?P<t>.+?) )?{ITS_KIND}(?: (?:at|for|from|of) (?P<t2>.+?))? (?:to|till|until|for) (?P<to>.+)"),
+    ("to", rf"{THE}(?P<t>.+?) (?:ka |ki |wala |wali ){ITS_KIND} (?:ko )?(?P<to>.+?) (?:ka |par |pe )?{KARO}"),
+    ("to", rf"make {THE}{ITS_KIND} (?:(?:at|for|to) )?(?P<to>.+?) instead"),
+]]
+ONLY_DAY = re.compile(rf"(?:(?:on|for|this|next) )?(?P<day>today|tomorrow|aaj|kal|{'|'.join(WEEK)})(?: ?s|'s)?(?: (?P<part>morning|afternoon|evening|night|subah|shaam|raat))?|(?:this |the |in the )?(?P<part2>morning|afternoon|evening|night|subah|shaam|raat)(?: ?s|'s)?")
+
+
+def which_time(said):
+    """Which timer: "7 am" by its hour, "10 minute" by its length, "tomorrow" by its day. None: no time."""
+    said = re.sub(r"[\u2019']", "'", said)
+    if m := ONLY_DAY.fullmatch(said):
+        part = m["part"] or m["part2"] or ""
+        return {"day": {"aaj": "today", "kal": "tomorrow"}.get(m["day"], m["day"] or ""), "part": {"subah": "morning", "shaam": "evening", "raat": "night"}.get(part, part)}
+    if re.fullmatch(TIME, said):
+        return {"length": g.seconds(said)}
+    w = when(said) or when("at " + said)
+    return w if w and "seconds" not in w else None
+
+
+def changed(p):
+    """ "cancel my 7 am alarm", "move the alarm to 8", "add 5 minutes to the timer"."""
+    if re.search(r"(?i)\bmore (?:minute|hour|second|min)", p.text):  # "5 more minutes"
+        p = g.Phrase(re.sub(r"(?i)\bmore (?=(?:minute|hour|second|min))", "", p.text))
+    c = " ".join(p.canon)
+    for what, pattern in CHANGES:
+        if not (m := pattern.fullmatch(c)):
+            continue
+        d = m.groupdict()
+        done = {"action": "timer", "do": "cancel" if what == "cancel" else "move", "kind": {"countdown": "timer"}.get(d["k"], d["k"]), "all": False, "label": ""}
+        group = next((k for k in ("t2", "t") if d.get(k)), None)
+        if group:
+            if at := which_time(d[group]):
+                done["which"] = at
+            elif what == "cancel" or re.search(r"\b(?:all|every|both|daily|sab)\b", d[group]):
+                continue
+            else:
+                done["label"] = re.sub(r"(?i)^(?:(?:my|the|about|for)\b\s*)+", "", clean(p.original(*p.span(m, group))))[:200]
+        if what == "by":
+            back = d.get("back") or d.get("back2") or ("earlier" if c.startswith(("prepone", "bring")) else "")
+            done["seconds"] = g.seconds(d["by"]) * (-1 if back in ("shorter", "earlier", "less", "sooner", "kam karo", "kam kar do") else 1)
+            if not done["seconds"]:
+                continue
+        elif what == "to":
+            to = when(d["to"]) or when("at " + d["to"])
+            if not to or ONLY_DAY.fullmatch(d["to"]) and not (day := which_time(d["to"]))["day"]:
+                continue
+            done["to"] = {"day": day["day"]} if ONLY_DAY.fullmatch(d["to"]) and not day["part"] else to
+        return done
+    return None
+
+
 def timer(p):
     if p.canon and p.canon[0] in ("open", "close", "play", "search", "write", "type", "send"):
         return None
+    if done := changed(p):
+        return done
     if again := every(p):
         rest = g.Phrase(again[0]) if again[0] else None
         if rest and rest.words and not re.match(rf"{ENDS}\b", " ".join(rest.canon)):
@@ -378,7 +446,7 @@ def timer(p):
     return None
 
 
-ABOUT_REMINDERS = re.compile(rf"\b(?:remind(?:ing)? (?:mein|us)|(?:set|make|add|create|cancel|stop|delete|remove|change|move|clear)\b.* (?:reminders?|alarms?)|wake (?:mein|us) up(?! by\b| when september)|yaad (?:dila|kara)\w*|(?:reminder|alarm) (?:laga|set|band|hata|cancel)\w*)\b")
+ABOUT_REMINDERS = re.compile(rf"\b(?:remind(?:ing)? (?:mein|us)|(?:set|make|add|create|cancel|stop|delete|remove|change|move|clear|turn|switch|shift|push|postpone|delay|extend|reschedule|put)\b.* (?:reminders?|alarms?)|wake (?:mein|us) up(?! by\b| when september)|yaad (?:dila|kara)\w*|(?:reminder|alarm) (?:laga|set|band|hata|cancel)\w*)\b")
 
 TALKING = r"(?:talk|talking|speak|speaking|read|reading|say|saying|answer|answering)"
 SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, pattern in [
@@ -564,7 +632,7 @@ NOTE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("restore", rf"(?:bring back|restore|get back|undo) (?:{LIST})|(?:{LIST}) wapas (?:lao|la do)"),
     ("about", rf"what (?:did|have|do) (?:i (?:tell you|told you|note|noted|write|written|say|save|saved)(?: down)?|my notes say|you remember|you know) about (?P<what>.+?)|where (?:did|have) i (?:keep|kept|put|leave|left|park|parked|hide|hidden|store|stored) (?P<what2>.+?)|(?:find|search|look for) (?P<what3>.+?) in (?:{LIST})|where (?:is|are) my (?!.*\b(?:files?|documents?|docs?|pdfs?|ppts?|presentations?|folders?|photos?|pictures?|screenshots?|downloads?|resume|cv)\b)(?P<what4>[\w ]+?)|(?:do you )?(?:know|remember) where my (?P<what5>.+?) (?:is|are)"),
     ("remove", rf"(?:remove|delete|take|cross|strike|erase|cut) (?P<what>.+?) (?:from|off|off of|out of|off from) (?:{LIST})|(?:{LIST}) (?:se|mein se) (?P<what2>.+?) (?:ko )?(?:hatao|hata do|nikalo|nikal do|delete {KARO})|(?:cross off|tick off) (?P<what3>.+?)(?: (?:on|from) (?:{LIST}))?"),
-    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)"),
+    ("add", rf"(?:add|put|write|include|save) (?P<what>.+?) (?:to|on|in|into|onto) (?:{LIST})|(?:{LIST}) (?:mein |par )(?P<what2>.+?) (?:ko )?(?:add {KARO}|daalo|daal do|dalo|dal do|likho|likh do|jodo|jod do)|add to (?:{LIST})(?: that)? (?P<what3>.+)|(?:i have to |remember to )?buy (?P<what4>(?!it\b|this\b|that\b|one\b)(?!.*\b(?:online|from|on|at|for|ticket|tickets)\b)[^ ]+(?: [^ ]+){{0,4}})"),
     ("note", rf"(?:please )?(?:make|take|write|add|create|save) (?:a |down a )?note(?: (?:that|of|saying|to|about))? (?P<what>.+)|note (?:down |that |down that |this down |{KARO} (?:ki )?)(?P<what2>.+)|remember that (?P<what3>.+)|yaad rakhna (?:ki )?(?P<what4>.+)"),
 ]]
 SECRET = re.compile(r"\b(?:pass ?words?|pass ?code|pin|otp|cvv|(?:credit|debit|atm) card|card number|account number)\b", re.I)
@@ -602,7 +670,7 @@ WEATHER_RULES = [re.compile(rf"(?:{pattern})(?: (?:please|kya|hai))*") for patte
     rf"(?P<d>{ON_DAY}) (?:ka |ke )?(?:(?P<city>[^ ]+) (?:mein |ka ))?{WEATHER}(?: (?:kaisa|kaisi|kya|kitna))?(?: (?:hai|rahega|hoga|batao|bata do))*|(?:(?P<city2>[^ ]+(?: [^ ]+)?) (?:mein |ka |ki ))?(?:(?P<d2>{ON_DAY}) (?:ka )?)?{WEATHER} (?:kaisa|kaisi|kya|kitna|batao|bata do)(?: (?:hai|rahega|hoga))*",
     rf"{WEATHER}(?: (?:in|of|for) (?P<city>.+?))(?: (?P<d>{ON_DAY}))?|{WEATHER} (?P<d2>{ON_DAY})|(?:todays|tomorrows) {WEATHER}",
     rf"(?P<rain>(?:will|is|does|can|should|do|going)(?: (?:it|there|i|we|be|going|to|need|take|carry|bring|an|the|any|have|my))* {RAIN}(?: (?:needed|there))?(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*)",
-    rf"(?P<rain>(?:(?:kya|in|mein) )*(?:(?P<d>{ON_DAY}) )?(?:kya )?(?:(?P<city>[^ ]+) mein )?(?:(?P<d2>{ON_DAY}) )?{RAIN} (?:hogi|hoga|hai|aayegi|ayegi|ho rahi hai|padegi|lagega))",
+    rf"(?P<rain>(?:(?:kya|in|mein) )*(?:(?P<d>{ON_DAY}) )?(?:kya )?(?:(?P<city>[^ ]+) mein )?(?:(?P<d2>{ON_DAY}) )?{RAIN} (?:(?:le jaana|le jana|leni|lena|lekar jaana) (?:chahiye|hai|padega|padegi)(?: kya)?|hogi|hoga|hai|aayegi|ayegi|ho rahi hai|padegi|lagega))",
     rf"how (?:hot|cold|warm) (?:is|will)(?: it| be)*(?: (?P<d>{ON_DAY}))*(?: in (?P<city>.+?))?(?: (?P<d2>{ON_DAY}))*|is it (?:hot|cold|warm|sunny)(?: (?P<d3>{ON_DAY}))*")]
 CITY = re.compile(rf"(?:my (?:city|town|location) is|i live in|i am in the city of|(?:set|change) (?:my |the )?(?:city|location) to|mera (?:city|shehar|sheher|shahar)) (?P<city>.+?)(?: hai)?{END}")
 
@@ -787,6 +855,44 @@ SAVE = [re.compile(rf"(?:{x}){END}") for x in (
 REDO = re.compile(rf"(?:(?:do|repeat|run) (?:that|it|this|the same(?: thing)?|the last (?:one|thing|command))(?: (?:again|once more|one more time))|repeat the last (?:one|thing|command)|(?:the )?same(?: thing)? again|do the same(?: thing)?(?: again)?|(?:phir se|dobara|wapas|ek baar aur) (?:karo|kar do|wahi karo)|wahi (?:phir se |dobara )?(?:karo|kar do)){END}")
 
 
+MEANT = re.compile(rf"(?:(?:no|nahi|sorry|wait|oh|arre) )*(?:(?:i (?:meant|mean|said|was saying)|i am talking about|mera matlab|matlab)(?: (?:to say|was|tha))? (?P<x>.+?)|not (?P<old>.+?) (?:but )?(?P<x2>[^ ]+(?: [^ ]+)?)|(?P<x3>.+?) not (?P<old2>.+?)|(?P<x4>.+?) (?:bola tha|bola maine|kaha tha)){END}")
+
+
+def corrected(p, names):
+    """ "No, I meant Spotify": the last request once more, with this app. "Make it 40", after the volume: 40 percent."""
+    c = " ".join(p.canon)
+    last = next((r for r in reversed(recent) if clock() - r[0] < 120), None)
+    if not last or not last[2] or len(last[2]) != 1:
+        return None
+    step = last[2][0]
+    if m := re.fullmatch(rf"(?:(?:no|wait|actually|sorry) )*(?:i (?:meant|said) )?(?:(?:make|set) (?:it|that)(?: to)? )?(?P<n>\d{{1,3}}){END}", c):
+        changed_it = step["action"] == "media" and any(str(d).startswith("volume ") for d in step.get("do", [])) or step["action"] == "laptop" and "brightness" in str(step.get("do"))
+        return g.command(f"make it {m['n']} percent", names, True) if changed_it and int(m["n"]) <= 100 else None
+    if not (m := MEANT.fullmatch(c)):
+        return None
+    group = next(k for k in ("x", "x2", "x3", "x4") if m[k])
+    a, b = p.span(m, group)
+    while a < b and p.canon[a] in ("on", "in", "the", "open"):
+        a += 1
+    app = names.exact(p.folded[a:b]) if a < b else None
+    if not app or "id" not in app or step["action"] not in ("open", "close", "task", "unknown_app") or helpers_private(step):
+        return None
+    new, was = p.original(a, b).strip(" ,.!?"), last[1]
+    if step["action"] in ("open", "close", "unknown_app") and not step.get("query"):
+        verb = "close" if step["action"] == "close" or re.match(r"(?i)(?:close|quit|exit|kill)\b", was) else "open"
+        return g.command(f"{verb} {new}", names, True)
+    q = g.Phrase(was)
+    for i in range(len(q.words)):  # the old app's name in the last request
+        for j in range(min(len(q.words), i + 3), i, -1):
+            if (old := names.exact(q.folded[i:j])) and "id" in old and old["id"] != app["id"] and (i == 0 or q.canon[i - 1] in ("on", "in", "from", "using", "open") or j < len(q.words) and q.canon[j] in ("par", "pe", "mein")):
+                return g.command(q.text[: q.words[i][0]] + new + q.text[q.words[j - 1][1] :], names, True)
+    return g.command(f"{was} on {new}", names, True) if step["action"] == "task" and step.get("query") else None
+
+
+def helpers_private(step):
+    return private(step) or str(step.get("app")).startswith("whatsapp") or step.get("sum")
+
+
 def save_that(p, names):
     c = " ".join(p.canon)
     if REDO.fullmatch(c):
@@ -936,7 +1042,7 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return corrected(p, names) or save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
 
 
 import answers  # noqa: E402  it uses the names of grammar.py

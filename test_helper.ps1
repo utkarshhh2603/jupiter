@@ -134,6 +134,33 @@ try {
     $script:sound = [pscustomobject]@{ Level = 40; Mute = $true }; Check 'it warns when the sound is off' ((T start @{ seconds = 60 }).Message -match 'sound of the laptop is off') 'True'
     [void](C timer $true)
 
+    # By the time: "cancel my 7 am alarm", "move it to 8"
+    (Get-Timers).Clear(); $keep = $script:now; $script:now = [DateTime]'2026-12-28 21:00'; $script:sound = [pscustomobject]@{ Level = 40; Mute = $false }
+    function A($h, $m = 0, $kind = 'alarm', $label = '', $more = @{}) { $x = @{ do = 'start'; kind = $kind; label = $label; h = $h; m = $m; half = ''; day = '' }; foreach ($k in $more.Keys) { $x[$k] = $more[$k] }; [void](Invoke-Timer ([pscustomobject]$x)) }
+    function By($do, $kind, $h, $half = '', $to = $null, $more = @{}) { $x = @{ do = $do; kind = $kind; label = ''; all = $false }; if ($h) { $x.which = [pscustomobject]@{ h = $h; m = 0; half = $half; day = '' } }; if ($to) { $x.to = [pscustomobject]$to }; foreach ($k in $more.Keys) { $x[$k] = $more[$k] }; Invoke-Timer ([pscustomobject]$x) }
+    function Rest { @((Get-Timers) | ForEach-Object { "$($_.Kind) $(([DateTime][long]$_.Due).ToString('dd HH:mm'))" }) -join ', ' }
+    A 7; A 9
+    Check 'the 7 am alarm, not the other' "$((By cancel alarm 7).Message) $(Rest)" 'The alarm tomorrow at 7:00 AM is cancelled. alarm 29 09:00'
+    Check 'one that is not there' "$((By cancel alarm 5).Message) $(Rest)" 'I have no alarm like that. Say "what reminders do I have" to hear all of them. alarm 29 09:00'
+    Check 'to 10: in the morning again' "$((By move alarm 9 either @{ h = 10; m = 0; half = 'either'; day = '' }).Message) $(Rest)" 'The alarm is tomorrow at 10:00 AM now. alarm 29 10:00'
+    Check 'ten minutes earlier' "$((By move alarm $null '' $null @{ seconds = -600 }).Ok) $(Rest)" 'True alarm 29 09:50'
+    Check 'to Friday' "$((By move alarm $null '' @{ day = 'friday' }).Ok) $(Rest)" 'True alarm 01 09:50'
+    Check 'not into the past' "$((By move alarm $null '' $null @{ seconds = -864000 }).Ok) $(Rest)" 'False alarm 01 09:50'
+    A 22; Check 'two of them: asked' "$((By move alarm $null '' $null @{ seconds = 60 }).Ok) $(@(Get-Timers).Count)" 'False 1'
+    Check 'both stay' (Rest) 'alarm 01 09:50, alarm 28 22:00'
+    (Get-Timers).Clear(); A 8 0 'alarm' '' @{ every = 'weekdays' }
+    Check 'a repeating one stays repeating' "$((By move alarm 8 either @{ h = 7; m = 30; half = 'either'; day = '' }).Message) $(Rest)" 'The alarm comes on weekdays now, next tomorrow at 7:30 AM. alarm 29 07:30'
+    Check 'and is ended by its time' "$((Invoke-Timer ([pscustomobject]@{ do = 'cancel'; kind = 'alarm'; label = ''; which = [pscustomobject]@{ h = 7; m = 30; half = 'either'; day = '' } })).Message) $(@((Get-Timers)).Count)" 'The alarm on weekdays is cancelled. It does not come again. 0'
+    [void](T start @{ seconds = 600 }); [void](T start @{ seconds = 1200 })
+    Check 'the 10 minute timer' "$((By cancel timer $null '' $null @{ which = [pscustomobject]@{ length = 600 } }).Message) $(Rest)" 'The timer is cancelled. timer 28 21:20'
+    Check '5 minutes longer' "$((By move timer $null '' $null @{ seconds = 300 }).Message) $(Rest)" 'The timer rings in 25 minutes now. timer 28 21:25'
+    $script:rang = $null; Check 'nothing to move' (By move reminder $null '' $null @{ seconds = 300 }).Message 'No reminder is set.'
+    (Get-Timers).Clear(); A 22 0 'reminder' 'take the medicine'; A 23 0 'reminder' 'call home'
+    Check 'by its word' "$((By move reminder $null '' @{ h = 9; m = 0; half = 'either'; day = '' } @{ label = 'medicine' }).Ok) $(Rest)" 'True reminder 29 09:00, reminder 28 23:00'
+    Check 'by its word, later' "$((By move reminder $null '' @{ h = 11; m = 30; half = 'either'; day = '' } @{ label = 'medicine' }).Ok) $(Rest)" 'True reminder 29 11:30, reminder 28 23:00'
+    $script:timers = $null; Check 'after a restart' (Rest) 'reminder 29 11:30, reminder 28 23:00'
+    (Get-Timers).Clear(); Save-Timers; $script:now = $keep
+
     # Settings
     Check 'the voice is on at first' (Get-Setting 'speak' $true) 'True'
     $script:did = @(); [void](Set-AssistantSetting 'speak' $false); $script:settings = $null
