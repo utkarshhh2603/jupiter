@@ -1175,9 +1175,33 @@ def in_new_tab(text, names, called):
     return {**done, "new": "window" if (m["a"] or m["b"] or m["c"]).lower() in ("window", "विंडो") else "tab"}
 
 
+# How something is, and what the person wants then: "there is no sound" does not ask for silence. Whole sentences only.
+THINK = r"(?:(?:i think|i guess|it seems|looks like|it looks like|why is|hey|oh|oh no|but) )?"
+STATES = [(re.compile(rf"{THINK}(?:{p})(?: (?:now|again|here|for some reason))?"), to) for p, to in [
+    (r"(?:the |my )?(?:sound|volume|audio) (?:is |has )?(?:off|gone|muted|on mute|stopped)|(?:why )?(?:there is|is there) no (?:sound|audio|volume)|(?:it|this|the video|the song|the laptop|my laptop|everything) is (?:muted|on mute|silent)|no (?:sound|audio) is coming|awaaz band hai", "unmute"),
+    (r"(?:the |my |this )?(?:video|song|music|movie|episode|show) (?:is|got|has been) (?:paused|stopped)|it (?:is|got) paused|(?:the |my )?(?:video|song|music|movie) (?:has )?stopped(?: playing)?", "play"),
+    (r"(?:the |my )?(?:screen|display|laptop) is (?:dark|dim|too dark|very dark|so dark|too dim)|(?:the |my )?brightness is (?:low|too low|very low)", "increase the brightness"),
+    (r"(?:the |my )?(?:screen|display) is (?:bright|too bright|very bright|so bright)|(?:the |my )?brightness is (?:high|too high|very high)", "decrease the brightness"),
+    (r"i (?:need|want|have) to know (?:what )?(?:the )?time(?: it is)?|can i know the time", "what time is it"),
+]]
+IS_SO = re.compile(rf"{THINK}(?:the |my )?(?:camera|webcam) is (?:on|open|off)(?: now)?")
+
+
+def state(text):
+    t = re.sub(r"\s+", " ", re.sub(r"[^\w ]+", " ", without_name(text).lower().replace("\u2019", "").replace("'", ""))).strip()
+    if m := re.fullmatch(r"(?i)\W*i (?:just )?(?:need|want|have|would like) to know ((?:the|what|how|when|who|where|if) .+)", without_name(text)):
+        t, text = re.sub(r"(?i)^(?:i (?:just )?(?:need|want|have|would like) to know )", "", t), f"{NAME}, tell me {m[1]}"
+        return f"{NAME}, what time is it" if re.fullmatch(r"(?:what )?(?:the )?time(?: it is)?", t) else text
+    return next((f"{NAME}, {to}" for pattern, to in STATES if pattern.fullmatch(t)), None) if t not in ("sound off", "volume off", "audio off") else None
+
+
 def command(text, names, called=False):
     """What to do with this phrase, or None. It must start with the name, or come right after it (called).
     "then" holds what comes after it: "close Spotify and open YouTube"."""
+    if called or name_end(Phrase(text)):
+        text = state(text) or text
+        if IS_SO.fullmatch(" ".join(Phrase(without_name(text)).folded)):
+            return None  # "the camera is on" does not open it
     if (called or name_end(Phrase(text))) and (new := helpers.meant(text, names)) != text:  # the person taught it other words for something
         done = understood(new, names, called)
         kept = not done or (understood(text, names, called) or done)["action"] == "learn" or any(s["action"] in ("write", "openwrite", "edit", "learn", "note", "timer") or str(s.get("app")).startswith("whatsapp") for s in [done, *done.get("then", [])])

@@ -1,0 +1,10 @@
+# How something is: the person usually wants it to change. "There is no sound" does not ask for silence.
+unmute :: I think the sound is off | the sound is off | the sound is gone | there is no sound | the volume is off | I think it is on mute | it is muted | why is there no sound
+mute :: sound off | no sound please | turn the sound off
+play :: the video is paused | the song is paused | the music stopped | the video has stopped playing
+brightness +20 :: the screen is dark | my brightness is low | the screen is too dim
+brightness -20 :: the screen is too bright | the brightness is too high
+nothing :: the camera is on | the camera is off | I think the camera is on
+time :: I need to know the time | can I know the time | I want to know what time it is
+world Tokyo Standard Time=Tokyo :: I need to know the time in Tokyo
+ai: :: I want to know how black holes form
