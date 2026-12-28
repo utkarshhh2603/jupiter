@@ -1357,6 +1357,8 @@ def one_look(text, names, called=False):
         return told  # "chacha ka alarm bajta rehta hai"
     if done and done["action"] == "no" and re.match(r"(?i)\W*(?:mere|hamare|humare) (?:paas|pas) |\W*(?:mera|meri|mere|hamara|hamari) .*\bnah?in? (?:aa?y[aie]|hu[aie]|hui|mil[ai]|mili)\b|\W*mujhe .*\bnah?in? (?:a?ata|a?ati|a?ate|mil[a]*ta|mil[a]*ti|mila|mili|pata|lagta|lagti)\b", x := helpers.hindi.latin(without_name(text))):
         return helpers.personal.stays(x, True)  # "mere paas paise nahi hai" refuses nothing
+    if done and done["action"] == "task" and done.get("app") in ("spotify", "youtube") and (told := helpers.personal.just_told(helpers.hindi.latin(without_name(text)))):
+        return told  # not a search for "dadi ko thand"
     if done and done.get("app") == "whatsapp" and done["action"] == "task":
         if re.search(r"(?i)\bne\b.*\b(?:diya|liya|kiya|bheja|bola|kaha|likha)(?: (?:hai|tha|\w+ (?:pe|par|mein)))?\W*$", without_name(text)):
             return helpers.personal.stays(without_name(text), True)  # "Neha ne block kar diya WhatsApp pe": told, no task

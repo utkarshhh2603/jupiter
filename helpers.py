@@ -267,7 +267,7 @@ def later(p, names):
     time, rest, first = found
     if not first and not how and re.fullmatch(r"(?i)play", rest) and not re.search(r"\b(?:at|in|after|mein|baad)\b", " ".join(c)) or re.fullmatch(r"(?i)play in \d+ minutes", p.original(0, n)):
         return None  # "play 3 AM", "play Raat 8 baje": these are songs
-    if time.get("seconds", 60) < 20 and not first:
+    if time.get("seconds", 60) < 20 and not first and not re.search(r"(?i)\b(?:screen ?shot|photo|picture|pic)\b", rest):
         return None  # "go forward in 10 seconds" is about the video
     if whole := tried(p.original(0, n), names):  # "go to 10 minutes", "brightness at 9"
         if not how and whole[0]["action"] not in ("task", "unclear", "unknown_app") and not (whole[0]["action"] == "open" and whole[0].get("query")):
@@ -282,6 +282,8 @@ def later(p, names):
         return {"action": "timer", "do": "start", "kind": "action", "label": rest[:100], "steps": steps[:6], **time, **({"day": day} if "h" in time else {}), **how}
     if FOR_LATER.search(" ".join(c)) and re.match(r"(?:close|shut|play|(?:take |grab )?(?:a |the )?screen ?shot|take a (?:photo|picture))\b", " ".join(g.Phrase(rest).canon)) and steps and steps[0]["action"] in ("close", "task", "laptop", "camera") and not steps[0].get("chat"):
         return {"action": "timer", "do": "not later", "kind": "action"}
+    if FOR_LATER.search(" ".join(c)) and re.match(r"(?:speed|slow|take|scroll|refresh|reload|like|subscribe|click|press|skip|record|switch|turn|put|set|go)\b", " ".join(g.Phrase(rest).canon)) and steps and steps[0]["action"] in ("page", "task", "laptop", "camera") and not steps[0].get("query") and steps[0].get("app") != "whatsapp":
+        return {"action": "timer", "do": "not later", "kind": "action"}  # the AI would do it now
     if (first or how) and NOT_LATER.match(" ".join(g.Phrase(rest).canon)) or steps and steps[0]["action"] == "laptop" and steps[0].get("do") in ("sleep", "shutdown", "restart", "lock", "wifi off", "wifi on", "bluetooth off", "bluetooth on"):
         return {"action": "timer", "do": "not later", "kind": "action"}
     return None

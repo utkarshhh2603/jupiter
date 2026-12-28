@@ -189,11 +189,13 @@ WORKS_WITH = re.compile(r"\b(?:videos?|songs?|music|subtitles?|page|tab|browser|
 
 def asks(text):
     """True for a question, an order or a topic ("the capital of France"). Measured: see people_strict.txt."""
+    t = plain(text)
+    if re.match(r"(?:can|could|will|would|do|did) (?:you|i|we) (?:believe|imagine|trust|picture|confess|know (?:that )?[a-z]+ (?:is|was|has|got|cheated|left|lost|failed)|tell you|share|keep a secret|talk about [a-z]+s)\b", t):
+        return False  # "can you believe Priya cheated on Rohan?": no question for the AI
     if text.rstrip().endswith("?"):
         return True
-    t = plain(text)
     u = POLITE.sub("", t)
-    if re.match(rf"(?:{WH}|{AUX}|{DO})\b", u) or re.match(r"(?:can|could|will|would) (?:you|i|we|a|an|the|it|one)\b", t) or re.search(rf"\b{WH}(?: \w+){{0,3}}$", u) and not re.match(r"(?:i|we|he|she|they|nobody|everyone)\b", u) or A_REQUEST.match(t):
+    if re.match(rf"(?:{WH}|{AUX}|{DO})\b", u) or re.match(r"(?:can|could|will|would) (?:you|i|we|a|an|the|one) (?!believe|imagine|guess|talk|share|say|confess|keep|tell you|trust|picture)\w+", t) or re.search(rf"\b{WH}(?: \w+){{0,3}}$", u) and not re.match(r"(?:i|we|he|she|they|nobody|everyone)\b", u) or A_REQUEST.match(t):
         return True
     if HINDI_ASKS.search(t) or re.search(r"\b(?:\w{2,}ao|do|dena|karo|lo|dijiye|kijiye|bata|btao|bajao|chahiye)$", t):
         return True
@@ -212,6 +214,20 @@ def asks(text):
         return False
     # Without any sign of a question only a few words may go: "Romeo and Juliet summary", not "an old man stares at the girls".
     return bool(DEVICE.search(t) or WORKS_WITH.search(t)) or len(t.split()) <= 4 and len(HINDI_WORDS.findall(t)) < 2 and not re.search(rf"\b{VERB}\b", t)
+
+
+# "Dadi ko thand laga", "maine kal gaana suna": told, although the last word can also mean "play it".
+JUST_TOLD = re.compile(rf"(?:(?:maine|humne|usne|unhone|tumne|tune|kisi ne|sab ne|\w+ ne) .+|(?:use|usko|unko|wo|woh|tumhe|main|hum|{HINDI_FAMILY})\b(?! (?:gaana|gana|song|wala|waala|playlist|video)\b).*|(?:mujhe|humein) .*|(?:mera|meri|mere|hamara|hamari|humara|humari) (?!.*\b(?:gaana|gaane|gana|song|songs|playlist|video|favou?rite|pasand\w*|mix|album|list)\b).+) (?:laga|lagi|chala|chali|suna|suni|baja|baji|dekha|dekhi|gaya|gayi|gaye|diya|liya|kiya|tha|thi|hai|hain)")
+
+
+def just_told(text):
+    """What to say when this is only told, or None. "mujhe Kesariya suna" is an order: with "mujhe" only "laga" counts."""
+    t = plain(text)
+    if re.search(r"\b(?:gaana|gana|gaane|song|songs) (?:laga|chala|suna|baja)$", t) and not re.match(r"(?:maine|humne|usne|unhone|\w+ ne) ", t):
+        return None  # "papa ka gaana laga"
+    if not JUST_TOLD.fullmatch(t) or re.match(r"(?:mujhe|humein) ", t) and not re.search(r"(?:laga|lagi|gaya|gayi|hai|tha|thi)$", t) or HINDI_ASKS.search(t):
+        return None
+    return {"action": "show", "kind": "talk", "text": tone(t)}
 
 
 KEPT = {"action": "show", "kind": "talk", "text": "I kept that on this laptop. If it was a question, please begin with: tell me."}

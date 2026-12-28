@@ -6,3 +6,12 @@ ai: :: the capital of France | the person who invented the telephone | the presi
 stays :: neha failed the exam again | cousin Amit tried to hurt himself | the test came back positive | a guy at the gym keeps touching me | the bank rejected the loan | uncle passed away last night | somebody stole the scooter | there was a fight at home today | everybody knows about the affair | the landlord wants us out by June | there are cameras in the hostel bathroom
 stays :: the medicine makes me sleepy | grandfather cannot walk anymore | people at work think I am weak | the house deal fell through
 ai: :: the animal that runs fastest | the planet that looks red | the way penguins sleep | India joined the UN in which year | newton discovered gravity in which year
+# Told, although the last word can also mean "play it". Before the rule 8 of 40 became a search on Spotify.
+stays :: maine kal gaana suna | use bura laga | mummy ne khana laga diya | papa ka phone band kar diya | wo mujhe chod ke chala | usne mera message dikha diya sabko | bhai bank ka kaam kar raha hai | mujhe accha laga | usne darwaza band kiya | main ghar chala
+stays :: wo kal aaya aur chala gaya | maine sach suna | teacher ne exam lock kar diya | dost ne gaana gaya | mera kaam ban gaya | usne jhooth bola tha | mere paas time nahi | humara ghar bik gaya | dadi ko thand laga | meri awaaz baith gayi
+stays :: uski awaaz bahut tez hai | boss ne kaam badha diya | wo gaana accha tha | maine list kho di | screen toot gayi meri | bhai ne brightness kam kar di thi | wo roz bank jata hai | mera timer kharab hai | usne mujhe band kar diya | maine use mana kar diya
+stays :: mera pet kharab laga
+# And these stay orders.
+ai:spotify=* :: Pink Floyd ka Time lagao | Channa Mereya laga | Arijit ka gaana laga do | Kaun Tujhe chala do | Tum Hi Ho baja do | Dil Chahta Hai ka gaana lagao | Badge ka gaana bajao | Coldplay ka Yellow laga | Kho Gaye Hum Kahan sunao | Lag Ja Gale lagao | Bank Robber lagao | Awaara Hoon bajao | Doosri Dulhan ka gaana lagao | Holy lagao | Kaana Tarana chalao | Chal Ghar Chalen sunao | Time of the Season chala do | Tame Impala ka gaana laga do | Alarm by Anne Marie lagao | papa ka gaana laga | main hoon na ka gaana laga
+not later :: speed up the video in two minutes | take a screenshot in 10 seconds | scroll down in one minute
+ai: :: explain gravity in two minutes
