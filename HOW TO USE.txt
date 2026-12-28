@@ -156,6 +156,7 @@ ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 F
           "good morning" tells the time, the weather, what rings today and your list. "My name is Rahul", and it greets you by name.
           "what time is it in London", "how long until 5 pm", "split 1200 between 4 people", "20 percent off 1500", "18% GST on 500",
           "I was born on 3 June 2001, how old am I", "square root of 144", "14 in Roman numerals", "average of 10, 20 and 30"
+          Then go on from the answer: "and in Tokyo?", "what about 30 percent?", "and for 6 people?"
           "say that again". "Put it back to what it was": the volume or the brightness before the last change.
 LIST      "add milk and eggs to my list", "what's on my list", "remove milk from my list", "clear my list", "bring back my list"
           "note down that the class is at 5"     "meri list mein doodh daalo"

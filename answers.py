@@ -249,7 +249,43 @@ def told(text):
     return {"action": "show", "kind": "answer", "text": text}
 
 
-def answer(text):
+stood_for = {}  # "and in tokyo" was "time in tokyo": the next question goes on from there
+last = (0.0, "")  # when the person got the last answer, and to what; helpers.did() fills it in
+MORE = re.compile(r"(?:(?:ok |okay |so )?(?:and|what about|how about|and what about|and how about|aur) )(?:(?:in|to|for|on|if it is|with|at|is|when is|by|of) )?(?P<x>.+?)(?: (?:then|mein))?")
+
+
+def continued(t):
+    """ "And in Tokyo?", "what about 30 percent?": the last question again, with this in its place."""
+    if not (m := MORE.fullmatch(t)) or g.helpers.clock() - last[0] > 120:
+        return None
+    x, was = re.sub(r"(?<=\w) (?:people|persons|friends|of us|ways|rupees|rs)$", "", m["x"]), tidy(last[1])[1]
+    if x != m["x"] and "people" not in was and everyday.money(was) is None:
+        return None
+    ways = []
+    if x in everyday.PLACES or x in everyday.BIG:
+        ways = [f"time in {x}"] if everyday.world(was) else []
+    elif re.fullmatch(rf"{NUM} ?(?:%|percent|per cent)", x):
+        ways = [re.sub(r"[\d.,]+ ?(?:%|percent|per cent)", x, was, count=1)]
+    elif re.fullmatch(NUM, x):  # another number: the amount, not the percent
+        ways = [was[: k.start()] + x + was[k.end():] for k in reversed(list(re.finditer(rf"\b{NUM}\b(?! ?(?:%|percent|per cent))", was)))]
+        ways = ways[::-1] if convert(was) else ways
+    elif x in UNIT:
+        ways = [re.sub(rf"\b(in|into|to|as) {U}$", lambda k: f"{k[1]} {x}", was), re.sub(rf"\b({HOW_MANY}) {U}\b", lambda k: f"{k[1]} {x}", was)]
+    elif re.fullmatch(rf"{NUM} {U}(?: {NUM} {U})?", x):
+        ways = [re.sub(rf"\b{NUM} {U}(?: {NUM} {U})?\b", x, was, count=1)]
+    elif re.search(r"\b(?:when is|until|till|to|born on|day is|before)\b", was) and re.fullmatch(D.format(1), x) or re.fullmatch(r"\d{1,2}(?: \d\d)? ?(?:am|pm)|midnight|noon", x):
+        ways = [re.sub(r"\b(when is|whens|until|till|to|day is|before)\b .+$", lambda k: f"{k[1]} {x}", was)]
+    elif everyday.numbers(was) and (k := re.fullmatch(r"(?:the )?(square root|cube|square)", x)) and (n := re.search(r"[\d.,]+", was)):
+        ways = [f"{k[1]} of {n[0]}"]
+    for w in ways:
+        if w != was and (said := convert(w) or dates(w) or everyday.answer(w, now(), sys.modules[__name__])):
+            stood_for[t] = w
+            return said
+    return None
+
+
+def tidy(text):
+    """(the phrase, its words in small letters without marks): what the rules compare."""
     p = g.polite(g.Phrase(text))
     whole = p.original(0, len(p.words)) if p.words else ""
     t = whole.lower().replace("\u00b0", " degrees ").replace("\u2019", "'")
@@ -257,8 +293,15 @@ def answer(text):
     t = re.sub(r"(?<=\d)(?=[a-z])(?!st\b|nd\b|rd\b|th\b)", " ", re.sub(r"[?!;:\"]|\.(?!\d)|,(?!\d)", " ", t))
     t = re.sub(r"\bdegrees +([cf])\b", r"degrees \1", re.sub(r"\s+", " ", t)).strip()
     t = re.sub(r"(?: (?:please|now|jupiter|yaar|bhai))+$", "", t)
+    return p, t
+
+
+def answer(text):
+    p, t = tidy(text)
     if not t or len(t) > 160:
         return None
+    if said := continued(t):
+        return said if isinstance(said, dict) else told(said)
     if said := convert(t) or dates(t):
         return told(said)
     if said := everyday.answer(t, now(), sys.modules[__name__]):

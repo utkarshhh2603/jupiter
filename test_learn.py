@@ -97,6 +97,27 @@ with tempfile.TemporaryDirectory() as home:
     check("the same song on the other app", x and x["action"] == "task" and x.get("query") == "Believer" and x["app"] == "youtube", x)
     x = say("I meant the one by Imagine Dragons")
     check("other words are not an app", not x or x["action"] != "open", x)
+    def then(first, t):
+        h.answers.last = (0.0, "")
+        c = say(first)
+        h.did(first, [c], h.clock())
+        x = say(t) or {}
+        return x.get("text") or x.get("place") or x.get("action")
+    for first, t, want in [("what time is it in London", "and in Tokyo?", "Tokyo"), ("time in Dubai", "what about New York", "New York"), ("20 percent off 1500", "what about 30 percent?", "The price is 1050. You save 450."),
+                           ("20 percent off 1500", "and on 2000", "The price is 1600. You save 400."), ("18% GST on 500", "and for 800", "The tax is 144. Together that is 944."), ("5 feet in cm", "and in inches", "5 feet is 60 inches."),
+                           ("5 feet in cm", "what about 6 feet", "6 feet is 182.88 centimetres."), ("square root of 144", "and 169", "The square root of 169 is 13."), ("split 1200 between 4 people", "what about 5", "Each pays 240."),
+                           ("split 1200 between 4 people", "what about 6 people?", "Each pays 200."), ("20 percent off 1500", "and on 2000 rupees", "The price is 1600. You save 400."), ("is 17 a prime number", "and 21", "21 is not a prime number. It is 3 times 7."), ("10 miles in km", "how about 20 miles", "20 miles is 32.19 kilometres.")]:
+        got = then(first, t)
+        check(f"{first}: {t}", got == want, got)
+    check("when is one, and the other", "1 January" in (then("when is Christmas", "and New Year") or ""), then("when is Christmas", "and New Year"))
+    then("20 percent off 1500", "what about 30 percent?")
+    h.did("what about 30 percent?", [say("what about 30 percent?")], h.clock())
+    check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
+    h.answers.last = (h.clock() - 500, "time in Dubai")
+    check("not to an answer of long ago", (say("and in Tokyo") or {}).get("do") != "world", say("and in Tokyo"))
+    h.answers.last = (h.clock(), "time in Dubai")
+    check("other sentences stay", all((say(t) or {}).get("action") not in ("show", "own") for t in ("and pause", "and play Believer on Spotify", "what about the news")), [say(t) for t in ("and pause", "what about the news")])
+    h.answers.last = (0.0, "")
     for t in ("Spotify not working", "not now, later", "not good", "Brave not Tuesday"):
         h.recent.clear()
         ask("close Brave")

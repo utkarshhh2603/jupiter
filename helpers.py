@@ -857,6 +857,9 @@ def did(text, steps, at):
     (sentence, done), resolved = resolved, ("", None)
     if sentence and steps == done:  # "no, I meant Spotify" is remembered as "open Spotify"
         text = sentence
+    if len(steps) == 1 and (steps[0]["action"] == "show" and steps[0].get("kind") == "answer" or steps[0].get("do") == "world"):
+        answers.last = (at, answers.stood_for.pop(answers.tidy(text)[1], text))
+        answers.stood_for.clear()
     if not steps or steps[0]["action"] in ("yes", "no", "stop", "called", "learn", "own", "unclear", "show", "write", "openwrite", "edit"):
         return
     recent.append((at, text, None if any(s["action"] == "think" for s in steps) else steps))
