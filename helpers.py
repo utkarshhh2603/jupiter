@@ -876,7 +876,7 @@ SAVE = [re.compile(rf"(?:{x}){END}") for x in (
 REDO = re.compile(rf"(?:(?:do|repeat|run) (?:that|it|this|the same(?: thing)?|the last (?:one|thing|command))(?: (?:again|once more|one more time))|repeat the last (?:one|thing|command)|(?:the )?same(?: thing)? again|do the same(?: thing)?(?: again)?|(?:phir se|dobara|wapas|ek baar aur) (?:karo|kar do|wahi karo)|wahi (?:phir se |dobara )?(?:karo|kar do)){END}")
 
 
-MEANT = re.compile(rf"(?:(?:no|nahi|sorry|wait|oh|arre) )*(?:(?:i (?:meant|mean|said|was saying)|i am talking about|mera matlab|matlab)(?: (?:to say|was|tha))? (?P<x>.+?)|not (?P<old>.+?) (?:but )?(?P<x2>[^ ]+(?: [^ ]+)?)|(?P<x3>.+?) not (?P<old2>.+?)|(?P<x4>.+?) (?:bola tha|bola maine|kaha tha)){END}")
+MEANT = re.compile(rf"(?:(?:no|know|now|nahi|sorry|wait|oh|arre) )*(?:(?:i (?:meant|mean|said|was saying)|i am talking about|mera matlab|matlab)(?: (?:to say|was|tha))? (?P<x>.+?)|not (?P<old>.+?) (?:but )?(?P<x2>[^ ]+(?: [^ ]+)?)|(?P<x3>.+?) not (?P<old2>.+?)|(?P<x4>.+?) (?:bola tha|bola maine|kaha tha)){END}")
 
 
 def corrected(p, names):

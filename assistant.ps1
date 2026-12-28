@@ -630,6 +630,7 @@ function Step-Assistant($cmd) {
     if ($cmd.action -eq 'note') { Show-Result (Invoke-Note $cmd); return }
     if ($cmd.action -eq 'weather') { Show-Result (Invoke-Weather $cmd); return }
     if ($cmd.action -eq 'learn') { Show-Result (Invoke-Learn $cmd); return }
+    if ($cmd.action -eq 'own' -and $cmd.do -eq 'world') { Show-Words ([pscustomobject]@{ kind = 'answer'; text = (Get-WorldTime $cmd.zone $cmd.place ([DateTimeOffset]::Now)) }); return }
     if ($cmd.action -eq 'own') { Invoke-Own $cmd.do; return }
     if ($cmd.action -eq 'edit' -and $cmd.edit -eq 'undo' -and $wasLevel) { Invoke-Own 'undo level'; return }   # "undo" right after "volume 80"
     if ($cmd.action -eq 'pick' -and ($r = Open-FileNumber $cmd.n)) { Show-Result $r; return }

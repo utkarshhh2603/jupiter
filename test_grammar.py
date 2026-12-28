@@ -253,7 +253,7 @@ NAMED = [
     (total("twenty three into twenty four", "23*24"), "Jupiter, twenty three into twenty four"), (total("calculate two hundred and five plus one thousand twenty", "205+1020"), "Jupiter, calculate two hundred and five plus one thousand twenty"),
     (total("23 guna 24 karo", "23*24"), "Jupiter, 23 guna 24 karo"), (total("कैलकुलेटर में 23 गुणा 24 करो", "23*24"), "Jupiter, कैलकुलेटर में 23 गुणा 24 करो"), (total("add 5 and 6", "5+6"), "Jupiter, add 5 and 6"),
     (total("calculate 5 plus 6 minus 3", "5+6-3"), "Jupiter, can you please calculate 5 plus 6 minus 3"), (total("do square root of 81", "81@"), "Jupiter, do square root of 81"),
-    (total("work out 15 percent of 200", "15*200/100"), "Jupiter, work out 15 percent of 200"), (total("square of 12", "12*12"), "Jupiter, square of 12"), (task("calculate 20 percent off 500", "calculator"), "Jupiter, calculate 20 percent off 500"), (total("calculate 24/7", "24/7"), "Jupiter, calculate 24/7"),
+    (total("work out 15 percent of 200", "15*200/100"), "Jupiter, work out 15 percent of 200"), (total("calculate 24/7", "24/7"), "Jupiter, calculate 24/7"),
     (task("calculate 5 plus 6 times 3", "calculator"), "Jupiter, calculate 5 plus 6 times 3"), (task("what is 9-11"), "Jupiter, what is 9-11"), (task("tell Rahul 5 plus 5 is 10", "whatsapp"), "Jupiter, tell Rahul 5 plus 5 is 10"),
     (results("brave", "5 times 5"), "Jupiter, search for 5 times 5"), ({**sound("volume 10", "make it 10%"), "level": 10}, "Jupiter, make it 10%"), ({**sound("volume 30", "set it to 30 percent"), "level": 30}, "Jupiter, set it to 30 percent."),
     ({**sound("volume 20", "ise 20% karo"), "level": 20}, "Jupiter, ise 20% karo"), (task("make it 50"), "Jupiter, make it 50"),

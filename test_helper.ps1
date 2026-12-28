@@ -160,6 +160,16 @@ try {
     Check 'by its word, later' "$((By move reminder $null '' @{ h = 11; m = 30; half = 'either'; day = '' } @{ label = 'medicine' }).Ok) $(Rest)" 'True reminder 29 11:30, reminder 28 23:00'
     $script:timers = $null; Check 'after a restart' (Rest) 'reminder 29 11:30, reminder 28 23:00'
 
+    # The time in other places
+    $at = [DateTimeOffset]::Parse('2026-12-28T15:00:00+05:30', [Globalization.CultureInfo]::InvariantCulture)
+    function World($zone, $place, $when = $at) { Get-WorldTime $zone $place $when }
+    Check 'London in winter' (World 'GMT Standard Time' 'London') 'In London it is 9:30 AM, 5 hours and 30 minutes behind you.'
+    Check 'London in summer' (World 'GMT Standard Time' 'London' $at.AddMonths(6)) 'In London it is 10:30 AM, 4 hours and 30 minutes behind you.'
+    Check 'Tokyo' (World 'Tokyo Standard Time' 'Tokyo') 'In Tokyo it is 6:30 PM, 3 hours and 30 minutes ahead of you.'
+    Check 'another day' (World 'Eastern Standard Time' 'New York' $at.AddHours(-8)) 'In New York it is 8:30 PM yesterday, 10 hours and 30 minutes behind you.'
+    Check 'the same time' (World 'India Standard Time' 'Pune') 'In Pune it is 3:00 PM.'
+    Check 'a zone that Windows does not know' (World 'No Such Time' 'Atlantis') 'I do not know the time in Atlantis.'
+
     # While it rings, "turn off the 7 am alarm" is only for this time
     function Ring($every) { (Get-Timers).Clear(); $script:ringing = $null; $script:rang = $null; $script:now = [DateTime]'2026-12-28 21:00'; A 7 0 'alarm' '' @{ every = $every }; $script:now = [DateTime]'2026-12-29 07:00:01'; Step-Timers; if (-not $script:ringing) { throw 'it does not ring' } }
     Ring ''; Check 'once: off' "$((By cancel alarm 7 either).Message) $([bool]$script:ringing) $(Rest)" 'The alarm is off. False '

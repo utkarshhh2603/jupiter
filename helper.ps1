@@ -166,6 +166,16 @@ function Get-DueText([DateTime]$Due, [DateTime]$Now) {
 }
 function Get-TimerName($Item) { "$(if ($Item.Kind -eq 'action') { $Item.Label } else { "$($Item.Kind)$(if ($Item.Label) { " ($($Item.Label))" })" })$(if (Test-Repeats $Item) { " $(Get-EveryText $Item)" })" }
 
+# The time in another place. Windows knows the zones and their summer times, so nothing is asked on the internet.
+function Get-WorldTime([string]$Zone, [string]$Place, [DateTimeOffset]$Now) {
+    try { $there = [TimeZoneInfo]::ConvertTime($Now, [TimeZoneInfo]::FindSystemTimeZoneById($Zone)) } catch { return "I do not know the time in $Place." }
+    $days = ($there.Date - $Now.Date).Days
+    $day = if ($days -eq 1) { ' tomorrow' } elseif ($days -eq -1) { ' yesterday' } else { '' }
+    $apart = ($there.Offset - $Now.Offset).TotalMinutes
+    $far = if ($apart) { ", $(Get-SpanText ([math]::Abs($apart) * 60)) $(if ($apart -gt 0) { 'ahead of' } else { 'behind' }) you" }
+    "In $Place it is $($there.ToString('h:mm tt', [Globalization.CultureInfo]::GetCultureInfo('en-US')))$day$far."
+}
+
 # The stopwatch: Began (nothing while it stands still) and what was counted before.
 $script:watch = $null
 function Invoke-Stopwatch([string]$Do, [DateTime]$Now) {

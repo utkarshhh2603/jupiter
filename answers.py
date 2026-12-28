@@ -4,7 +4,9 @@ import calendar
 import datetime
 import random
 import re
+import sys
 
+import everyday
 import grammar as g
 
 now = datetime.datetime.now  # the tests put a fixed time here
@@ -259,6 +261,8 @@ def answer(text):
         return None
     if said := convert(t) or dates(t):
         return told(said)
+    if said := everyday.answer(t, now(), sys.modules[__name__]):
+        return said if isinstance(said, dict) else told(said)
     for what, pattern in RULES:
         if pattern.fullmatch(t):
             if what.startswith("watch"):

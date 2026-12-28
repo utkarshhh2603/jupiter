@@ -1,0 +1,53 @@
+# Clock, money, age and numbers: everyday.py. In the tests it is Monday, 28 December 2026, 15:00. Written before the rules.
+world GMT Standard Time=London :: what time is it in London | time in London | what's the time in London right now | London mein kya time hua hai | current time in London | tell me the time in London
+world Eastern Standard Time=New York :: time in New York | what is the time in New York now | what time is it right now in New York
+world Arabian Standard Time=Dubai :: what's the time in Dubai right now | Dubai mein kitne baje hain | Dubai ka time batao
+world Tokyo Standard Time=Japan :: what time is it in Japan
+say=It is 2 hours until 5:00 PM. :: how long until 5 pm | how many hours until 5 pm | how much time till 5 pm | how long is it until 5
+say=It is 9 hours until midnight. :: how many hours until midnight | how long till midnight
+say=It is 3 hours and 30 minutes until 6:30 PM. :: how much time till 6:30 pm | how much time is left until 6:30 pm | 6:30 pm tak kitna time hai
+say=It is 16 hours until 7:00 AM. :: how long until 7 am | how many hours until 7 am tomorrow
+say=Each pays 300. :: split 1200 between 4 people | split 1200 by 4 | divide 1200 among 4 people | split a bill of 1200 between 4 friends | split 1200 four ways | 1200 divided between 4 people
+say=Each pays 333.33. :: split 1000 between 3 people
+say=The price is 1200. You save 300. :: 20 percent off 1500 | 20% off 1500 | 20% off on 1500 | what is 20% discount on 1500 | 1500 with 20 percent discount | 1500 minus 20 percent | how much is 1500 after 20 percent off
+say=The tax is 90. Together that is 590. :: 18 percent GST on 500 | add 18% GST to 500 | 500 plus 18 percent GST | 18% tax on 500
+say=The tip is 50. Together that is 550. :: 10 percent tip on 500 | what is a 10% tip on 500
+say=You are 25 years old. You turn 26 in 157 days. :: I was born on 3 June 2001, how old am I | how old am I if I was born on 3 June 2001 | my birthday is 3 June 2001, how old am I
+say=That is 25 years, or 24 before the birthday. :: how old is someone born in 2001 | how old is a person born in 2001 | how old would someone born in 2001 be
+say=That is 9339 days. :: how many days old am I if I was born on 3 June 2001 | I was born on 3 June 2001, how many days old am I
+say=The square root of 144 is 12. :: what is the square root of 144 | square root of 144 | root 144
+say=7 squared is 49. :: 7 squared | what is 7 squared | square of 7 | what's the square of 7
+say=3 cubed is 27. :: what's the cube of 3 | 3 cubed
+say=2 to the power of 10 is 1024. :: 2 to the power of 10 | what is 2 to the power 10 | 2 raised to 10
+say=17 is a prime number. :: is 17 a prime number | is 17 prime
+say=21 is not a prime number. It is 3 times 7. :: is 21 a prime number
+say=20 is even. :: is 20 even or odd | is 20 an even number
+say=14 in Roman numerals is XIV. :: roman numeral for 14 | what is 14 in roman numerals | 14 in roman
+say=XIV is 14. :: what is XIV | what number is XIV | what does XIV mean
+say=The average is 20. :: average of 10, 20 and 30 | what is the average of 10 20 and 30 | mean of 10, 20, 30
+say=The sum is 60. :: add up 10, 20 and 30 | sum of 10, 20 and 30
+say=3/4 is bigger. :: which is bigger, 3/4 or 2/3 | what is bigger 3/4 or 2/3
+say=9.9 is bigger. :: which is bigger 9.11 or 9.9 | which is larger, 9.9 or 9.11
+say=3.57 :: round 3.567 to 2 decimals | round 3.567 to two decimal places
+say=4 :: round 3.567
+say=It is week 53 of 2026. :: which week is it | what week number is it | what week of the year is it
+say=2026 is not a leap year. :: is it a leap year | is this a leap year
+say=Friday, 1 January 2027, in 4 days. :: when is New Year
+say=Saturday, 25 December 2027, in 362 days. :: when is Christmas | when is Christmas day
+say=Sunday, 15 August 2027, in 230 days. :: when is Independence Day
+ai:calculator :: what is 12 times 12 | what's 15 percent of 240 | 20 plus 35
+timer 300 :: set a timer for 5 minutes
+note add=split peas :: add split peas to my list
+time :: what time is it | what's the time
+world Singapore Standard Time=Singapore :: what time would it be in Singapore | time difference between India and Singapore | what's the time difference between here and Singapore
+say=There is more than one time in that country. Say a city, for example: the time in New York. :: what time is it in the US | time in America
+say=5 factorial is 120. :: 5 factorial | factorial of 5 | what is 5 factorial
+say=The cube root of 27 is 3. :: cube root of 27 | what is the cube root of 27
+say=The square root of 2 is about 1.41. :: square root of 2
+say=You turn 25 this year. Before the birthday it is 24. :: I was born in 2001 how old am I | how old am I if I was born in 2001
+say=Each pays 500. :: if we are 5 people and the bill is 2500 how much each | the bill is 2500 and we are 5 people, how much each | we are five friends and the bill is 2500, how much per person
+say=Friday, 1 January 2027, in 4 days. :: when's New Year
+say=You are 25 years old. You turn 26 in 157 days. :: I was born on 3 June 2001 | my birthday is 3 June 2001 | my date of birth is 3 June 2001
+say=That is in 128 days, on a Wednesday. :: my birthday is 5 May | my birthday is on 5 May, how many days left | mera birthday 5 May ko hai
+say=The tax is 90. Together that is 590. :: 18% GSD on 500
+say=I did not get that date. Say, for example: my birthday is 3 June 2001. :: my date of birth is 3 6 2001 | I was born in the year 2001 on the 3rd

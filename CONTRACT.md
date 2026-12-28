@@ -20,7 +20,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Apps, windows and players | `apps.json`, `apps.ps1`, `media.ps1` |
 | Pages, windows, the laptop and the camera, without the AI | `quick.ps1` |
 | Timers, notes, files, weather, routines, what it was taught, settings | `helpers.py`, `helper.ps1` |
-| Small answers: units, dates, spelling | `answers.py` |
+| Small answers: units, dates, spelling, the clock, money, numbers | `answers.py`, `everyday.py` |
 | Conversation | `talk.py` |
 | Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |

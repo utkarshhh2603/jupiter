@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as home:
     ask("write hello there"); check("dictated words are not kept", h.recent == [], h.recent)
     ask("open Spotify")
     check("other sentences stay", say("play that").get("action") != "learn" and say("call Neha").get("action") != "learn" and say("save the file").get("action") != "learn" and say("say that again").get("do") == "again", (say("play that"), say("save the file")))
-    for before_it, t, want in [("open Brave", "no, I meant Spotify", "open spotify"), ("open Brave", "I said Notepad", "open notepad"), ("open Brave", "not Brave, Spotify", "open spotify"), ("open Brave", "Spotify, not Brave", "open spotify"),
+    for before_it, t, want in [("open Brave", "no, I meant Spotify", "open spotify"), ("open Brave", "I said Notepad", "open notepad"), ("open Brave", "know I meant Spotify", "open spotify"), ("open Brave", "not Brave, Spotify", "open spotify"), ("open Brave", "Spotify, not Brave", "open spotify"),
                                ("close Brave", "I meant Spotify", "close spotify"), ("volume 20", "wait, make it 40", "media volume 40"), ("volume 20", "I meant 50", "media volume 50"), ("volume 20", "no, 35", "media volume 35")]:
         h.recent.clear()
         ask(before_it)
