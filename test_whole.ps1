@@ -2,6 +2,7 @@
 # It checks that nothing goes wrong, and that what would be done fits what was asked. -Front: the app that is in front.
 param([string[]]$Front = @('', 'youtube', 'brave', 'spotify'))
 $ErrorActionPreference = 'Stop'
+$Front = @($Front | ForEach-Object { if ($_ -eq 'none') { '' } else { $_ } })   # an empty word gets lost on the command line
 . (Join-Path $PSScriptRoot 'assistant.ps1') -DryRun -LoadOnly
 $script:notes = New-Object System.Collections.ArrayList
 function Write-Note([string]$text, [string]$color, [string]$logAs) { [void]$script:notes.Add($text) }

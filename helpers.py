@@ -334,10 +334,10 @@ def end_of(p):
 
 
 ITS_KIND = r"(?P<k>timer|countdown|alarm|reminder)"
-MOVE = r"(?:change|move|shift|reschedule|push|bring|postpone|delay|extend|prepone)"
+MOVE = r"(?:changed?|moved?|shift(?:ed)?|rescheduled?|push(?:ed)?|bring|postponed?|delay(?:ed)?|extend(?:ed)?|preponed?)"  # "postpone" is often heard as "postponed"
 LET_ME_KNOW = re.compile(rf"(?:(?:let mein )?know|tell mein|inform mein|bata dena|ping mein) (?:(?:in|after) (?P<a>{TIME})|when (?P<b>{TIME}) (?:are|is|have|has) (?:over|up|done|passed|gone))")
 UP_BY = re.compile(r"(?:make sure|see to it) (?:that )?(?:i am|im|i get) up (?:by|at) (?P<t>.+)|(?:(?:i|we) (?:have to|need to|must|should|want to|gotta) )?(?:get|be|wake)(?: mein)? up (?P<t2>(?:by|at|tomorrow|today|on) .+)")
-CANCEL_IT = r"(?:get rid of|(?:i )?(?:do not|dont) (?:need|want)|cancel|stop|delete|remove|clear|(?:turn|switch) off|shut off|dismiss)"
+CANCEL_IT = r"(?:get rid of|(?:i )?(?:do not|dont) (?:need|want)|cancel(?:l?ed)?|stop|deleted?|removed?|clear|(?:turn|switch) off|shut off|dismiss)"
 CHANGES = [(what, re.compile(rf"(?:{x})(?: (?:anymore|any more|instead))?{END}")) for what, x in [
     ("cancel", rf"{CANCEL_IT} {THE}(?P<t>.+?) {ITS_KIND}"),
     ("cancel", rf"{CANCEL_IT} {THE}{ITS_KIND} (?:(?:set )?(?:for|on|of) )?(?P<t>.+?)(?: (?:anymore|any more))?"),

@@ -24,3 +24,6 @@ timer cancel alarms :: cancel all alarms
 timer cancel alarm again :: cancel the daily alarm
 timer cancel reminder=medicine :: cancel the medicine reminder
 vol=40 :: change the volume to 40
+timer move reminder 3600 :: postponed the reminder by one hour | delayed the reminder by an hour
+timer cancel alarm 7:00 :: cancelled my 7 am alarm
+screenshot :: screenshot low
