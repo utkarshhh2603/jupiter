@@ -100,7 +100,7 @@ YAAD = r"(?:yaad (?:dila(?:na|o|do|dena| do| dena)|karana|kara dena|kara do|karw
 
 
 def clean(words):
-    return words.strip(" .,;:!\"'")
+    return words.strip(" .,;:!?\"'")
 
 
 def timed_words(p, a, b, want_when=False):
@@ -199,8 +199,12 @@ def timer(p):
             return {"action": "timer", "do": "snooze", "seconds": g.seconds(first("time", "time2") or "") or 300}
         else:
             return {"action": "timer", "do": "left"}
+    if ABOUT_REMINDERS.search(c) and p.canon[0] not in ("tell", "ask", "message", "text", "reply", "whatsapp", "listen") and not re.search(r"\b(?:ko|se) (?:bolo|bol do|kaho|batao|bata do|likho|message)\b", c):  # not understood, but about a reminder: its words must not go on to the engine, which works with Gemini
+        return {"action": "timer", "do": "ask", "label": ""}
     return None
 
+
+ABOUT_REMINDERS = re.compile(rf"\b(?:remind(?:ing)? (?:mein|us)|(?:set|make|add|create|cancel|stop|delete|remove|change|move|clear)\b.* (?:reminders?|alarms?)|wake (?:mein|us) up(?! by\b| when september)|yaad (?:dila|kara)\w*|(?:reminder|alarm) (?:laga|set|band|hata|cancel)\w*)\b")
 
 TALKING = r"(?:talk|talking|speak|speaking|read|reading|say|saying|answer|answering)"
 SETTINGS = [(what, value, re.compile(rf"(?:{pattern}){END}")) for what, value, pattern in [
@@ -220,7 +224,7 @@ VOICES = {w: name for name, said in {"heart": "heart hart hearts", "bella": "bel
 VOICE = rf"(?P<v>{'|'.join(VOICES)})(?: ?s)?"
 VOICE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("", rf"(?:(?:change|switch|set|make|turn)(?: (?:your|the))? voice (?:to|into|as)(?: the)? {VOICE}(?: voice)?|(?:use|try|take|switch to|change to|speak with|talk with|speak in|talk in|i want|put|put on|give mein)?(?: ?the)? ?{VOICE} voice|(?:speak|talk|sound) (?:like|as) {VOICE.replace('<v>', '<v2>')})".replace("?P<v>", "?P<v1>", 1)),
-    ("windows", r"(?:(?:use|go back to|switch back to|change back to|bring back|speak with|switch to)(?: your| the)? (?:old|first|normal|previous|original) voice(?: again| back)?|change(?: your| the)? voice back|(?:change|switch|set)(?: your| the)? voice (?:back )?to(?: the| your)? (?:old|first|normal|original)(?: one)?)"),
+    ("windows", r"(?:(?:purani|pehle wali|wahi purani) (?:awaaz|awaz|aawaz|voice)(?: (?:use|laga|la|chalu|wapas|set))*(?: (?:karo|kar do|do|lao|lagao))?|(?:use|go back to|switch back to|change back to|bring back|speak with|switch to)(?: your| the)? (?:old|first|normal|previous|original) voice(?: again| back)?|change(?: your| the)? voice back|(?:change|switch|set)(?: your| the)? voice (?:back )?to(?: the| your)? (?:old|first|normal|original)(?: one)?)"),
     ("next", r"(?:change to (?:another|a different|some other) voice|(?:change|switch)(?: your| the)? voice to (?:something else|another(?: one)?|a different one|the next(?: one)?)|i (?:dont|do not) like (?:this|your|that) voice|(?:the )?next voice|(?:try|use|take|give mein) (?:another|a different|a new|the next|some other) voice|change(?: your| the)? voice again)"),
     ("list", r"(?:how many voices (?:do you have|are there)|(?:what|which)(?: other| all)? voices? (?:is|are) (?:available|there)|(?:what|which)(?: other| all)? voices? (?:do you have|are there|can you use|can you do|can i choose)|(?:can you )?change your voice|(?:list|show(?: mein)?|tell mein)(?: all)?(?: your| the)? voices)"),
 ]]
@@ -228,7 +232,7 @@ VOICE_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
 
 def setting(p, names):
     c = " ".join(p.canon)
-    if "voice" in c or c.startswith(("speak ", "talk ", "sound ")):
+    if re.search(r"voice|a+wa+z", c) or c.startswith(("speak ", "talk ", "sound ")):
         for what, pattern in VOICE_RULES:
             if m := pattern.fullmatch(c):
                 return {"action": "setting", "what": "voice", "value": what or VOICES[next(v for v in m.groupdict().values() if v)]}
@@ -509,14 +513,16 @@ def routine(p, names):
     if not known:
         return None
     c = list(p.canon)
-    while len(c) > 1 and c[-1] in ("please", "now", "chalu", "karo", "do", "kar", "on", "shuru"):
+    while True:  # first the whole sentence: "game on" can be a name, "study mode on" is "study mode"
+        for start in range(min(4, len(c))):
+            if tuple(c[start:]) in known and all(w in ("start", "run", "do", "begin", "activate", "turn", "on", "my", "the", "switch", "to", "routine") for w in c[:start]):
+                name, steps = known[tuple(c[start:])]
+                return {"action": "routine", "do": "run", "name": name, "steps": steps}
+        if len(c) < 2 or c[-1] not in ("please", "now", "chalu", "karo", "do", "kar", "on", "shuru"):
+            break
         c.pop()
-    for start in range(min(4, len(c))):
-        if tuple(c[start:]) in known and all(w in ("start", "run", "do", "begin", "activate", "turn", "on", "my", "the", "switch", "to", "routine") for w in c[:start]):
-            name, steps = known[tuple(c[start:])]
-            return {"action": "routine", "do": "run", "name": name, "steps": steps}
     for key, (name, steps) in known.items():
-        if "".join(key) == "".join(c):  # "movietime"
+        if "".join(key) == "".join(c) or (key[-1] in ("now", "please") and key[:-1] == tuple(p.canon) and key[:-1] not in known):  # "movietime"; "watch now" comes here as "watch"
             return {"action": "routine", "do": "run", "name": name, "steps": steps}
     return None
 
@@ -535,9 +541,9 @@ def misheard(text, names):
 
 
 # ---- Teaching by voice: "when I say movie time, open Hotstar and volume 60". helper.ps1 writes it into the person's file of routines. ----
-SAYING = re.compile(r"(?:(?:from now on|next time|please|learn(?: (?:this|that))?|remember(?: (?:this|that))?|ab se|and|ok|okay|so|now|listen|hey) )*(?:(?:when|whenever|if|every time|each time|next time|once) i (?:say|tell you|call out)(?: (?:the word|the words|the phrase|to you))?|(?:jab|जब) (?:bhi )?(?:main|mein|mai|me|i) (?P<x>.+?) (?:बोलु|बोलुं|बोलुँ|बोलो|कहु|कहुं|कहुँ|bolu|bolun|bolo|boloon|bolunga|kahu|kahun|kaho|bolta hoon|bolta hu|kehta hoon|say)) ")
-MEANS = re.compile(r"(?:(?:please|learn(?: (?:this|that))?|remember(?: (?:this|that))?) )*(?P<x>.+?) (?:means|should mean|ka matlab(?: hai)?) (?P<y>.+)")
-THEN = re.compile(r"(?:(?:तो|तब|then|to|toh|tab|and|you|u|just|please|it|that|this|should|must|can|have to|need to|has to|means|i want you to|i mean|do this) )+")
+SAYING = re.compile(r"(?:(?:from now on|next time|please|teach yourself(?: (?:this|that))?|learn(?: (?:this|that))?|remember(?: (?:this|that))?|ab se|and|ok|okay|so|now|listen|hey) )*(?:(?:when|whenever|if|every time|each time|next time|once) i (?:say|tell you|call out)(?: (?:the word|the words|the phrase|to you))?|(?:jab|जब) (?:bhi )?(?:main|mein|mai|me|i) (?P<x>.+?) (?:बोलु|बोलुं|बोलुँ|बोलो|कहु|कहुं|कहुँ|bolu|bolun|bolo|boloon|bolunga|kahu|kahun|kaho|bolta hoon|bolta hu|kehta hoon|say)) ")
+MEANS = re.compile(r"(?:(?:please|learn(?: (?:this|that))?|remember(?: (?:this|that))?) )*(?:(?P<x>.+?) (?:means|should mean|ka matlab(?: hai)?) (?P<y>.+)|by (?!that|this|it|the way|then|now)(?P<x2>.+?) i mean (?P<y2>.+))")
+THEN = re.compile(r"(?:(?:तो|तब|then|to|toh|tab|and|you|u|just|please|it|that|this|should|must|can|have to|need to|has to|means|it means|that means|i want you to|i mean|do this) )+")
 VERB = rf"(?:{g.OPEN}|close|play|search|find|show|write|tell|ask|draw|calculate|check|go|look|do|make|set|turn)\b"
 LEARN_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("how", r"(?:(?:i want to|i would like to|can i|let mein|how (?:do|can) i|how to) )?teach you(?: (?:something|a (?:new )?(?:command|word|phrase|thing)|new things|something new|a few things))?|learn (?:something(?: new)?|a new (?:command|word|phrase|thing)|new things)|(?:mein )?(?:tumhe|tumko) kuch (?:naya )?sikhana (?:hai|chahta (?:hoon|hu|hun|hoo)|chahti (?:hoon|hu|hun|hoo))|(?:kuch )?naya seekho"),
@@ -550,6 +556,7 @@ LEARN_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
 
 def steps_of(text, names):
     """What "pause, brightness 10, and lock the laptop" does, as (its steps, the text to keep), or None. The text "" : a step that may not be learned."""
+    text = re.sub(r"(?i)\b(kar|khol|chala|laga|bata|dikha|rok|bajaa?|likh) den?a\b", r"\1 do", text)  # "brightness 80 kar dena"
     for parts in (text.split(","), [text.replace(",", " ")]):
         parts = [x for x in (clean(re.sub(r"(?i)^\s*(?:(?:and|then|aur|phir|also)\s+)+", "", x)) for x in parts) if x]
         steps, never = [], False
@@ -591,7 +598,7 @@ def learn(p, names):
     if m := re.fullmatch(r"forget (?P<x>.+)", c):  # only what it was taught: "forget it" is ordinary talk
         name = clean(p.original(*p.span(m, "x")))
         return {"action": "learn", "do": "forget", "name": name} if known_name(name, names) else None
-    n, cuts, sure = len(p.words), [], True
+    n, cuts, sure = len(p.words), [], lambda i: True
     if m := SAYING.match(c + " "):
         a = m[0].count(" ")
         if m["x"]:
@@ -601,8 +608,9 @@ def learn(p, names):
             comma = lambda i: bool(re.search(r"[,:;.\u2013]|\s-\s", p.text[p.words[i - 1][1] : p.words[i][0]]))
             cuts = sorted(((a, i, i) for i in range(a + 1, min(n, a + 8))), key=lambda t: 0 if comma(t[1]) else 1 if p.canon[t[1]] != "and" and THEN.match(" ".join(p.canon[t[1] :]) + " ") else 2)
             sure = comma
-    elif (m := MEANS.fullmatch(c)) and not re.match(rf"(?:{VERB}|what|who|it|that|this|which|he|she|they|we|you|i|kya)\b", m["x"]) and not re.match(r"(?:on|in|to|a|the|for|at)\b", m["y"]):
-        (x, y), (z, _) = p.span(m, "x"), p.span(m, "y")
+    elif (m := MEANS.fullmatch(c)) and not re.match(rf"(?:{VERB}|what|who|it|that|this|which|he|she|they|we|you|i|kya)\b", m["x"] or m["x2"]) and not re.match(r"(?:on|in|to|a|the|for|at)\b", m["y"] or m["y2"]):
+        (x, y), (z, _) = p.span(m, "x" if m["x"] else "x2"), p.span(m, "y" if m["y"] else "y2")
+        z -= 0 if m["x"] else 2  # "i mean" belongs to what follows, as in "when I say didi, I mean ..."
         cuts, sure = [(x, y, z)], None
     else:
         return None
@@ -618,8 +626,10 @@ def learn(p, names):
         if not name or y - x > 6 or len(name) < 3 or z >= n:
             continue
         text = clean(p.original(z, n))
+        if re.fullmatch(r"(?:please )?(?:do|repeat|run|play|start|open)? ?(?:that|this|it|the same|same|the last (?:one|thing)|what i (?:just )?(?:did|said)|what you (?:just )?did|wahi|ye|vahi)(?: again| thing| karo| kar do| one)*", " ".join(g.Phrase(text).canon)):
+            return {"action": "learn", "do": "unclear"}  # "do that" says nothing by itself
         verb = re.match(VERB, " ".join(g.Phrase(text).canon))
-        if marked and marked[0].endswith("i mean ") and not verb and len(text.split()) <= 6 and not SECRET.search(name + " " + text):
+        if marked and marked[0].endswith(("i mean ", "it means ", "that means ")) and not verb and len(text.split()) <= 6 and not SECRET.search(name + " " + text):
             return {"action": "learn", "do": "taken" if taken(name, names) or plain(name) else "alias", "name": name, "text": re.sub(r"[:=#,]", " ", text)}
         found = steps_of(text, names)
         clear = marked or sure is None or sure(y)  # a comma, or "then", shows where the name ends

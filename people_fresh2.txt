@@ -1,0 +1,30 @@
+# A second set in looser words, written after people_fresh.txt was all right.
+learn add study=open Notepad and volume 20 :: teach yourself this, when I say study, open Notepad and volume 20 | when I say study, please open Notepad and volume 20
+learn add wake up=brightness 80 :: when I say wake up, brightness 80 | jab main wake up bolun, brightness 80
+learn add wake up=brightness 80 kar do :: jab main wake up bolun, brightness 80 kar dena
+learn alias didi=Zebra Squad :: by didi I mean Zebra Squad | when I say didi it means Zebra Squad
+learn forget wake up :: remove the command wake up
+learn show :: what commands have I taught you | show me what I taught you | maine tumhe kya sikhaya hai
+say=5 miles is 8.05 kilometres. :: 5 miles in km | what is 5 miles in kilometres | convert 5 miles to km | how many km is 5 miles
+say=1 inch is 2.54 centimetres. :: 1 inch in cm | how many cm in an inch | one inch is how many centimetres
+say=3 hours is 180 minutes. :: how many minutes in 3 hours | 3 hours in minutes | 3 ghante mein kitne minute
+say=2 litres is 2000 millilitres. :: 2 litres in ml | how many ml in 2 litres | 2 litre mein kitne ml
+say=15 August 2027 is a Sunday. :: what day is 15 August 2027 | what day of the week is 15 August 2027 | 15 August 2027 ko kaunsa din hai
+say=N, E, C, E, S, S, A, R, Y. :: how do you spell necessary | spell the word necessary | necessary ki spelling batao | spell necessary for me
+again :: can you repeat that | repeat that please | what was that | come again | phir se bolo | dobara bolo
+put back :: undo that volume change | restore the volume | wapas pehle jaisa karo
+dice 1 :: roll a die | roll the dice | throw a dice | pasa phenko
+number 1 100 :: pick a number between 1 and 100 | give me a random number from 1 to 100 | 1 se 100 ke beech koi number batao
+choose pizza;burger :: should I eat pizza or burger | pizza or burger | pick one, pizza or burger | pizza ya burger
+watch start :: start a stopwatch | begin the stopwatch | can you start a stopwatch
+watch stop :: stop the stopwatch | end the stopwatch | stopwatch band karo
+watch reset :: reset the stopwatch | restart the stopwatch
+brief :: good morning | morning briefing | suprabhat | brief me
+set voice bella :: use Bella's voice | switch your voice to Bella | talk like Bella | speak in Bella's voice
+set voice windows :: go back to your old voice | use the old voice | purani awaaz use karo
+set voice list :: what voices do you have | list your voices | tell me your voices
+note about=wifi router :: what did I tell you about the wifi router | where did I put the wifi router | what do you know about my wifi router
+vol=30 :: volume thirty | volume ko 30 karo | make the volume 30 percent | sound 30
+brightness 50 :: screen brightness 50 | brightness half | make the screen 50 percent bright
+nothing :: he taught me how to swim | the dice were loaded | spell of rain | mornings are good | my voice is gone | the old voice was better in that film | two hours later | I mean it | when I say it he laughs
+learn unclear :: when I say movie time, do that | when I say movie time, do what I just did | when I say movie time, do the same thing

@@ -42,3 +42,9 @@ open:spotify + vol=60 :: open Spotify and set the volume to 60 | open Spotify an
 open:youtube + vol=30 :: open YouTube and set the volume to 30 | YouTube kholo aur volume 30 karo
 open:netflix + mute :: open Netflix and mute
 close:spotify + vol=40 :: close Spotify and set the volume to 40
+open:spotify + vol=40 :: open Spotify at volume 40 | open Spotify in volume 40 | open Spotify with volume 40
+ai:spotify + vol=30 :: play lofi beats on Spotify at volume 30
+search:youtube=lofi beats :: search lofi beats on YouTube
+say=It is 362 days until Saturday, 25 December 2027. + time :: how many days until Christmas and what time is it
+brief + open:spotify :: good morning and open Spotify
+watch start + open:notepad :: start the stopwatch and open Notepad

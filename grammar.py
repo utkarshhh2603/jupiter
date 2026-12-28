@@ -1204,7 +1204,7 @@ def on_site(done, names):
     return done
 
 
-AT_ONCE = ("open", "close", "media", "screen", "lyrics", "pick", "folder", "page", "window", "laptop", "camera", "timer", "setting", "note", "file", "weather")
+AT_ONCE = ("open", "close", "media", "screen", "lyrics", "pick", "folder", "page", "window", "laptop", "camera", "timer", "setting", "note", "file", "weather", "show", "own")
 
 
 def several(text, names, whole):
@@ -1219,6 +1219,9 @@ def several(text, names, whole):
         if w in ("and", "aur", "then", "phir") and i >= a:
             if i > a:
                 cuts.append((a, i))
+            a = i + 1
+        elif w in ("in", "at", "with", "on") and i > a and p.canon[i + 1 : i + 2] == ["volume"] and i + 3 == len(p.words) and re.fullmatch(r"\d{1,3}", p.canon[i + 2]):  # "open Spotify at volume 40"
+            cuts.append((a, i))
             a = i + 1
     cuts.append((a, len(p.words)))
     if not 2 <= len(cuts) <= 4 or a >= len(p.words):
@@ -1626,6 +1629,7 @@ AMOUNT = rf"(?P<n>\d{{1,3}}|{'|'.join(NUMBERS)}|minimum|lowest|highest)(?: (?:pe
 BY = r"(?: (?:a|bit|little|lot|more|thoda|bahut|aur|zyada|slightly|again|further))*"
 LAPTOP_RULES = [(what, re.compile(rf"(?:{pattern}){END}")) for what, pattern in [
     ("brightness {}", rf"(?:(?:set|put|turn|change|make|keep|bring|take|increase|raise|decrease|reduce|lower)(?: up| down)? )?{BRIGHT}(?: up| down)?(?: (?:should|must|has to|needs to) be)?(?: (?:to|at|on|par))?(?: the)? {AMOUNT}(?: (?:par|tak))?(?: {KARO})?|(?:full|maximum|highest|minimum|lowest|half) brightness(?: {KARO})?"),
+    ("brightness {}", rf"(?:make|set) (?:(?:the|my|this) )*(?:screen|display) {AMOUNT} bright"),
     ("brightness +{}", rf"(?:increase|raise|turn up|boost) {BRIGHT} by {AMOUNT}"), ("brightness -{}", rf"(?:decrease|reduce|lower|turn down|dim) {BRIGHT} by {AMOUNT}"),
     ("brightness +", rf"(?:increase|raise|boost|(?:turn|bring|put|bump) up|up) {BRIGHT}{BY}|(?:turn|bring|put) {BRIGHT}{BY} up{BY}|make {BRIGHT}{BIT} (?:higher|more)|{BRIGHT}{BIT} (?:up|higher)|{BRIGHT} (?:is )?{TOO} (?:low|kam)(?: hai)?|(?:thoda |aur |zara )*{BRIGHT}(?: si| sa)?{BIT}(?: si| sa)? (?:badhao|badha do|(?:increase|tez|zyada|up) {KARO})"
                      rf"|(?:make {LIT}|make {THAT}|a bit|a little|make)?{BIT} ?brighter|(?:brighten|light up) {LIT}|{LIT} (?:is )?{TOO} (?:dark|dim|dull)(?: hai)?|(?:give mein )?more {BRIGHT}"),
