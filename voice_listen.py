@@ -261,7 +261,7 @@ class Recognizer:
 
 
 class Listener:
-    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False, talk=lambda: (0.0, 0.0, False, False), follow=lambda: False, guests=lambda: False):
+    def __init__(self, recognizer, names, spare=None, person=None, running=lambda: False, own=(), learned=(), brain=False, why=False, talk=lambda: (0.0, 0.0, False, False), follow=lambda: False, guests=lambda: False, strict=lambda: False):
         self.library = library.Library(learned, own, library.famous() if learned or own else (), library.usual_words() if learned or own else None)  # names and titles the person uses (library.py)
         self.recognizer = recognizer
         self.why = why  # tell assistant.ps1 what was heard and not done, for the log (never the words)
@@ -275,6 +275,7 @@ class Listener:
         self.follow = follow  # whether the person wants to go on without the name
         self.followed = -math.inf  # when the last command ended
         self.chatted = None  # the phrase after which Jupiter asked something in a conversation
+        self.strict = strict  # whether only questions and orders may go to the AI
         self.guests = guests  # whether other people get an answer
         self.guested = -math.inf, ""  # when, and with what
         self.orders = None  # simple Hindi orders and what they do, once they are needed
@@ -524,6 +525,8 @@ class Listener:
             command, said = None, ""
         elif chatted:
             said = ""
+        if said and unsure and self.strict() and not grammar.helpers.personal.asks(grammar.helpers.hindi.latin(said)):
+            command, said = dict(grammar.helpers.personal.KEPT), ""
         if said and unsure:
             command = {"action": "think", "said": said, "rules": [command, *command.pop("then", [])] if command else []}
         if not command:
@@ -780,6 +783,7 @@ def main():
     ap.add_argument("--noise", type=float, default=0.0, help="tests: add noise to --wav")
     ap.add_argument("--learn", action="store_true", help="learn the person's voice again")
     ap.add_argument("--any-voice", action="store_true", help="listen to everybody, also from far away")
+    ap.add_argument("--strict", action="store_true", help="tests: strict privacy in --wav")
     ap.add_argument("--guests", action="store_true", help="tests: answer other people in --wav too")
     ap.add_argument("--my-voice", help="tests: listen in --wav only to the voice in this file")
     ap.add_argument("--floor", type=float, help="tests: ignore sound in --wav below this many decibels")
@@ -804,7 +808,8 @@ def main():
         large = None if args.model or args.no_gpu else on_graphics_card(args.language, own)
         running = lambda: bool(args.quiet_file) and os.path.exists(args.quiet_file)
         return Listener(large or small(), names, small if large else None, running=running, own=own, learned=learned, brain=args.think, why=args.why, talk=lambda: talk_times(args.talk_file), follow=lambda: args.wav is None and setting("follow", True) is not False,
-                        guests=lambda: args.guests or args.wav is None and setting("guests", True) is not False)
+                        guests=lambda: args.guests or args.wav is None and setting("guests", True) is not False,
+                        strict=lambda: args.strict or args.wav is None and setting("strict", False) is True)
 
     if args.list_mics:
         import sounddevice as sd

@@ -49,6 +49,11 @@ function Set-AssistantSetting([string]$What, $Value) {
             if ($Value) { New-HelperResult $true 'I start with Windows now, so the microphone is on when you sign in. To stop that: "Jupiter, don''t start with Windows".' 'I start with Windows now.' }
             else { New-HelperResult $true 'I do not start with Windows any more. Start me with "Start Jupiter".' 'I do not start with Windows any more.' }
         }
+        'strict' {
+            Set-Setting 'strict' ([bool]$Value)
+            if ($Value) { New-HelperResult $true 'Strict privacy is on: only clear questions and orders go to Google''s AI. I will say more often that I kept something here. To change it back: "Jupiter, strict privacy off".' 'Strict privacy is on.' }
+            else { New-HelperResult $true 'Strict privacy is off: unclear sentences can go to Google''s AI again, but not what I recognise as private.' 'Strict privacy is off.' }
+        }
         'dot' {
             Set-Setting 'dot' ([bool]$Value)
             if ('Assistant.Dot' -as [type]) { [Assistant.Dot]::Visible = [bool]$Value }

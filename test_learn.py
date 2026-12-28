@@ -233,6 +233,14 @@ with tempfile.TemporaryDirectory() as home:
     check("after that it knows nothing", not r.load(names) and not r.words and does("open hot shot") == before["open hot shot"], (r.all, r.words))
     r.path = ""
     r.load(names)
+for said, value in {"strict privacy": True, "turn on strict privacy": True, "be strict about privacy": True, "strict privacy off": False, "turn off strict privacy": False, "normal privacy": False, "strict privacy band karo": False}.items():
+    check(f"setting: {said}", g.command("Jupiter, " + said, names) == {"action": "setting", "what": "strict", "value": value}, g.command("Jupiter, " + said, names))
+# Strict privacy: only a question, an order or a topic goes to the AI (personal.asks)
+for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "people_strict.txt"), encoding="utf-8"):
+    if line.strip() and line[0] != "#":
+        want, _, said = line.partition("::")
+        for x in said.strip().split(" | "):
+            check(f"strict privacy, {want.strip()}: {x}", g.helpers.personal.asks(g.helpers.hindi.latin(x)) == (want.strip() == "asks"))
 for said in ("मुझे याद दिलाना", "रिमाइंडर लगा दो डॉक्टर वाला", "वो रिमाइंडर आगे कर दो", "लिस्ट वाली चीज़ हटा दो ना", "अलार्म की आवाज़ बदलो", "पासवर्ड भूल गया मैं", "मेरा पासवर्ड abc123 है", "राहुल को मैसेज कर दो कि मैं बीमार हूँ",
              "नेहा को बता देना पैसे भेज दिए", "याद रखना मेरी बाइक गेट तीन पर है", "ओटीपी 4532 है", "कार्ड नंबर नोट करो"):
     text = "Jupiter, " + said

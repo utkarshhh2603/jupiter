@@ -166,3 +166,38 @@ def stays(text, deep=False):
     if (ABOUT_ME.match(t) or deep and (HINDI_TOLD.match(t) or HINDI_TOUCHY.search(t) and re.search(HINDI_END, t))) and not A_REQUEST.match(t) and not re.search(r"\b(?:kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 6 and not re.match(r"(?:what|who|when|where|why|which|how|is|are|do|does|did|can|play|search|google|find|open|tell|show|add|convert|calculate|work out|multiply|divide)\b", t):
         return {"action": "show", "kind": "talk", "text": REMIND if re.search(rf"\b{EVENT}\b|\b(?:dentist|rent|doctor|fees)\b.*\b(?:tomorrow|kal|due|at \d)", t) and re.search(rf"\b{SOON}\b", t) else tone(t)}
     return None
+
+
+# ---- Strict privacy ("Jupiter, strict privacy"): only a question, an order or a topic may go to the AI ----
+WH = r"(?:what|whats|who|whos|whom|whose|which|when|where|wheres|why|how|hows)"
+AUX = r"(?:is|are|was|were|do|does|did|can|could|will|would|should|shall|may|has|have|am)"
+DO = r"(?:tell|give|show|find|open|explain|write|translate|compare|suggest|recommend|help|make|play|put|turn|set|go|get|start|stop|search|google|look|check|read|say|sing|teach|describe|define|summari[sz]e|solve|calculate|convert|list|name|count|draw|create|generate|draft|rewrite|fix|correct|change|switch|move|scroll|click|press|type|select|copy|paste|close|pause|resume|skip|mute|unmute|increase|decrease|raise|lower|bring|take|send|book|order|add|remove|delete|save|download|upload|install|update|refresh|reload|zoom|rotate|record|watch|listen|let|lets|use|try|run|call|ask|remind|wake|continue|repeat|spell|pick|choose|guess|imagine|pretend|quiz|test|motivate|cheer|entertain|surprise|inspire|recite|narrate|discuss|debate|solve|prove|plan|prepare|organi[sz]e|sort|filter|enter|submit|hide|minimi[sz]e|maximi[sz]e|split|crop|print|share|post|reply|forward|dial|text|message|keep|do|be)"
+VERB = r"(?:is|are|was|were|has|have|had|does|did|do|will|would|wont|cant|cannot|dont|didnt|doesnt|isnt|wasnt|i|im|we|he|she|they|came|went|got|took|left|lost|died|broke|hit|hits|keeps?|said|says|knows?|found|stole|threw|sold|wants?|fell|feels?|felt|made|makes?|thinks?|gave|told|drinks|fights|fought|cheats?|beats|owes|paid|needs|seems|looks|comes|goes|saw|split|hurts?|(?!(?:united|speed|hundred|need|seed|feed|weed|breed|naked|sacred|limited|advanced|used|red|bed|shed|fried|baked|animated|based|related|famous|dubbed)\b)[a-z]{2,}ed)"
+POLITE = re.compile(r"^(?:(?:please|can you|could you|will you|would you|just|now|then|also|and|so|ok|okay|hey|yaar|bhai|maybe|quickly|zara|jara|kindly|go ahead and|id like you to|i (?:want|need) you to|i want to|i wanna|lets) )+")
+# "Failed again in chemistry", "Meera wears a wig", "feeling very low since Sunday"
+SHORT_NEWS = re.compile(r"(?:(?:just|already|again|almost|still|finally) )?(?:failed|feeling|felt|feel|lost|got|had|have|missed|broke|quit|bad day|good day|no (?:money|sleep|friends|job|luck|one)|too (?:tired|sad|stressed)|so (?:tired|sad|stressed)|very (?:tired|sad|low)|not (?:feeling|sleeping|eating|well)|house number|flat (?:number|no)|room number)\b|[a-z]+ (?:and [a-z]+ )?[a-z]{2,}s (?:a|an|the|his|her|my|our|their|at|with|from|all|every|too|so|like|in|on|to)\b|.* (?:me|us|myself)$|.*\b(?:caught|scolded|slapped|touched|touches|suspended|expelled|miscarried|pending)\b")
+
+TOPIC = re.compile(r"(?:(?:the |some )?(?:\w+ ){0,2})?(?:symptoms?|side effects?|remed(?:y|ies)|causes?|treatments?|cures?|types?|kinds?|stages?|rates?|rules|tips|steps|ways|places|flights|trains|hotels|jobs|courses|laws?|age|price|cost|average|meaning|history|ideas|names|benefits|uses|ilaaj|ilaj|matlab|fayde|nuksan|jagah|exercises|stretches|times|tricks?|recipes?)(?: \w+){0,5}$")
+NUMBERS = re.compile(r"(?:\b(?:zero|one|two|three|four|five|six|seven|eight|nine|double|ek|do|teen|char|paanch|chhe|saat|aath|nau)\b ?){3,}|(?<!under )(?<!below )(?<!above )(?<!over )(?<!year )(?<!in )\b\d{4,}")
+WORKS_WITH = re.compile(r"\b(?:videos?|songs?|music|subtitles?|page|tab|browser|volume|website|youtube|spotify|brave|chrome|brightness)\b")
+
+
+def asks(text):
+    """True for a question, an order or a topic ("the capital of France"). Measured: see people_strict.txt."""
+    if text.rstrip().endswith("?"):
+        return True
+    t = plain(text)
+    u = POLITE.sub("", t)
+    if re.match(rf"(?:{WH}|{AUX}|{DO})\b", u) or re.search(rf"\b{WH}(?: \w+){{0,3}}$", u) and not re.match(r"(?:i|we|he|she|they|nobody|everyone)\b", u) or A_REQUEST.match(t):
+        return True
+    if HINDI_ASKS.search(t) or re.search(r"\b(?:\w{2,}ao|do|dena|karo|lo|dijiye|kijiye|bata|btao|bajao|chahiye)$", t):
+        return True
+    ours = re.search(r"\b(?:i|im|me|my|mine|we|us|our|he|she|his|her|they|their|mera|meri|mere|mujhe|hamara|papa|mummy|mom|dad)\b", t)
+    if TOPIC.match(t) and not ours and not re.search(rf"\b{VERB}\b", t):
+        return True
+    if NUMBERS.search(t) or TOUCHY.search(t) or SHORT_NEWS.match(t) or re.match(r"\w+ (?:\w+ )?\w+ing (?:out|down|up|off|again|every|all|at|with|from)\b", t) or re.search(r"\b(?:baaki|baki|bacha|bachi)\b", t):
+        return False
+    return bool(DEVICE.search(t) or WORKS_WITH.search(t)) or len(HINDI_WORDS.findall(t)) < 2 and not re.search(rf"\b{VERB}\b", t)
+
+
+KEPT = {"action": "show", "kind": "talk", "text": "I kept that on this laptop. If it was a question, please begin with: tell me."}

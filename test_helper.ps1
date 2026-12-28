@@ -204,6 +204,9 @@ try {
     $script:did = @(); [void](Set-AssistantSetting 'speak' $false); $script:settings = $null
     Check 'off, also after a restart' "$(Get-Setting 'speak' $true) $($script:did -join '|')" 'False hush'
     [void](Set-AssistantSetting 'speak' $true); Check 'on again' (Get-Setting 'speak' $false) 'True'
+    Check 'strict privacy is off at first' (Get-Setting 'strict' $false) 'False'
+    [void](Set-AssistantSetting 'strict' $true); $script:settings = $null; Check 'strict privacy, also after a restart' (Get-Setting 'strict' $false) 'True'
+    [void](Set-AssistantSetting 'strict' $false); Check 'strict privacy off again' (Get-Setting 'strict' $true) 'False'
     Check 'an unknown setting' (Set-AssistantSetting 'x' 1).Ok 'False'
     [IO.File]::WriteAllText("$script:helperHome\settings.json", '{ broken'); $script:settings = $null; Check 'a broken file is no disaster' (Get-Setting 'speak' $true) 'True'
     $script:startupFolder = $script:helperHome; $script:startFile = "$script:helperHome\Start Jupiter.cmd"; [IO.File]::WriteAllText($script:startFile, '')

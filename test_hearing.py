@@ -163,6 +163,11 @@ got, shown = hear(h, "Jupiter, papa ki kidney.", again="जूपिटर, प�
 check("Hindi in noise: never for something private", not got or got["action"] not in ("media", "think", "task", "open", "close"), got)
 h.recognizer.fit = lambda sentences: [0.0] * len(sentences)
 h.recognizer.chosen = "en"
+for strict, said, want in ((False, "Jupiter, Meera wears a wig.", "think"), (True, "Jupiter, Meera wears a wig.", "show"), (True, "Jupiter, the capital of Brazil.", "think"), (True, "Jupiter, open Brave.", "open")):
+    h.strict = lambda: strict
+    got, shown = hear(h, said)
+    check(f"strict privacy {'on' if strict else 'off'}: {said}", got and got["action"] == want, got)
+h.strict = lambda: False
 got, shown = hear(h, "Jupiter, goana, rock do.", again="जूपिटर, गाना रोक दो")
 check("English is not read a second time for this", not got or got["action"] != "media", got)
 x = fresh()
