@@ -25,5 +25,6 @@ ai:spotify=Good Night :: play Good Night on Spotify
 search:youtube=funny jokes :: search funny jokes on YouTube
 write:I am sad :: write I am sad
 note add=tell a joke :: add tell a joke to my list
-ai: :: I am bored, play something | what do you think about cricket | should I study today | why is the sky blue | my brother is coming tomorrow
+ai: :: I am bored, play something | what do you think about cricket | should I study today | why is the sky blue
 nothing :: I had pizza today | okay | nice | wow
+stays :: my brother is coming tomorrow

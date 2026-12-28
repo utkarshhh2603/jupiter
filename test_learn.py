@@ -129,6 +129,7 @@ with tempfile.TemporaryDirectory() as home:
             c = say(t) or {}
             check(f"stays here: {t}", c.get("kind") == "answer" and g.for_brain(c, t, True) == ("", False), (c, g.for_brain(c, t, True)))
             h.did(t, [c], h.clock())
+    check("somebody else's birthday", (say("my sister's birthday is 7 July") or {}).get("text", "").startswith("That is in ") and (say("my sister was born on 7 July 2004") or {}).get("text", "").startswith("They are "), (say("my sister's birthday is 7 July"), say("my sister was born on 7 July 2004")))
     check("the age, after being asked for the date", (then("how old am I", "3 June 2001") or "").startswith("You are "), then("how old am I", "3 June 2001"))
     then("5 feet in cm", "volume 50")
     h.did("volume 50", [say("volume 50")], h.clock())

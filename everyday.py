@@ -125,7 +125,7 @@ def dated(t, answers):
 
 def age(t, today, answers):
     d = answers.D.format(1)
-    born = rf"(?:i was born (?:on )?|my (?:birthday|date of birth|birth date) is (?:on )?|(?:mera |meri )(?:birthday|janamdin) ){d}(?: ko)?(?: hai)?"
+    born = rf"(?:(?:i was|my \w+(?: \w+)? was) born (?:on )?|my (?:\w+s )?(?:birthday|date of birth|birth date) is (?:on )?|(?:mera |meri )(?:birthday|janamdin) ){d}(?: ko)?(?: hai)?"
     m = re.fullmatch(rf"{born}(?:(?: so| then)? how (?P<q>old|many days old) am i(?: now)?|(?: and| so| then)? how many days(?: are)?(?: left| until my birthday| until then| to go)?)?", t) or re.fullmatch(rf"how (?P<q>old|many days old) am i (?:if|when|because|since) {born}", t)
     if m:
         if not (m["y1"] or m["yy1"]):  # "my birthday is 5 May"
@@ -143,7 +143,10 @@ def age(t, today, answers):
                 return datetime.date(year, 3, 1)
         years = today.year - b.year - (on(today.year) > today)
         left = (on(b.year + years + 1) - today).days
-        return f"Happy birthday! You are {years} today." if on(today.year) == today else f"You are {years} years old. You turn {years + 1} in {answers.days(left)}."
+        you = not re.search(r"\bmy (?!birth|date|dob)\w+", t)  # or "my sister's birthday"
+        if on(today.year) == today:
+            return f"Happy birthday! You are {years} today." if you else f"That is today! They turn {years}."
+        return f"You are {years} years old. You turn {years + 1} in {answers.days(left)}." if you else f"They are {years} years old, and turn {years + 1} in {answers.days(left)}."
     if m := re.fullmatch(r"i was born in ((?:19|20)\d\d)(?: so| then)? how old am i|how old am i if i was born in ((?:19|20)\d\d)", t):
         n = today.year - int(m[1] or m[2])
         return f"You turn {n} this year. Before the birthday it is {n - 1}." if n > 0 else None

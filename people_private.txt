@@ -13,3 +13,17 @@ chat :: I have 2000 in my account | I lent Priya 1000 rupees | Priya has to give
 chat :: the spare key is under the mat | my bike is parked near gate 3 | chabi drawer mein hai | gaadi gate 3 par khadi hai | I am gay | I voted for them | I hate my boss | I broke up with my girlfriend
 chat :: my girlfriend left me | I got fired | I am getting married in May | I cheated on my exam | my real name is Raj | I am 25 years old | main 25 saal ka hoon | mera phone number 98765 43210 hai
 chat :: mera password tiger hai | meri salary 50000 hai | mujhe bukhar hai | Rahul ko 500 dene hain | kal doctor ke paas jaana hai | remember my PIN is 4321
+# The third set, new to the rules: 38 of 60 would still have gone out.
+chat :: my landlord wants the rent on the 5th | I got a loan from HDFC | my credit score is 710 | I am broke this month | dad sends me 10000 every month | my scholarship is 20000 | I lost 5000 in the stock market | mere paas sirf 200 rupaye hai
+chat :: papa ne 2000 diye | my knee is swollen | I feel dizzy | I have an allergy to peanuts | I am allergic to peanuts | my grandfather passed away | my son is not well | I need to take my insulin
+chat :: I weigh 72 kilos | I have not slept for two days | I had a miscarriage | mummy ki tabiyat theek nahi hai | mujhe chakkar aa raha hai | I was in an accident | I am seeing a therapist | my neighbour's phone number is 98765 43210
+chat :: the locker number is 18 | our flat number is 402 | my username is tiger99 | my Instagram ID is tiger underscore 99 | my licence expires next month | my Gmail is tiger99 at gmail dot com | I live on the third floor
+chat :: my hostel is near the station | mera ghar station ke paas hai | my college is LD Engineering | I have a crush on Priya | my parents are fighting | my parents are getting divorced | I am adopted | I think I am in love
+chat :: my friend is in jail | I got caught by the police | I skipped class today | I copied the assignment | we had a big fight | my brother drinks too much | I am from a poor family | I don't believe in God
+chat :: I hate my father | I am hiding this from my parents | I am leaving for Mumbai on Friday | nobody is at home this week | we are out of town until Sunday | I will be home at 9 | I come home at 6 every day | the house key is with the neighbour
+chat :: I kept the documents in the blue file | I hid the money in the cupboard | paise almari mein rakhe hain
+# The fourth set, after the rule was turned around: 2 of 30 would have gone out.
+chat :: my uncle runs a jewellery shop | I sleep at 2 every night | I have not told anyone yet | my cousin got a visa for Canada | I was born in a village | my wife is expecting | I am going through a lot | I got rejected by three companies
+chat :: we are selling our house | my bike got stolen | I drink every weekend | my eyesight is minus 3 | I feel numb | I had surgery last year | I forgot to take my tablets | my teacher shouted at me
+chat :: I am scared of my uncle | he hits me | my friend owes me money | I got a notice from the college | I am alone at home | my parents come back on Sunday | I leave for college at 8 | the gate code is 7788
+chat :: our maid has a key | my phone unlocks with 2580 | mera bhai bimar hai | main ghar par akela hoon | maine exam mein cheating ki | meri behen ki shaadi hai

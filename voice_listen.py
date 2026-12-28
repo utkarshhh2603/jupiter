@@ -450,6 +450,8 @@ class Listener:
             going_on = bool(command)
         said, unsure = grammar.for_brain(command, text, bool(called), self.library.known) if self.brain and not running and not going_on else ("", False)
         chatted = called and called is self.chatted and not grammar.name_end(grammar.Phrase(text))
+        if chatted and command and command.get("text") in grammar.helpers.personal.OURS:  # perhaps said to somebody in the room: no "got it"
+            command, said, unsure = None, "", False
         if chatted and unsure:  # an answer to its own question, without the name: only what is clear, and nothing of it goes out
             command, said = None, ""
         elif chatted:

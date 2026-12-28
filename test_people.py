@@ -55,7 +55,7 @@ def short(r):
     if a == "routine":
         return f"routine {r['do']}" + (f"={r['name']}" if r["do"] == "run" else "")
     if a == "show" and r["kind"] == "talk":
-        return "chat"
+        return "stays" if r["text"] in grammar.helpers.personal.OURS + [grammar.helpers.personal.KEEP] else "chat"
     if a == "show":
         return f"say={r['text']}"
     if a == "own" and r["do"] == "world":
@@ -86,6 +86,8 @@ def fits(got, want):
         return bool(re.fullmatch(CHANCE[want], got))
     if want.endswith("*"):
         return got.startswith(("edit:", "") [want != "undo*"]) and not got.startswith("say=") and got not in ("none", "ai:")
+    if got == "stays":  # "Thank you for telling me": nothing is done, and nothing goes to the AI
+        return want in ("nothing", "chat", "stays")
     if want == "nothing":
         return got in ("none", "no", "unclear", "learn unclear") or got.startswith("ai:")
     if got == want:
