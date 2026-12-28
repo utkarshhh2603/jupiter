@@ -859,7 +859,9 @@ def did(text, steps, at):
         text = sentence
     if len(steps) == 1 and (steps[0]["action"] == "show" and steps[0].get("kind") == "answer" or steps[0].get("do") == "world"):
         answers.last = (at, answers.stood_for.pop(answers.tidy(text)[1], text))
-        answers.stood_for.clear()
+    elif steps and steps[0]["action"] not in ("yes", "no", "called"):
+        answers.last = (0.0, "")  # something else was done: "what about 60" is not about the feet any more
+    answers.stood_for.clear()
     if not steps or steps[0]["action"] in ("yes", "no", "stop", "called", "learn", "own", "unclear", "show", "write", "openwrite", "edit"):
         return
     recent.append((at, text, None if any(s["action"] == "think" for s in steps) else steps))
@@ -1061,7 +1063,7 @@ FOLLOW_PAGE = ("up", "down", "top", "bottom", "back", "forward", "next tab", "pr
 
 def private(step):
     """These never go to Gemini, whatever the words are."""
-    return step["action"] in ("timer", "note", "file", "routine", "learn", "own") or step.get("kind") == "talk" or step.get("what") == "name" or step["action"] == "weather" and step["do"] == "city"
+    return step["action"] in ("timer", "note", "file", "routine", "learn", "own") or step.get("kind") in ("talk", "answer") or step.get("what") == "name" or step["action"] == "weather" and step["do"] == "city"
 
 
 def helper_command(text, names):

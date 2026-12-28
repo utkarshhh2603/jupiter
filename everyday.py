@@ -113,6 +113,16 @@ def money(t):
 
 
 # ---- Age. The date of birth is used for the answer only: it is not saved, logged or sent. ----
+BIRTH = re.compile(r"\b(?:how old am i|how many days old am i|i was born|(?:my|mera|meri|main) (?:[\w']+ ){0,3}?(?:birthday|birth ?date|date of birth|dob|janamdin|born))\b")
+OTHER_USE = re.compile(r"\b(?:song|songs|gaana|video|videos|playlist|party|remind|reminder|alarm|yaad|play|search|google|find|write|type|note|list|message|send|open|cake|gift|wish|wishes|card|photos?)\b")
+TELL_ME = "I do not keep dates of birth. Say, for example: my birthday is 3 June 2001."
+
+
+def dated(t, answers):
+    """A day, a month or a year of birth is in these words."""
+    return re.search(rf"\b(?:19|20)\d\d\b|\b\d{{1,2}}(?:st|nd|rd|th)?\b|\b(?:{answers.M})\b", t)
+
+
 def age(t, today, answers):
     d = answers.D.format(1)
     born = rf"(?:i was born (?:on )?|my (?:birthday|date of birth|birth date) is (?:on )?|(?:mera |meri )(?:birthday|janamdin) ){d}(?: ko)?(?: hai)?"
@@ -123,7 +133,7 @@ def age(t, today, answers):
             return "There is no such date." if not b else "Happy birthday!" if b == today else f"That is in {answers.days((b - today).days)}, on a {answers.calendar.day_name[b.weekday()]}."
         b = answers.a_date(m, 1, today)
         if not b or b > today:
-            return None
+            return "There is no such date." if not b else "That day is still to come."
         if m["q"] == "many days old":
             return f"That is {(today - b).days} days."
         def on(year):
@@ -140,7 +150,12 @@ def age(t, today, answers):
     if m := re.fullmatch(r"how old (?:is|are|would|will) (?:someone|somebody|a person|people|a man|a woman|anyone) (?:who (?:is|was) )?born in (?P<y>(?:19|20)\d\d)(?: be)?(?: now| today)?", t):
         n = today.year - int(m["y"])
         return f"That is {n} years, or {n - 1} before the birthday." if n > 0 else None
-    if re.match(r"(?:my|mera|meri|i was|i am|main) (?:.* )?(?:birthday|birth ?date|date of birth|janamdin|born)\b.*\d", t) and not re.search(r"\b(?:song|video|playlist|party|remind|alarm)\b", t):  # a date of birth does not go to the AI
+    if re.fullmatch(r"(?:(?:do you know|tell mein|guess) )?(?:how old am i|how many days old am i|(?:when is |whens )?my (?:birthday|birth date|date of birth)|what is my age|meri umar kya hai|mera (?:birthday|janamdin)(?: kab hai)?)(?: now| today)?", t):
+        return TELL_ME
+    m = re.fullmatch(d, t)
+    if m and (m["y1"] or m["yy1"]) and int(m["y1"] or m["yy1"]) < today.year:  # only "3 June 2001": most likely a date of birth
+        return TELL_ME
+    if BIRTH.search(t) and dated(t, answers) and not OTHER_USE.search(t):  # a date of birth does not go to the AI
         return "I did not get that date. Say, for example: my birthday is 3 June 2001."
     return None
 
@@ -194,7 +209,8 @@ def numbers(t):
     if m := re.fullmatch(rf"{ASK}(average|mean|sum|total)(?: of)? ({N}(?:(?: and | |, ?){N})+)|(add up|add together) ({N}(?:(?: and | |, ?){N}){{2,}})", t):
         x = [number(n) for n in re.findall(N, (m[2] or m[4]).replace(", ", " "))]
         mean = m[1] in ("average", "mean")
-        return f"The {'average' if mean else 'sum'} is {shown(sum(x) / len(x) if mean else sum(x))}."
+        them = ", ".join(shown(n) for n in x[:-1]) + f" and {shown(x[-1])}"  # said again, so that a wrongly heard number is noticed
+        return f"The {'average' if mean else 'sum'} of {them} is {shown(sum(x) / len(x) if mean else sum(x))}."
     if m := re.fullmatch(rf"(?:which|what)(?: one| number)? is (?P<k>bigger|larger|greater|more|smaller|less) ({N}(?:/\d+)?) or ({N}(?:/\d+)?)", t):
         pair = [Fraction(x.replace(",", "")) if not x.endswith("/0") else None for x in (m[2], m[3])]
         if None in pair:

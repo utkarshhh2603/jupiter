@@ -113,6 +113,20 @@ with tempfile.TemporaryDirectory() as home:
     then("20 percent off 1500", "what about 30 percent?")
     h.did("what about 30 percent?", [say("what about 30 percent?")], h.clock())
     check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
+    # A date of birth: every way of going on with it is answered here, and nothing of it is passed on as an earlier request.
+    for row in (["I was born on 3 June 2001", "what about 5 May 1999?"], ["I was born on 3 June 2001", "and 5 May?"], ["how old am I if I was born in 2001", "what about 1999"], ["my birthday is 3 June 2001", "and what about my sister, 7 July 2004"],
+                ["how old am I", "3 June 2001"], ["how old am I", "born on 3rd June 2001"], ["my birthday", "it is 3 June"], ["I was born on 31 June 2001", "ok 30 June 2001"], ["my birthday is 3 June 2001", "and what about the 45th of June 1999"], ["my sister was born on 7 July 2004"]):
+        h.answers.last = (0.0, "")
+        for t in row:
+            c = say(t) or {}
+            check(f"stays here: {t}", c.get("kind") == "answer" and g.for_brain(c, t, True) == ("", False), (c, g.for_brain(c, t, True)))
+            h.did(t, [c], h.clock())
+    check("the age, after being asked for the date", (then("how old am I", "3 June 2001") or "").startswith("You are "), then("how old am I", "3 June 2001"))
+    then("5 feet in cm", "volume 50")
+    h.did("volume 50", [say("volume 50")], h.clock())
+    check("over when something else was done", (say("what about 60") or {}).get("action") != "show", say("what about 60"))
+    for t in ("remind me about my birthday on 3 June at 9 am", "play my birthday song", "add cake for my birthday on 3 June to my list"):
+        check(f"no answer about age: {t}", (say(t) or {}).get("kind") != "answer", say(t))
     h.answers.last = (h.clock() - 500, "time in Dubai")
     check("not to an answer of long ago", (say("and in Tokyo") or {}).get("do") != "world", say("and in Tokyo"))
     h.answers.last = (h.clock(), "time in Dubai")

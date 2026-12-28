@@ -256,7 +256,16 @@ MORE = re.compile(r"(?:(?:ok |okay |so )?(?:and|what about|how about|and what ab
 
 def continued(t):
     """ "And in Tokyo?", "what about 30 percent?": the last question again, with this in its place."""
-    if not (m := MORE.fullmatch(t)) or g.helpers.clock() - last[0] > 120:
+    if g.helpers.clock() - last[0] > 120:
+        return None
+    if everyday.BIRTH.search(tidy(last[1])[1]) and everyday.dated(t, sys.modules[__name__]) and not everyday.OTHER_USE.search(t):  # another date of birth, or the one it asked for
+        d = re.fullmatch(rf"(?:(?:ok|okay|so|and|what about|how about|if|it is|its|i was born|born|on|in|my \w+) )*(?P<x>{D.format(1)}|(?:19|20)\d\d)", t)
+        if d or re.match(r"(?:and|what about|how about|ok|so|it is|born)\b", t):
+            w = "" if not d else f"i was born in {d['x']} how old am i" if d["x"].isdigit() else f"my birthday is {d['x']}"
+            if d:
+                stood_for[t] = w
+            return w and everyday.answer(w, now(), sys.modules[__name__]) or everyday.TELL_ME
+    if not (m := MORE.fullmatch(t)):
         return None
     x, was = re.sub(r"(?<=\w) (?:people|persons|friends|of us|ways|rupees|rs)$", "", m["x"]), tidy(last[1])[1]
     if x != m["x"] and "people" not in was and everyday.money(was) is None:
@@ -273,7 +282,7 @@ def continued(t):
         ways = [re.sub(rf"\b(in|into|to|as) {U}$", lambda k: f"{k[1]} {x}", was), re.sub(rf"\b({HOW_MANY}) {U}\b", lambda k: f"{k[1]} {x}", was)]
     elif re.fullmatch(rf"{NUM} {U}(?: {NUM} {U})?", x):
         ways = [re.sub(rf"\b{NUM} {U}(?: {NUM} {U})?\b", x, was, count=1)]
-    elif re.search(r"\b(?:when is|until|till|to|born on|day is|before)\b", was) and re.fullmatch(D.format(1), x) or re.fullmatch(r"\d{1,2}(?: \d\d)? ?(?:am|pm)|midnight|noon", x):
+    elif re.search(r"\b(?:when is|until|till|to|day is|before)\b", was) and re.fullmatch(D.format(1), x) or re.fullmatch(r"\d{1,2}(?: \d\d)? ?(?:am|pm)|midnight|noon", x):
         ways = [re.sub(r"\b(when is|whens|until|till|to|day is|before)\b .+$", lambda k: f"{k[1]} {x}", was)]
     elif everyday.numbers(was) and (k := re.fullmatch(r"(?:the )?(square root|cube|square)", x)) and (n := re.search(r"[\d.,]+", was)):
         ways = [f"{k[1]} of {n[0]}"]

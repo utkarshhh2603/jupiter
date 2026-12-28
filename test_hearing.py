@@ -204,7 +204,7 @@ check("thank you, Jupiter", (hear(z, "Thank you, Jupiter.")[0] or {}).get("kind"
 check("but not every sentence that ends so", hear(z, "I like Jupiter.")[0] is None and hear(z, "Open Jupiter.")[0] is None)
 got = hear(z, "Jupiter, I am bored.")[0]
 check("after its question the answer needs no name", got["kind"] == "talk" and got["text"].endswith("?") and hear(z, "A joke.", after=3.0)[0].get("kind") == "talk", got)
-for t, want in (("Jupiter, open Brave. Jupiter, open Brave.", BRAVE), ("Jupiter, open Brave. Jupiter, open Brave", BRAVE)):
+for t, want in (("Jupiter, open Brave. Jupiter, open Brave.", BRAVE), ("Jupiter, open Brave. Jupiter, open Brave", BRAVE), ("Jupiter, open Brave? Jupiter, open Brave?", BRAVE), ("Jupiter, open Brave, Jupiter, open Brave.", BRAVE), ("Jupiter, open Brave! Jupiter open Brave!", BRAVE)):
     got = hear(z, t)[0]
     check("written twice, done once", got == want, got)
 check("two different ones stay", grammar.without_own_name_as_singer("Jupiter, pause. Jupiter, mute.") == "Jupiter, pause. Jupiter, mute." and grammar.without_own_name_as_singer("Jupiter, play Bye Bye Bye.") == "Jupiter, play Bye Bye Bye.")

@@ -419,3 +419,6 @@ ai:youtube=Main Rang Sharbaton Ka :: play Main Rang Sharbaton Ka on YouTube
 ai:spotify=Believer :: play me Believer | play Believer na
 ai:spotify=Tu Nahi Toh Main Nahi :: Spotify par Tu Nahi Toh Main Nahi chalao
 ai:spotify=Kuch Na Kaho :: Kuch Na Kaho chalao | play Kuch Na Kaho
+ai:youtube=Believer :: YouTube app mein Believer chalao | browser mein Believer chalao
+write:I will watch you too :: write I will watch you too
+write:good luck with you too :: write good luck with you too

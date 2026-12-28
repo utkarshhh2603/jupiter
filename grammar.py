@@ -746,6 +746,8 @@ def media_command(p, names, i, j):
     more = MORE.search(said, m.start("a" if m["a"] else "b"))
     if more:
         y = min(y, said[: more.start()].count(" ") + 1)
+    in_app = y - x > 2 and rest.canon[x : x + 2] == ["app", "mein"]  # "YouTube app mein Believer chalao"
+    x += 2 * in_app
     if by := PLAY_BY.match(" ".join(rest.canon[x:y])) if kind in ("play", "search") and rest.canon[x + 1 : y] and not set(rest.canon[x:y]) <= NOTHING_NAMED else None:
         x += by[0].count(" ")
     if kind == "play" and (ke := PLAY_KE.search(" ".join(rest.canon[x:y]))):
@@ -757,7 +759,7 @@ def media_command(p, names, i, j):
         y -= y - x > 1 and rest.canon[y - 1] in ("music", "official")
         y -= y - x > 1 and rest.canon[y - 1] in ("ka", "ki", "ke", "wala", "wali")
         x += y - x > 1 and rest.canon[x] == "the" and rest.canon[y] == "video"
-    if x and y > x and rest.canon[x - 1] == "mein" and rest.folded[x - 1] in ("main", "mai", "mein") and not (x > 1 and rest.canon[x - 2] in ("youtube", "spotify", "brave")):
+    if x and y > x and not in_app and rest.canon[x - 1] == "mein" and rest.folded[x - 1] in ("main", "mai", "mein") and not (x > 1 and rest.canon[x - 2] in ("youtube", "spotify", "brave")):
         x -= 1  # "play Main Hoon Na": not the "me" of "play me a song"
     if rest.canon[y : y + 1] == ["na"] and rest.canon[y - 1] in ("hoon", "hu", "hun", "kaho"):
         y += 1
@@ -1204,7 +1206,7 @@ def understood(text, names, called):
         text = (m["name"] or "") + text[m.end():]
     if called or name_end(Phrase(text)):
         if done := helpers.helper_command(without_name(text), names):  # timers, reminders, settings
-            return done
+            return {"action": "no"} if done["action"] in ("timer", "note", "laptop") and done.get("do") not in ("cancel", "remove", "clear") and dont_help(text) else done
         if quick := at_once(text, names):
             return quick
     if (called or name_end(Phrase(text))) and (new := in_new_tab(text, names, called)):
@@ -1392,11 +1394,22 @@ DONT_HINDI = re.compile(r".+ (?:mat|nahi) (?:\w+|band karo|band kar do|chalu kar
 
 
 NEVER = {"dont", "mat", "never", "not"}
+# "Alarm mat lagana", "don't set an alarm". With "ki" the "don't" is what to be reminded of: "yaad dilana ki dawai nahi leni hai".
+DONT_HELP = re.compile(r"(?!.*\bki .*\b(?:mat|nahi)\b).+ (?:mat|nahi) (?:(?:set |add )?(?:karo|karna|kar do|kar dena)|laga\w*(?: do| dena)?|jaga\w*(?: do| dena)?|utha\w*(?: do| dena)?|dila\w*(?: do| dena)?|daal\w*(?: do| dena)?|likh\w*(?: do| dena)?|jod\w*(?: do| dena)?)"
+                       r"|(?:dont|(?:do|de) not|never) (?:set|start|make|create|put|remind|wake|add|note|write down)\b.*")
+
+
+def dont_help(text):
+    return bool(DONT_HELP.fullmatch(" ".join(polite(Phrase(without_name(text))).canon)))
+
+
+# "Believer mat chalao" is no song called "Believer mat". With "nahi" only "nahi chalana": "Tu Nahi Toh Main Nahi chalao" is a song.
+DONT_PLAY = re.compile(rf".+ (?:mat (?:{BAJAO}|\w+)|nahi (?:chalana|bajana|lagana|sunna|sunana))(?: hai)?")
 
 
 MISHEARD = [(re.compile(r"\bsp[aeiou]t+[aeiou]?f+(?:[aeiou]|ie|ai)(?=\b|'s)", re.I), "Spotify"), (re.compile(r"\bhave (?=(?:the )?volume\b)", re.I), "half "),
             (re.compile(r"\bplaytime(?= on\b|[.!?]*$)", re.I), "play time"),
-            (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch|watch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
+            (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch|want to watch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
             (re.compile(r"(?<=\w) (?:ka|ki|ke|key|kay|khol) (video|gaana|song) likho(?=[.!?]*$)", re.I), r" ka \1 lagao")]  # nobody writes a video
 
 
@@ -1738,8 +1751,11 @@ LYRICS_OFF = re.compile(rf"(?:close|hide|remove|get rid of|(?:turn|switch) off|e
 def find_command(text, names, called):
     if called or name_end(Phrase(text)):
         text = tidy(text, names)
+        own = re.search(r"(?i)\b(?:write|type)\b", text)  # the words to write stay as they were said
+        text, own = (text[: own.start()], text[own.start():]) if own else (text, "")
         for pattern, right in MISHEARD:
             text = pattern.sub(right, text)
+        text += own
         # "Jupiter, stop the song. Jupiter, stop the song.": said twice, or heard twice. The last one counts.
         parts = re.split(r"(?<=[.?!\u0964])\s+", text.strip())
         starts = [i for i, x in enumerate(parts) if i and name_end(Phrase(x)) and without_name(x)]
@@ -1779,6 +1795,8 @@ def find_once(text, names, called):
             if done["action"] == "task" and gist(polite(Phrase(without_name(text))), names):
                 return gist(polite(Phrase(without_name(text))), names)  # "full screen mat karo"
             return {"action": "no"}  # "don't close Spotify", "gaana band mat karo"
+        if done["action"] == "task" and re.search(r"(?i)\w (?:mat|nahi)$", done.get("query") or "") and (DONT_PLAY.fullmatch(said) or DONT_PLAY.fullmatch(without_name(text).lower().strip(" .,!?"))):
+            return {"action": "no"}
     if not (called or name_end(Phrase(text))) or done and (done["action"] not in ("task", "unclear") or done.get("query")):
         return done
     p = polite(Phrase(without_name(text)))
@@ -2034,8 +2052,12 @@ def without_own_name_as_singer(text):
     """ "Jupiter, play Believer by Jupiter": the name at the end calls the assistant, it is no singer. Only when something is
     to be played: words to write and messages stay as they were heard.
     "Jupiter, read my notes. Jupiter, read my notes.": once is enough; the recognizer sometimes writes a sentence twice."""
-    if m := re.fullmatch(rf"\W*({NAME}\W+(?:\w+\W+){{1,}}?)\1?(?:\1)\W*", text.strip(" .,!?") + ". ", flags=re.I):
-        text = m[1].strip()
+    said = text.split()
+    bare = [w.strip(".,!?;:").lower() for w in said]
+    for n in (2, 3):
+        k = len(bare) // n
+        if k > 1 and bare[0] == NAME.lower() and bare == bare[:k] * n:
+            text = " ".join(said[:k])
     return re.sub(rf"^(\W*{NAME}\W+(?:please )?(?:play|put on|search|find)\b.*\w) by,? {NAME}[\s.,!?]*$", r"\1", text, flags=re.I)
 
 
