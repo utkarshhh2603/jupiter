@@ -149,4 +149,7 @@ ai:spotify=24 hours in A and E :: play 24 hours in A and E
 seek 600 :: go to 10 minutes
 nothing :: in 5 minutes | at 9 pm | I will pause for a minute and think
 chat :: I left Brave on the table
-chat :: he will be back in 10 minutes
+nothing :: he will be back in 10 minutes
+note add=my bike is at gate 3 :: remember my bike is at gate 3 | remember that my bike is at gate 3
+note add=I parked at B2 :: remember I parked at B2
+note add=the keys are in the drawer :: remember the keys are in the drawer

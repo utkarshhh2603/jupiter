@@ -160,4 +160,4 @@ brightness -20 :: reduce the rightness
 vol=100 :: put it back 200 | bring it back to 100
 vol=35 :: set it back to 35 | make it back to 35 percent
 nothing :: bring it back at 6
-chat :: I went back 10 minutes ago | I will give it back to 20 people
+nothing :: I went back 10 minutes ago | I will give it back to 20 people
