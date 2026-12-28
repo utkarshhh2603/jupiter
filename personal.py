@@ -40,7 +40,7 @@ RULES = [(answer, re.compile(p)) for answer, p in [
 ]]
 # Behind the rules above: a statement about the person or the people around them stays here, unless it is clearly about something harmless.
 # A list of private things was tried first (28 December 2026): 38 of 60 new sentences still went out. So the list is of harmless things.
-ABOUT_ME = re.compile(r"(?:(?:but|because|today|yesterday|tomorrow|aaj|kal) )*(?:i|im|ive|we|weve|he|she|they|you can (?:reach|call)|call (?:me|mein) (?:on|at)|my|our|mine|(?:the|our) (?:meeting|rent|doctor|bank|loan|\w+ (?:number|code|keys?|password))|mom|mum|mummy|mumma|dad|daddy|papa|bhaiya|didi|nobody|no one|everyone at home|paise|ghar|main|mein|mai|mujhe|mujhko|mera|meri|mere|maine|hum|humne|humara|doctor|chabi|gaadi|\w+s (?:number|address|email|birthday|salary|house)|\w+ (?:ka|ki|ke) (?:number|address|email|ghar|birthday)|here is my)\b")
+ABOUT_ME = re.compile(r"(?:(?:but|because|today|yesterday|tomorrow|aaj|kal) )*(?:i|im|ive|we|weve|he|she|they|you can (?:reach|call)|call (?:me|mein) (?:on|at)|my|our|mine|it (?:was|is) (?:my|our)|(?:the|our) (?:meeting|rent|doctor|bank|loan|\w+ (?:number|code|keys?|password))|mom|mum|mummy|mumma|dad|daddy|papa|bhaiya|didi|nobody|no one|everyone at home|paise|ghar|main|mein|mai|mujhe|mujhko|mera|meri|mere|maine|hum|humne|humara|doctor|chabi|gaadi|\w+s (?:number|address|email|birthday|salary|house)|\w+ (?:ka|ki|ke) (?:number|address|email|ghar|birthday)|here is my)\b")
 A_REQUEST = re.compile(r"(?:(?:i|we) (?:(?:want|need) (?!to (?:take|see|go|pay|meet|tell|hide|leave|visit)\b)|wanna|would like|wish|have a (?:question|doubt|idea|problem|request)|am (?:looking|curious|interested in|trying to (?:find|open|see|hear|watch|remember|understand))|wonder|bet you|guess (?:we|you|it)|(?:forgot|missed) (?:what|who|which|that|this)|have to (?:print|search|look|find|type|copy)|(?:accidentally )?(?:deleted|closed|opened|pressed|clicked|skipped|typed|muted|paused) (?:the|that|this|a|it)|cant (?:hear|see|find)|cannot (?:hear|see|find)|(?:do not|dont) (?:know|understand|want|like this|see|hear|need)|meant|said|(?:really |also )?(?:like|love|hate) (?:this|that|it|the|your|you)\b|think (?:you|this|it|that)|hear|see|am (?:bored|back|here|ready|done))|my \w+ (?:wants?|would like) to (?:listen|watch|hear|see|play)|mujhe .+ (?:chahiye|sunna|dekhna|batao|do)|(?:my|the|this|meri|mera) (?:\w+ )?(?:video|song|screen|laptop|volume|sound|page|tab|window|favou?rite|internet|wi ?fi|music|playlist|app|game|computer|mouse|keyboard|project|homework|essay|question|name is jupiter))\b")
 TOUCHY = re.compile(r"\b(?:" + ILL + r"|flu|ill|sick|doctors?|dentist|hospital|clinic|medicines?|tablets|pills|therapy|therapist|pregnant|injured|hurts?|broke my|threw up|vomit\w*|vomiting|cough\w*|blood|tabiyat|dawai|bimar|beemar|dard|drunk|drugs|smok\w+|"
                     r"rent|loan|debt|emi|salary|bank|account|rupees|paise|udhaar|karz|insurance|tax|card|wallet|cash|fees|price i paid|"
@@ -109,9 +109,28 @@ def tone(t):
     return random.choice(OURS[-4:])
 
 
-def stays(text):
+# "You know what, my landlord ...", "to be honest I ...": the statement begins later. Not after a word that belongs to a request or a
+# question ("songs for my wedding", "is my laptop ok").
+OPENING = re.compile(r"(?!(?:what|who|whom|whose|when|where|why|how|which|is|are|am|was|were|do|does|did|can|could|will|would|should|shall|may|has|have|had|tell|give|make|write|read|say|ask|explain|translate|spell|define|calculate|compare|suggest|recommend|kya|kaun|kab|kahan|kaise|kitna|kitne)\b|(?:the|a|an|best|some|any|good|nice|cheap|new|old|latest|top|more|other|that|this|those) (?!(?:\w+ )?(?:thing|part|problem|truth|fact|point|issue|reason|news|day|morning|afternoon|evening|night|week|month|year)\b))"
+                     r"(?:[^ ]+ ){1,7}?(?<!\bfor )(?<!\bto )(?<!\bwith )(?<!\bof )(?<!\bon )(?<!\bin )(?<!\bat )(?<!\babout )(?<!\bfrom )(?<!\bnear )(?<!\bthat )(?<!\blike )(?<!\bif )(?<!\bas )(?<!\bby )(?<!\btake )(?<!\band )"
+                     r"(?=(?:i|im|ive|we|weve|my|our|he|she|they|mera|meri|mere|mujhe|main|maine|hamara|humara|hum)\b)")
+
+
+TO_BEGIN = re.compile(r"(?:(?:um|so|and|well|okay|yaar|bhai|oh|to be (?:honest|frank|fair)|honestly|frankly|seriously|basically|between (?:you and (?:me|mein)|us)|(?:the )?(?:thing|truth|fact|problem|bad news|good news) is(?: that)?|(?:oh )?(?:my )?god|fun fact|fyi|just so you know|in case you (?:wonder|did not know|care)|you (?:will not|wont) believe (?:it|this)|sach (?:bolu|bolun|kahu|kahun)|pata hai|by the way|confession|secret|long story short|turns out|not gonna lie|as you know|since you asked|for the record|asal mein|suno|ek baat (?:batau|bataun)|(?:last|kal) (?:night|raat)|earlier today|today|yesterday|this morning) ?)+(?=(?:i|im|ive|we|my|our|he|she|they|mera|meri|mere|mujhe|main|maine|hum)\b)")
+ORDERS = re.compile(r"\b(?:message|text|tell|bolo|bol|bata|batao|bata do|send|bhejo|bhej|reply|call|mail|email|mails|delete|save|start|undo|click|ask|write|type|likho|check|book|order|add|create|make|draw|give|find|search|look|lock|get|show)\b")
+
+
+def stays(text, deep=False):
     """The last look before the AI: a statement about the person that no rule understood is answered here."""
+    text = re.sub(r"(?i)^\W*(?:(?:so|and|hey|yaar|bhai|oh)\W+)?(?:(?:do )?you know what|guess what)(?:\W*[,.!?:-]\W*| (?=(?:my|our|mera|meri|mere)\b))", "", text)
     t = plain(text)
+    inner = re.sub(r"^(?:(?:no|nahi|nahin|sorry|wait|oh|actually|well|so|ok|okay|i mean|i meant|i said|i was saying|matlab) )+(?=.)", "", t)  # "sorry, I meant my card ends in ..."
+    if inner != t and (TOUCHY.search(inner) or re.search(r"\d|\b(?:my|our|mera|meri|mere|hamara)\b", inner)):
+        t = inner
+    if m := TO_BEGIN.match(t):
+        t = t[m.end():]
+    if deep and not ABOUT_ME.match(t) and not ORDERS.search(t) and (m := OPENING.match(t)) and (TOUCHY.search(t[m.end():]) or re.match(r"(?:my|our|mera|meri|mere|hamara|humara)\b", t[m.end():]) or re.search(r"\d", t[m.end():])):
+        t = t[m.end():]
     if text.rstrip().endswith("?") or AND_DO.search(text):
         return None
     if ABOUT_ME.match(t) and not A_REQUEST.match(t) and not re.search(r"\b(?:kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|turn|stop|pause|close|set|put on|switch|help|skip|volume|chalao|kholo|batao|karo|kar do)\b", t) and (re.search(r"\d{4}|\d\d years", t) or re.search(rf"\b{EVENT}\b.*\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t)) or not HARMLESS.search(t)) or len(re.sub(r"\D", "", t)) >= 6 and not re.match(r"(?:what|who|when|where|why|which|how|is|are|do|does|did|can|play|search|google|find|open|tell|show|add|convert|calculate|work out|multiply|divide)\b", t):

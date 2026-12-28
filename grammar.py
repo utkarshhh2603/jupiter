@@ -1237,7 +1237,7 @@ def command(text, names, called=False):
             return done
     done = understood(text, names, called)
     if (called or name_end(Phrase(text))) and (not done or done["action"] in ("unclear", "unknown_app") or done["action"] == "task" and unsure(done, lambda words: False)):
-        return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text)) or done
+        return helpers.misheard(without_name(text), names) or helpers.personal.stays(without_name(text), bool(done) and done.get("app") != "whatsapp") or done
     return done
 
 

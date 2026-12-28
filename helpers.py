@@ -701,7 +701,7 @@ CITY = re.compile(rf"(?:my (?:city|town|location) is|i live in|i am in the city 
 def weather(p):
     c = " ".join(p.canon)
     if m := CITY.fullmatch(c):
-        city = clean(p.original(*p.span(m, "city")))[:80]
+        city = mended.INSTEAD.split(clean(p.original(*p.span(m, "city"))))[-1].strip(" ,.")[:80]  # "Green Park, sorry, Lake Town"
         return {"action": "weather", "do": "city", "city": city} if city[:1] != city[:1].lower() or city[:1].lower() == city[:1].upper() else None  # "my city is beautiful"
     for pattern in WEATHER_RULES:
         if not (m := pattern.fullmatch(c)):
@@ -923,7 +923,7 @@ def second_try(text, last, names):
         return done
     x = re.sub(r"(?i)^(?:i (?:meant|mean|said)) ", "", x)
     sure = re.search(r"(?i)\b(?:mean|meant|said)\b", m["no"])
-    if not sure or len(x.split()) > 6 or NOT_A_TITLE.fullmatch(x.lower()):
+    if not sure or len(x.split()) > 6 or NOT_A_TITLE.fullmatch(x.lower()) or personal.stays(x):
         return None
     if step["action"] == "note" and step.get("do") == "add" and len(step["items"]) == 1:
         return stands_for(f"remove {step['items'][0]} from my list and add {x} to my list", names)

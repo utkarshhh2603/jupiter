@@ -1,0 +1,6 @@
+# Private statements with a correction in them: they stay on the laptop. Made up, 28 December 2026.
+stays :: no, my roll number is 45 | sorry, I meant my card ends in 4471 | it was my father, I mean my uncle, who fell ill | actually my salary is sixty thousand | no no, my address is 12 Lake Road | I mean my doctor said no
+stays :: I earn fifty thousand, no, sixty thousand | Rahul owes me 500, no, 600 | my sister is, uh, getting divorced | I weigh 80, no, 82 kilos
+chat :: my doctor's appointment is on Monday, I mean Tuesday | wait, my pin is 4321
+weather city=Lake Town :: I live in Green Park, sorry, Lake Town
+nothing :: No, I think so
