@@ -134,6 +134,18 @@ try {
     $script:sound = [pscustomobject]@{ Level = 40; Mute = $true }; Check 'it warns when the sound is off' ((T start @{ seconds = 60 }).Message -match 'sound of the laptop is off') 'True'
     [void](C timer $true)
 
+    # "Set a timer for five minutes." - "No, ten minutes.": one timer, not two
+    $keep = $script:timers; $script:timers = New-Object System.Collections.ArrayList
+    $setNow = { (@($script:timers | ForEach-Object { "$($_.Kind) $([int](([DateTime][long]$_.Due) - $script:now).TotalMinutes)" })) -join ', ' }
+    [void](Reminder 'call mom' @{ seconds = 3600 }); $script:now = $script:now.AddMinutes(-10); [void](T start @{ seconds = 1800 }); $script:now = $script:now.AddMinutes(10)
+    [void](T start @{ seconds = 300 }); $r = T start @{ seconds = 600; instead = $true }
+    Check 'corrected: the new one takes the place of the first, all others stay' "$($r.Message) $(& $setNow)" 'The timer rings in 10 minutes. The sound of the laptop is off now, so you would not hear it. reminder 60, timer 20, timer 10'
+    $script:now = $script:now.AddMinutes(5); [void](T start @{ seconds = 60; instead = $true })
+    Check 'corrected much later: nothing is taken away' (& $setNow) 'reminder 55, timer 15, timer 5, timer 1'
+    $script:timers.Clear(); [void](T start @{ seconds = 300 }); $r = T move @{ to = [pscustomobject]@{ seconds = 600 } }
+    Check 'change the timer to 10 minutes: from now' "$($r.Message) $(& $setNow)" 'The timer rings in 10 minutes now. timer 10'
+    $script:now = $script:now.AddMinutes(-5); $script:timers = $keep; Save-Timers
+
     # By the time: "cancel my 7 am alarm", "move it to 8"
     (Get-Timers).Clear(); $keep = $script:now; $script:now = [DateTime]'2026-12-28 21:00'; $script:sound = [pscustomobject]@{ Level = 40; Mute = $false }
     function A($h, $m = 0, $kind = 'alarm', $label = '', $more = @{}) { $x = @{ do = 'start'; kind = $kind; label = $label; h = $h; m = $m; half = ''; day = '' }; foreach ($k in $more.Keys) { $x[$k] = $more[$k] }; [void](Invoke-Timer ([pscustomobject]$x)) }

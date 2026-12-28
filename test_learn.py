@@ -113,6 +113,22 @@ with tempfile.TemporaryDirectory() as home:
     then("20 percent off 1500", "what about 30 percent?")
     h.did("what about 30 percent?", [say("what about 30 percent?")], h.clock())
     check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
+    # A pause cut the correction off: it comes as a sentence of its own.
+    def second(a, b):
+        h.recent.clear()
+        c = say(a)
+        h.did(a, [{k: v for k, v in s.items() if k != "then"} for s in [c, *c.get("then", [])]] if c else [], h.clock())
+        c = say(b) or {}
+        return " ".join(str(c[k]) for k in ("action", "do", "label", "query", "what", "day", "h", "seconds", "instead") if c.get(k))
+    for a, b, want in [("set a timer for 5 minutes", "no, ten minutes", "timer start 600 True"), ("set a timer for 5 minutes", "make it 10", "timer start 600 True"), ("wake me at 6 am", "no, 7", "timer start 7 True"),
+                       ("wake me at 6 am", "sorry, 7 am", "timer start 7 True"), ("remind me at 6 pm to call mom", "no, at 7 pm", "timer start call mom 19 True"), ("remind me in 5 minutes to call mom", "I meant 10", "timer start call mom 600 True"),
+                       ("weather today", "no, tomorrow", "weather show tomorrow"), ("add eggs to my list", "I meant milk", "note remove eggs"), ("play Believer", "no, I meant Thunder", "task Thunder"),
+                       ("play Believer on YouTube", "I said Thunder", "task Thunder"), ("set a timer for 5 minutes", "no, thanks", "no"), ("set a timer for 5 minutes", "set a timer for 10 minutes", "timer start 600"),
+                       ("volume 20", "make it 40", "media ['volume 40']"), ("open Brave", "no, I meant Spotify", "open")]:
+        check(f"{a} / {b}", second(a, b) == want, second(a, b))
+    x = second("play Believer", "I mean it is nice")
+    check("no title: I mean it is nice", x.startswith("show"), x)
+    h.recent.clear()
     # A name used twice in one file: the second one silently takes the place of the first (it happened three times).
     import ast
     for f in ("grammar.py", "helpers.py", "answers.py", "everyday.py", "talk.py", "personal.py", "mended.py", "voice_listen.py"):

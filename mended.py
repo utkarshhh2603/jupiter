@@ -17,6 +17,19 @@ DAYS = r"(?:(?:the )?day after tomorrow|today|tomorrow|tonight|aaj|kal|parso|mon
 # "no, wait, I mean" between two pauses, or surely a correction. Commas are not always heard: "1 hour no 2 hours".
 INSTEAD = re.compile(rf"(?i)(?:[,.;:\u2026-]+ *(?:(?:no|nahi|nahin|sorry|wait|oh|actually|rather|i mean|i meant)\b[,. ]*)+| +(?:no wait|no sorry|sorry no|i mean|i meant|no no)\b[,. ]*| +(?:no|sorry|nahi) (?=(?:{TIMES}|{DAYS})\b))")
 SAME_KIND = [(re.compile(rf"(?i)(?P<head>.+? )(?P<old>{kind})"), re.compile(rf"(?i)(?:make (?:it|that) |set it (?:to |for )|for |at |to |on )?(?P<new>{kind})(?P<rest>(?: .+)?)")) for kind in (TIMES, DAYS)]
+INSIDE = re.compile(rf"(?i)(?<=\b(?:at|in|by) )(?:{TIMES})(?= )")
+
+
+def other_time(sentence, new):
+    """ "remind me at 6 pm to call mom" with "7 pm" in place of its only time, or None."""
+    found = list(INSIDE.finditer(sentence))
+    if len(found) != 1 or not re.fullmatch(rf"(?i){TIMES}", new):
+        return None
+    old = found[0][0]
+    unit = "" if re.search(rf"(?i){UNIT}$", new) or not (u := re.search(rf"(?i) ?{UNIT}$", old)) else u[0]
+    return sentence[: found[0].start()] + new + unit + sentence[found[0].end() :]
+
+
 ON_LIST = re.compile(r"(?i).+ (?:to|on|in) (?:my|the|our) (?:\w+ )?list")
 
 

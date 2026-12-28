@@ -257,6 +257,10 @@ function Invoke-Timer($Cmd) {
             $again = $Cmd.every -or $Cmd.everySeconds
             $due = if ($again) { Get-FirstDue $Cmd $now } else { Get-DueTime $Cmd $now }
             if (-not $due) { return New-HelperResult $false 'That time is over for today. Say "tomorrow" if you mean the next day.' }
+            if ($Cmd.instead) {   # "no, ten minutes": not a second one beside the first
+                $first = @($all | Where-Object { $_.Kind -eq $Cmd.kind -and ($now - [DateTime][long]$_.Set).TotalMinutes -lt 3 } | Sort-Object { [long]$_.Set } -Descending)[0]
+                if ($first) { $all.Remove($first) }
+            }
             if ($all.Count -ge 50) { return New-HelperResult $false 'There are 50 timers and reminders already. Cancel some first.' }
             $item = [pscustomobject]@{ Kind = [string]$Cmd.kind; Label = [string]$Cmd.label; Due = $due.Ticks; Set = $now.Ticks; Every = [string]$Cmd.every; EverySeconds = [int]$Cmd.everySeconds; Steps = $(if ($Cmd.kind -eq 'action') { ConvertTo-Json -InputObject @($Cmd.steps) -Compress -Depth 8 } else { '' }) }
             [void]$all.Add($item); Save-Timers

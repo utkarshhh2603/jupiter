@@ -351,7 +351,7 @@ CHANGES = [(what, re.compile(rf"(?:{x})(?: (?:anymore|any more|instead))?{END}")
     ("by", rf"{ITS_KIND} (?:mein |ko )?(?P<by>{TIME}) (?:aur )?(?:(?P<back>aage|badhao|badha do|kam karo|kam kar do|jod do)(?: {KARO})?)"),
     ("to", rf"{MOVE} {THE}(?:(?P<t>.+?) )?{ITS_KIND}(?: (?:at|for|from|of) (?P<t2>.+?))? (?:to|till|until|for) (?P<to>.+)"),
     ("to", rf"{THE}(?P<t>.+?) (?:ka |ki |wala |wali ){ITS_KIND} (?:ko )?(?P<to>.+?) (?:ka |par |pe )?{KARO}"),
-    ("to", rf"make {THE}{ITS_KIND} (?:(?:at|for|to) )?(?P<to>.+?) instead"),
+    ("to", rf"(?:make|set) {THE}{ITS_KIND} (?:(?:at|for|to) )?(?P<to>.+?) instead"),
 ]]
 ONLY_DAY = re.compile(rf"(?:(?:on|for|this|next) )?(?P<day>today|tomorrow|aaj|kal|{'|'.join(WEEK)})(?: ?s|'s)?(?: (?P<part>morning|afternoon|evening|night|subah|shaam|raat))?|(?:this |the |in the )?(?P<part2>morning|afternoon|evening|night|subah|shaam|raat)(?: ?s|'s)?")
 
@@ -396,7 +396,7 @@ def changed(p):
             if not done["seconds"]:
                 continue
         elif what == "to":
-            to = when(d["to"]) or when("at " + d["to"])
+            to = {"seconds": g.seconds(d["to"])} if re.fullmatch(TIME, d["to"]) else when(d["to"]) or when("at " + d["to"])  # "to 10 minutes": from now
             if not to or ONLY_DAY.fullmatch(d["to"]) and not (day := which_time(d["to"]))["day"]:
                 continue
             done["to"] = {"day": day["day"]} if ONLY_DAY.fullmatch(d["to"]) and not day["part"] else to
@@ -901,13 +901,46 @@ REDO = re.compile(rf"(?:(?:do|repeat|run) (?:that|it|this|the same(?: thing)?|th
 MEANT = re.compile(rf"(?:(?:no|know|now|nahi|sorry|wait|oh|arre) )*(?:(?:i (?:meant|mean|said|was saying)|i am talking about|mera matlab|matlab)(?: (?:to say|was|tha))? (?P<x>.+?)|not (?P<old>.+?) (?:but )?(?P<x2>[^ ]+(?: [^ ]+)?)|(?P<x3>.+?) not (?P<old2>.+?)|(?P<x4>.+?) (?:bola tha|bola maine|kaha tha)){END}")
 
 
-def corrected(p, names):
+AGAIN = re.compile(r"(?i)(?P<no>(?:(?:no|nahi|sorry|wait|oh|actually|i mean|i meant|i said|make (?:it|that)|for|at|to)\b[,. ]*)+)(?P<x>.+)")
+NOT_A_TITLE = re.compile(r"(?:i|you|it|that|this|to|not|no|we|he|she|they|what|the (?:new|old|other|first|second|last|next|one|song|video)|a|an|yes|stop|nothing|play|open)\b.*")
+
+
+def second_try(text, last, names):
+    """The correction came as a sentence of its own: "set a timer for five minutes." - "No, ten minutes." """
+    step, was = last[2][0], last[1].strip(" ,.!?")
+    if not (m := AGAIN.fullmatch(text.strip(" ,.!?"))) or not re.search(r"(?i)no|nahi|sorry|wait|actually|mean|said|make", m["no"]):
+        return None
+    x = m["x"].strip(" ,.!?")
+    if step["action"] == "timer" and step.get("do") == "start" and step.get("kind") != "action" or step["action"] == "weather" and step["do"] != "city":
+        meant = mended.mended(f"{was}, no, {x}", lambda words: helper_command(words, names))
+        if not meant or meant == f"{was}, no, {x}":
+            meant = mended.other_time(was, x)
+        if not meant or not helper_command(meant, names):
+            return None
+        done = stands_for(meant, names)
+        if done and done["action"] == "timer" and done.get("do") == "start":
+            done["instead"] = resolved[1][0]["instead"] = True  # the one that was just set goes away
+        return done
+    x = re.sub(r"(?i)^(?:i (?:meant|mean|said)) ", "", x)
+    sure = re.search(r"(?i)\b(?:mean|meant|said)\b", m["no"])
+    if not sure or len(x.split()) > 6 or NOT_A_TITLE.fullmatch(x.lower()):
+        return None
+    if step["action"] == "note" and step.get("do") == "add" and len(step["items"]) == 1:
+        return stands_for(f"remove {step['items'][0]} from my list and add {x} to my list", names)
+    if step["action"] == "task" and step.get("app") in ("spotify", "youtube") and step.get("query") and was.count(step["query"]) == 1 and not names.exact(g.Phrase(x).folded):
+        return stands_for(was.replace(step["query"], x), names)
+    return None
+
+
+def corrected(p, names, text=""):
     """ "No, I meant Spotify": the last request once more, with this app. "Make it 40", after the volume: 40 percent."""
     c = " ".join(p.canon)
     last = next((r for r in reversed(recent) if clock() - r[0] < 120), None)
     if not last or not last[2] or len(last[2]) != 1:
         return None
     step = last[2][0]
+    if done := second_try(text or p.text, last, names):
+        return done
     if m := re.fullmatch(rf"(?:(?:no|wait|actually|sorry) )*(?:i (?:meant|said) )?(?:(?:make|set) (?:it|that)(?: to)? )?(?P<n>\d{{1,3}}){END}", c):
         changed_it = step["action"] == "media" and any(str(d).startswith("volume ") for d in step.get("do", [])) or step["action"] == "laptop" and "brightness" in str(step.get("do"))
         return stands_for(f"{'volume' if step['action'] == 'media' else 'brightness'} {m['n']}", names) if changed_it and int(m["n"]) <= 100 else None
@@ -1093,7 +1126,7 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return corrected(p, names) or save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or personal.personal(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return corrected(p, names, text) or save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or personal.personal(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
 
 
 import answers  # noqa: E402  it uses the names of grammar.py

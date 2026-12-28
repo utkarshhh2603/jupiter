@@ -109,6 +109,7 @@ QUICK THINGS  All of these work at once, without the AI:
           "start the video from the beginning"           "shuru se chalao"
           "skip the ad", "turn on subtitles", "subtitles off"
           Changed your mind? "set a timer for five, no, ten minutes", "open Brave, no, forget it"
+          Or in a second sentence: "Jupiter, set a timer for five minutes." - "Jupiter, no, ten minutes."
           The speed of a YouTube video: "play it faster", "slow it down", "1.5x speed", "normal speed"
           "shuffle on", "repeat this song", "repeat off", "close the lyrics"     (Spotify)
   YOUTUBE PAGES
