@@ -21,7 +21,7 @@ open-source program Freefall (see `engine\ABOUT.txt`); its own code and settings
 | Pages, windows, the laptop and the camera, without the AI | `quick.ps1` |
 | Timers, notes, files, weather, routines, what it was taught, settings | `helpers.py`, `helper.ps1` |
 | Small answers: units, dates, spelling, the clock, money, numbers | `answers.py`, `everyday.py` |
-| Conversation | `talk.py` |
+| Conversation; what stays on the laptop | `talk.py`, `personal.py` |
 | Speaking | `speak.ps1`, `human_voice.py` |
 | Bigger tasks, with the engine and Gemini | `engine.ps1`, `engine_relay.py`, `set-gemini-key.ps1`, `engine\` |
 | The part that joins them | `assistant.ps1` |
@@ -120,6 +120,9 @@ sentence, and `ConvertTo-BrainCommands` looks for such a word in the sentence it
 
 `helpers.py` has the rules for timers, notes, files, the weather, routines, the laptop, windows and settings; `grammar.command` tries them first.
 `talk.py`: conversation. Whole sentences only, so "I am bored, play something" stays a task. The answers never do anything. `{name}` and `{owner}` are filled in by `Get-Named`; the name is only in settings.json.
+
+`personal.py`: what people tell about themselves (numbers, addresses, secrets, money, health, appointments). `personal()` has fixed rules; `stays()` is the last look before the brain, for
+statements that nothing understood. Both answer with kind "talk", so `for_brain` passes nothing on and the log has no words. `people_private.txt` with `test_learn.py` checks that. Kind "answer" is private too.
 Other people (`Listener.guest`): only a sentence with the name in it gets an answer: `guest` with `do` hi, no or unsure. "no" needs a second of speech and a voice that is clearly different; otherwise it asks. Their words are turned into text on the laptop, but never shown, logged, kept or sent, and never carried out.
 `helpers.later`: "pause in 20 minutes". Only what `helpers.harmless` allows (the player, the volume, full screen, windows, brightness, opening an app); `Invoke-Planned` looks once more, because the steps come from a file. Never the AI, writing, sending, closing or power.
 A plan waits while the AI works or a question is open, and is left out when it is more than 10 minutes late.

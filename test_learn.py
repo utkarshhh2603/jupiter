@@ -113,6 +113,14 @@ with tempfile.TemporaryDirectory() as home:
     then("20 percent off 1500", "what about 30 percent?")
     h.did("what about 30 percent?", [say("what about 30 percent?")], h.clock())
     check("and on from there", say("and on 2000").get("text") == "The price is 1400. You save 600.", say("and on 2000"))
+    # Private statements: nothing is given to the AI, now or later. Questions still go there.
+    lines = [x.split(" :: ")[1] for x in open("people_private.txt", encoding="utf-8") if " :: " in x]
+    for t in [x.strip() for row in lines for x in row.split(" | ")] + ["what is my roll number", "when is my appointment", "find my Aadhaar card", "open my bank statement"]:
+        c = say(t)
+        check(f"stays here: {t}", g.for_brain(c, t, True) == ("", False) and c and c["action"] != "task", (c, g.for_brain(c, t, True)))
+    for t in ['what is the capital of France', 'who is the prime minister of India', 'tell me about diabetes', 'what are the symptoms of flu', 'how much is a flight to Goa', 'what is the best medicine for a headache', 'I have a question', 'I have an idea for a story', 'I have a question about the exam on Monday', 'my video is not loading', 'the video is on the wrong page', 'I want to know about train travel', 'how many people live at the North Pole', 'I have a cold drink', 'what is my IP address', 'the answer is 42', 'the score is 120']:
+        c = say(t)
+        check(f"may be asked: {t}", g.for_brain(c, t, True)[1], (c, g.for_brain(c, t, True)))
     # A date of birth: every way of going on with it is answered here, and nothing of it is passed on as an earlier request.
     for row in (["I was born on 3 June 2001", "what about 5 May 1999?"], ["I was born on 3 June 2001", "and 5 May?"], ["how old am I if I was born in 2001", "what about 1999"], ["my birthday is 3 June 2001", "and what about my sister, 7 July 2004"],
                 ["how old am I", "3 June 2001"], ["how old am I", "born on 3rd June 2001"], ["my birthday", "it is 3 June"], ["I was born on 31 June 2001", "ok 30 June 2001"], ["my birthday is 3 June 2001", "and what about the 45th of June 1999"], ["my sister was born on 7 July 2004"]):

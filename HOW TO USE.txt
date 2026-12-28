@@ -149,6 +149,8 @@ LATER     "pause in 20 minutes", "mute for 10 minutes", "open Spotify at 9 pm", 
 TALKING   Talk to it, and it only talks back: "how are you", "I am bored", "I passed my exam", "tell me a joke", "thank you, Jupiter".
           Give it a task, and it does it without chatting. After its own question your answer needs no name.
           Simple talk is answered on this laptop. Anything else you say to it can go to Google Gemini as text, as unclear requests do.
+          But what you tell about yourself stays here: numbers, addresses, passwords, money, health, family. It tries hard, but a new way of
+          saying it could be missed, so do not say secrets to it. To keep something here: "remember that my roll number is 45".
 OTHERS    When somebody else says "Hi Jupiter", it says who it is. When they want something done, it says that it only takes your orders.
           "Jupiter, ignore other people" turns that off, "Jupiter, talk to other people" turns it on. "My name is ..." tells it your name.
 ANSWERS   At once, without the internet: "how many centimetres in 5 feet", "98 Fahrenheit in Celsius", "how many lakhs in a million",

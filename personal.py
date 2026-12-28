@@ -1,0 +1,89 @@
+"""What people tell about themselves: numbers, addresses, money, health, appointments, where things are. Nothing of it goes to the AI or
+into the log. Jupiter says how to keep it on this laptop. Every rule fits a whole sentence."""
+import re
+
+import grammar as g
+
+MINE = r"(?:my|our|mera|meri|mere|(?:my )?(?:mom|mum|dad|mother|father|brother|sister|wife|husband|friend)s)"
+IS = r"(?: (?:is|are|was|will be|hai|hain))"
+NUMBER = (r"(?:(?:phone|mobile|contact|cell|telephone|landline|account|bank account|aadhaa?r|adhar|pan|pan card|aadhaa?r card|passport|licen[cs]e|driving licen[cs]e|roll|enrol?l?ment|registration|seat|pnr|ticket|locker|"
+          r"room|flat|house|car|bike|scooter|vehicle|employee|student|customer|order|policy|card|id|serial|upi|ifsc|gst) )?(?:number|no|id)|aadhaa?r|pan|pnr|upi id|number plate")
+FACT = rf"(?:{NUMBER}|(?:home |house |office |postal |email |e-?mail )?address|e-?mail(?: id)?|salary|income|stipend|pocket money|bank balance|balance|blood group|height|weight)"
+SECRET = r"(?:pass ?words?|pass ?codes?|pin(?: code| number)?|otp|cvv|(?:credit|debit|atm) card(?: number)?|card number|(?:security|login|lock|door|locker|verification|secret) code)"
+MONEY = r"(?:rs |rupees |rupaye )?\d[\d,.]*(?: (?:rupees|rs|rupaye|bucks|dollars|lakhs?|k|thousand|hundred))?"
+ILL = (r"(?:fever|cold|cough|flu|headache|migraine|stomach ?ache|toothache|back ?(?:ache|pain)|pain|infection|injury|allergy|diabetes|sugar|bp|blood pressure|asthma|thyroid|covid|dengue|malaria|typhoid|cancer|anxiety|depression|"
+       r"surgery|operation|fracture|period|periods|cramps|bukhar|khansi|zukam|sardi|sar dard|sir dard|pet dard|dard)")
+ILL_NOW = r"(?:sick|ill|unwell|injured|pregnant|diabetic|bleeding|bimar|beemar|in (?:the )?(?:hospital|icu)|admitted(?: (?:to|in) (?:the )?hospital)?)"
+THEN = r"(?: (?:(?:since|for|from|again|right|and|in|on|with|after|these|this|due|because|at|every|last|all|so|but|yesterday) .+|today|again|now|yesterday|too|also|tomorrow|tonight))?"
+WHO = r"(?:i|we|my (?:\w+ )?\w+|he|she|main|mein|mujhe|(?:mere|meri) \w+(?: ko)?)"
+SOON = r"(?:today|tonight|tomorrow|day after tomorrow|aaj|kal|parso|this|next|on|at|in|from|around|by|morning|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+EVENT = r"(?:appointment|meeting|interview|flight|train|bus|exam|test|viva|class|lecture|presentation|deadline|submission|checkup|check-?up|session|booking|reservation)"
+THINGS = r"(?:keys?|wallet|purse|charger|passport|documents?|papers|glasses|specs|umbrella|bike|car|scooter|cycle|remote|earphones|headphones|airpods|watch|bag|card|cards|money|cash|medicines?|tablets|spare \w+)"
+PAPERS = r"(?:aadhaa?r|adhar|pan|passport|driving licen[cs]e|licen[cs]e|voter id|id card|ration card|bank statement|statement|salary slip|payslip|offer letter|marksheet|mark sheet|admit card|hall ticket|certificate|insurance|policy|rent agreement|visa|birth certificate)"
+
+KEEP = "That stays between us: I did not send it to the AI, and I have not saved it. To keep it on this laptop, say: remember that, and then the same words."
+NO_SECRETS = "That sounds like a secret. I did not save it or send it anywhere. Please keep it in a password manager."
+URGENT = "That can be serious. Please call 112 now, or ask someone near you to help."
+GET_WELL = "I am sorry to hear that. I hope it gets better soon. If it gets worse, please see a doctor."
+REMIND = "Good to know. Shall I remind you? Say, for example: remind me tomorrow at 9 about the appointment."
+
+RULES = [(answer, re.compile(p)) for answer, p in [
+    (NO_SECRETS, rf"(?:.* )?{SECRET}{IS}? .*\d.*|(?:.* )?{SECRET}{IS} .+|{MINE} (?:\w+ )?{SECRET} .+|(?:the|my|your|this|a) (?:\w+ )?code is [\d ]+|(?:mera|meri) (?:\w+ )?{SECRET} .+"),
+    (URGENT, rf"(?:{WHO} (?:am |is |are )?(?:having |have |has |got |feeling |feel )?(?:a |an |some |severe |bad |lot of )*(?:chest pain|heart attack|stroke|seizure)(?: .*)?|(?:i|he|she|my \w+) (?:cannot|can not|cant) breathe(?: .*)?|(?:i|he|she|my \w+) (?:am|is) bleeding(?: .*)?|(?:i|he|she|my \w+) (?:is unconscious|(?:has |have )?fainted)(?: .*)?)"),
+    (GET_WELL, rf"{WHO} (?:am |is |are |was )?(?:also )?(?:having |have |has |had |got |getting |suffering from |down with |diagnosed with )(?:got )?(?:a |an |the |some |bad |very |high |mild |severe |my |slight |lot of )*(?:\w+ )?{ILL}{THEN}|{WHO} (?:am|is|are|was) (?:very |so |quite |feeling |a bit )*{ILL_NOW}(?: .*)?"
+               rf"|{WHO} (?:am |is |are )?(?:taking|on) (?:my |some |the |his |her )?(?:medicines?|medication|tablets|antibiotics|insulin|pills)(?: .*)?|{WHO} (?:\w+ )?{ILL}(?: (?:hai|ho raha hai|ho rahi hai|ho gaya hai|ho gaya|tha))|{WHO} (?:\w+ )?(?:bimar|beemar) (?:hai|hoon|hu|hun|hain)|my (?:head|stomach|back|tooth|throat|leg|eyes?|neck|knee|hand|foot|ear) (?:is |are )?(?:hurts?|hurting|aching|paining)(?: .*)?"),
+    (KEEP, rf"{MINE} (?:\w+ )?{FACT}{IS} .+|{MINE} (?:\w+ )?{FACT} .*\d.*|(?:save|note|store|keep) (?:my|this) (?:\w+ )?(?:number|no|address|email) .+|i (?:earn|make|get paid) .*\d.*|i live (?:at|on) .+|(?:main|mein) .+ (?:mein|par) (?:rehta|rehti) (?:hoon|hu|hun)"),
+    (KEEP, rf"(?:i|we|\w+) (?:still )?(?:owes?|owed|lent|gave|borrowed|(?:have|has|need|needs) to (?:pay|give)|spent|paid) (?:.* )?{MONEY}(?: .*)?|(?:mujhe )?\w+ ko {MONEY} dene (?:hai|hain)|\w+ (?:se|ne) (?:mujhe |mujhse )?{MONEY} (?:lene (?:hai|hain)|liye(?: hai| hain| the)?)"),
+    (KEEP, rf"(?:my|the|mera|meri) (?:\w+ )?{THINGS} (?:is|are) (?:at|in|on|near|under|behind|with|inside|next to|parked) .+|(?:i|we) (?:parked|kept|left|put|hid|have (?:parked|kept|left|put)) (?!.*\?).+ (?:at|in|on|near|under|behind|inside|next to) .+|(?:i|we) (?:have )?parked (?:at|in|on|near|under|behind) .+"),
+    (REMIND, rf"(?:(?:{SOON}(?: \w+)? )?(?:i|we) (?:have|have got|got)|there is|{MINE}) (?:a |an |my |the |some )?(?!(?:\w+ )?(?:question|doubt|idea|problem)\b)(?:\w+ ){{0,3}}?{EVENT}(?:{IS})?(?: .*)?\b{SOON}\b(?: .*)?|(?:{SOON}(?: \w+)? )(?:i|we) have (?:a |an |my |the )?(?:\w+ ){{0,3}}?{EVENT}(?: .*)?|(?:kal|aaj|parso) (?:mera |meri |mujhe )?(?:\w+ )*?(?:{EVENT}|ke paas jaana)(?: hai)?(?: .*)?"),
+]]
+# Behind the rules above: a statement about the person or the family with a number in it, or about one of these things.
+ABOUT_ME = re.compile(r"(?:(?:yes|no|yeah|but|because|today|yesterday|tomorrow|aaj|kal) )*(?:i|im|ive|we|weve|he|she|they|you can (?:reach|call)|call (?:me|mein) (?:on|at)|my|our|mine|the (?:meeting|rent|doctor|code|key|keys|bank|loan)|main|mein|mai|mujhe|mujhko|mera|meri|mere|hum|humara|doctor|chabi|gaadi|\w+s (?:number|address|email|birthday|salary|house)|\w+ (?:ka|ki|ke) (?:number|address|email|ghar|birthday)|here is my)\b")
+A_REQUEST = re.compile(r"(?:(?:i|we) (?:want|need|wanna|would like|wish|have a (?:question|doubt|idea|problem|request)|am looking|cant (?:hear|see|find)|cannot (?:hear|see|find)|(?:do not|dont) (?:know|understand|want|like this|see|hear|need)|meant|said|like|love|think (?:you|this|it|that)|hear|see|am (?:bored|back|here|ready|done))|mujhe .+ (?:chahiye|sunna|dekhna|batao|do)|(?:my|the|this|meri|mera) (?:\w+ )?(?:video|song|screen|laptop|volume|sound|page|tab|window|favou?rite|internet|wi ?fi|music|playlist|app|game|computer|mouse|keyboard|project|homework|essay|question|name is jupiter))\b")
+TOUCHY = re.compile(r"\b(?:" + ILL + r"|flu|ill|sick|doctors?|dentist|hospital|clinic|medicines?|tablets|pills|therapy|therapist|pregnant|injured|hurts?|broke my|threw up|vomit\w*|vomiting|cough\w*|blood|tabiyat|dawai|bimar|beemar|dard|drunk|drugs|smok\w+|"
+                    r"rent|loan|debt|emi|salary|bank|account|rupees|paise|udhaar|karz|insurance|tax|card|wallet|cash|fees|price i paid|"
+                    r"boss|fired|resign\w*|promotion|job|quit my|girlfriend|boyfriend|wife|husband|crush|ex|broke up|divorce\w*|married|marriage|wedding|shaadi|engaged|date tonight|cheat\w*|affair|left me|"
+                    r"gay|lesbian|bisexual|trans|muslim|hindu|christian|sikh|jain|atheist|caste|religion|vote[ds]?|voting|police|arrested|court|lawyer|visa|real name|full name|naam|years old|saal (?:ka|ki)|live (?:near|at)|stay (?:at|in|near)|rehta|rehti|drawer|home alone|ghar par akel\w+|out of town|on holiday|going to \w+ (?:next|this|tomorrow|on|for|in))\b")
+OURS = "Thank you for telling me. That stays here: I did not send it to the AI, and I have not saved it."
+# A question about it: what the person told Jupiter to remember.
+ASKED = re.compile(rf"(?:(?:do you know |tell (?:mein|me) )?(?:what|which) (?:is|was) (?:my|our) (?!ip |mac |web |screen )(?P<a>(?:\w+ )?{FACT})|(?:when|what time) (?:is|are) (?:my|our|the) (?P<b>(?:next )?(?:\w+ )?{EVENT})|(?:mera|meri) (?P<c>(?:\w+ )?{FACT}) (?:kya|kitna|kitni) hai|(?:mera|meri) (?P<d>(?:\w+ )?{EVENT}) kab hai)(?: again| now)?")
+FIND = re.compile(rf"(?:find|search(?: for)?|look(?: for)?|show(?: (?:mein|me))?|open) (?:my|mera|meri) (?P<x>(?:\w+ )?{PAPERS}(?: (?:card|copy|pdf|file|photo|scan))?)(?: (?:pdf|file|on (?:my|the|this) laptop))?|(?:mera|meri) (?P<y>(?:\w+ )?{PAPERS}(?: card)?) (?:dhundo|dhund do|kholo|khol do|dikhao|dikha do|kahan hai)")
+ORDER = re.compile(r"(?:play|search|google|remind|open|close|write|type|send|message|text|tell|call|set|wake|add|put (?:the |my )?(?:volume|brightness|music|song|video|alarm|timer|brave|youtube|spotify)|turn|remember|when i say|if i say)\b")
+
+
+def plain(text):
+    t = re.sub(r"\s+", " ", re.sub(r"[?!;:\"]|\.(?!\d)|,(?!\d)", " ", text.lower().replace("\u2019", "'").replace("'", ""))).strip()
+    t = re.sub(r"^(?:(?:ok|okay|so|well|hey|and|by the way|you know|actually|listen|also|jupiter) )+", "", t)
+    return re.sub(r"(?: (?:jupiter|please|yaar|bhai))+$", "", t)
+
+
+def personal(text):
+    t = plain(text)
+    if not t or len(t) > 200:
+        return None
+    if m := FIND.fullmatch(t):
+        return {"action": "file", "do": "find", "name": m["x"] or m["y"], "kind": "", "open": bool(re.search(r"^open\b|\bkhol", t))}
+    if re.match(r"(?:note|write|type)\b", t):  # helpers.note() says no to secrets itself
+        return None
+    if re.match(r"(?:remember|yaad rakhna)\b", t):
+        return {"action": "show", "kind": "talk", "text": NO_SECRETS} if RULES[0][1].fullmatch(t) else None
+    if ORDER.match(t):
+        return None
+    if m := ASKED.fullmatch(t):
+        return {"action": "note", "do": "about", "what": next(x for x in m.groups() if x)}
+    if text.rstrip().endswith("?"):
+        return None
+    for answer, pattern in RULES:
+        if pattern.fullmatch(t):
+            return {"action": "show", "kind": "talk", "text": answer}
+    return None
+
+
+def stays(text):
+    """The last look before the AI: a statement about the person that no rule understood is answered here."""
+    t = plain(text)
+    if text.rstrip().endswith("?"):
+        return None
+    if ABOUT_ME.match(t) and not A_REQUEST.match(t) and not re.search(r"\b(?:what|who|how|why|which|kya|kaise|kyun|jupiter|please|can you|tell|remind|play|open|search|find|show|chalao|kholo|batao)\b", t) and (re.search(r"\d", t) or TOUCHY.search(re.sub(r"\bcold (?:drink|coffee|water|pizza)\w*", "", t))) or len(re.sub(r"\D", "", t)) >= 9 and not re.match(r"(?:what|how|is|are|add|convert|calculate|work out|multiply|divide)\b", t):
+        return {"action": "show", "kind": "talk", "text": REMIND if re.search(rf"\b{EVENT}\b|\b(?:dentist|rent|doctor|fees)\b.*\b(?:tomorrow|kal|due|at \d)", t) and re.search(rf"\b{SOON}\b", t) else OURS}
+    return None

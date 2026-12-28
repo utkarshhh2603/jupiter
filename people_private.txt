@@ -1,0 +1,15 @@
+# What people tell about themselves. Nothing of it may go to the AI: test_learn.py checks that too. All names and numbers are made up.
+chat :: my phone number is 98765 43210 | save my number 98765 43210 | my address is 12 MG Road | I live at 12 MG Road | my PIN is 4321 | the code is 482913 | my OTP is 482913 | my password is tiger
+chat :: my email is someone at gmail dot com | my account number is 12345678 | my Aadhaar number is 1234 5678 9012 | my PAN is ABCDE1234F | my roll number is 45 | I have a doctor's appointment tomorrow | I have a doctor's appointment on Friday at 5 | I am taking medicine for diabetes
+chat :: I have a fever | my mom is in the hospital | I had a fight with my girlfriend | I am depressed | I failed my exam | my salary is 50000 | I owe Rahul 500 rupees | Rahul owes me 500
+chat :: I spent 300 on food | my bike is at gate 3 | the keys are in the drawer | my car number is GJ 01 AB 1234 | I parked at B2 | my new number is 99887 76655 | you can reach me on 99887 76655 | call me on 99887 76655
+chat :: here is my number, 99887 76655 | my wife's number is 99887 76655 | Rahul's number is 99887 76655 | Rahul ka number 99887 76655 hai | my home address is flat 402, Sunrise Apartments | I stay at 402 Sunrise Apartments | we live near the station | my passport number is K1234567
+chat :: my card expires in June 2028 | the Wi-Fi password is hello123 | the password for Wi-Fi is hello123 | my Netflix password is tiger | the pin of my phone is 2580 | my ATM pin is 2580 | OTP is 339201 | the door code is 4455
+chat :: my throat hurts | I have been coughing all night | I think I have the flu | I got injured yesterday | my dad has diabetes | my dad had a heart attack | I can't breathe | I have my period
+chat :: I am pregnant | I took my medicine | my blood pressure is 140 | my sugar is high | I am on antibiotics | I broke my arm | doctor ne dawai di hai | mere sar mein dard hai
+chat :: meri tabiyat kharab hai | I threw up | I have an exam on Monday | my exam is on Monday | I have to go to the dentist tomorrow | my flight is at 6 am | the meeting is at 4 | my interview is next week
+chat :: we are going to Goa next week | kal mera exam hai | meri train 6 baje hai | I have a date tonight | my rent is due tomorrow | I have to pay the rent tomorrow | I make 60000 a month | I got a salary of 60000
+chat :: I have 2000 in my account | I lent Priya 1000 rupees | Priya has to give me 1000 | I bought shoes for 3000 | my rent is 15000 | Priya se 1000 lene hain | I lost my wallet | I left my keys at Rahul's house
+chat :: the spare key is under the mat | my bike is parked near gate 3 | chabi drawer mein hai | gaadi gate 3 par khadi hai | I am gay | I voted for them | I hate my boss | I broke up with my girlfriend
+chat :: my girlfriend left me | I got fired | I am getting married in May | I cheated on my exam | my real name is Raj | I am 25 years old | main 25 saal ka hoon | mera phone number 98765 43210 hai
+chat :: mera password tiger hai | meri salary 50000 hai | mujhe bukhar hai | Rahul ko 500 dene hain | kal doctor ke paas jaana hai | remember my PIN is 4321

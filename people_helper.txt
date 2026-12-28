@@ -55,7 +55,7 @@ seek 0 :: restart the song
 ai:youtube=Left and Right :: play Left and Right on YouTube
 ai:spotify=Sleep :: play Sleep on Spotify
 write:lock the laptop :: write lock the laptop
-nothing :: turn left | I will sleep now | the wifi is slow today | he turned off the laptop | the door is locked | lock the door | restart my life | I left Brave on the table | which side is right | sleep well tonight | shut down the government
+nothing :: turn left | I will sleep now | the wifi is slow today | he turned off the laptop | the door is locked | lock the door | restart my life | which side is right | sleep well tonight | shut down the government
 note add=milk :: add milk to my list | put milk on my shopping list | write milk on my list
 note add=milk;eggs;bread :: add milk, eggs and bread to my list | add milk and eggs and bread to my shopping list
 note add=call the bank :: put call the bank on my to-do list | note down that call the bank | make a note to call the bank
@@ -147,4 +147,6 @@ timer cancel actions :: cancel all plans | cancel my plans
 search:brave=how to cook pasta in 10 minutes :: search how to cook pasta in 10 minutes
 ai:spotify=24 hours in A and E :: play 24 hours in A and E
 seek 600 :: go to 10 minutes
-nothing :: in 5 minutes | at 9 pm | I will pause for a minute and think | he will be back in 10 minutes
+nothing :: in 5 minutes | at 9 pm | I will pause for a minute and think
+chat :: I left Brave on the table
+chat :: he will be back in 10 minutes

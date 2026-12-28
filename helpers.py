@@ -1076,8 +1076,9 @@ def helper_command(text, names):
         p = g.polite(g.Phrase(p.original(1, len(p.words))))
     if not p.words or len(p.words) > 60:
         return None
-    return corrected(p, names) or save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
+    return corrected(p, names) or save_that(p, names) or learn(p, names) or routine(p, names) or answers.answer(text) or talk.talk(text) or personal.personal(text) or timer(p) or later(p, names) or note(p) or setting(p, names) or power(p) or windows(p, names) or files(p, names) or weather(p)
 
 
 import answers  # noqa: E402  it uses the names of grammar.py
+import personal  # noqa: E402
 import talk  # noqa: E402
