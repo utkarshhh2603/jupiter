@@ -1396,7 +1396,7 @@ NEVER = {"dont", "mat", "never", "not"}
 
 MISHEARD = [(re.compile(r"\bsp[aeiou]t+[aeiou]?f+(?:[aeiou]|ie|ai)(?=\b|'s)", re.I), "Spotify"), (re.compile(r"\bhave (?=(?:the )?volume\b)", re.I), "half "),
             (re.compile(r"\bplaytime(?= on\b|[.!?]*$)", re.I), "play time"),
-            (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
+            (re.compile(r"\b(on|in|open|close|quit|exit|up|bring|with|start|launch|watch) (?:U2|you two|you too|you tube)\b", re.I), r"\1 YouTube"),
             (re.compile(r"(?<=\w) (?:ka|ki|ke|key|kay|khol) (video|gaana|song) likho(?=[.!?]*$)", re.I), r" ka \1 lagao")]  # nobody writes a video
 
 
@@ -2032,7 +2032,10 @@ ANY_ONE = re.compile(r"\b(?:random|any|koi bhi|koi sa bhi)\b.*\b(?:songs?|tracks
 
 def without_own_name_as_singer(text):
     """ "Jupiter, play Believer by Jupiter": the name at the end calls the assistant, it is no singer. Only when something is
-    to be played: words to write and messages stay as they were heard."""
+    to be played: words to write and messages stay as they were heard.
+    "Jupiter, read my notes. Jupiter, read my notes.": once is enough; the recognizer sometimes writes a sentence twice."""
+    if m := re.fullmatch(rf"\W*({NAME}\W+(?:\w+\W+){{1,}}?)\1?(?:\1)\W*", text.strip(" .,!?") + ". ", flags=re.I):
+        text = m[1].strip()
     return re.sub(rf"^(\W*{NAME}\W+(?:please )?(?:play|put on|search|find)\b.*\w) by,? {NAME}[\s.,!?]*$", r"\1", text, flags=re.I)
 
 
