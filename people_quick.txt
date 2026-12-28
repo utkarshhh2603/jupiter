@@ -154,7 +154,7 @@ brightness +10 :: brightness thodi si badhao
 vol- :: go down
 vol+ :: go up
 # Nearly the same words: none of it may be done at once
-nothing :: take a picture of Rahul and send it | play 5 minutes of meditation music | battery saver on karo | the battery died yesterday | we will start recording tomorrow | he said stop recording | mummy ne photo khicha | back in five minutes | play shuffle dance video | scroll of truth | record what he says | delete the last photo | send the screenshot to Rahul | upload my photo | play the recording | start the car | go to school at 10 | repeat after me | turn on the lights | show me the time table | what day is Diwali | time is running out | picture is not clear | minimize the risk
+nothing :: take a picture of Rahul and send it | play 5 minutes of meditation music | the battery died yesterday | we will start recording tomorrow | he said stop recording | mummy ne photo khicha | back in five minutes | play shuffle dance video | scroll of truth | record what he says | delete the last photo | send the screenshot to Rahul | upload my photo | play the recording | start the car | go to school at 10 | repeat after me | turn on the lights | show me the time table | what day is Diwali | time is running out | picture is not clear | minimize the risk
 brightness 45 :: the brightness should be 45% | brightness should be 45
 brightness -20 :: reduce the rightness
 vol=100 :: put it back 200 | bring it back to 100

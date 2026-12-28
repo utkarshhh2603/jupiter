@@ -35,7 +35,7 @@ HOW TO TALK  Use your own words, in English, Hindi or both: "can you please turn
 
 SMART     When its fixed rules are not sure what you mean, it asks Google Gemini. That takes 1 to 3 seconds with good internet, 7 at most. So you can also say:
           "play something else by them"          "search the same on Spotify"      "close both"
-          "who sings this"                       "play this song on YouTube"       "kuch accha sa gaana laga do"
+          "what album is this from"              "play this song on YouTube"       "kuch accha sa gaana laga do"
           "what is the capital of Japan"         "and what about France"           "I am bored"
           The answer is shown in a small window. If Jupiter asks you something, answer with its name: "Jupiter, Spotify".
           It remembers your last few requests for 15 minutes, and forgets them when you close it.
@@ -112,6 +112,7 @@ QUICK THINGS  All of these work at once, without the AI:
           Or in a second sentence: "Jupiter, set a timer for five minutes." - "Jupiter, no, ten minutes."
           The speed of a YouTube video: "play it faster", "slow it down", "1.5x speed", "normal speed"
           "shuffle on", "repeat this song", "repeat off", "close the lyrics"     (Spotify)
+          "what song is this", "who sings this", "yeh gaana kaunsa hai"     (told at once, without Google)
   YOUTUBE PAGES
           "YouTube home", "YouTube Shorts", "next Short", "open my subscriptions", "open watch later",
           "open my YouTube history", "open my liked videos"

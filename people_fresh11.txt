@@ -1,0 +1,55 @@
+# Made up on 28 December 2026, before the rules: 69 of 93 right at first try.
+vol+ :: pump up the volume | make it a bit louder | awaaz thodi si badha | I need more volume
+vol- :: tone it down please | not so loud | awaaz halki karo | quieten down the music
+vol=70 :: seventy percent volume please | volume sattar kar do
+mute :: silence please | cut the sound | bilkul chup karo laptop ko
+unmute :: bring the sound back | awaaz wapas lao
+next :: I don't like this song | gaana badlo | jump to the next track
+prev :: play the last song again | wapas pichle gaane pe jao
+pause :: freeze the video | hold on a second with the music
+play :: keep playing | chalu rakho gaana | unpause it
+full :: go full screen | poori screen pe dikhao
+nofull :: make the video small again | chhoti screen karo
+open:brave :: fire up Brave | Brave browser chalu karo
+open:spotify :: get Spotify running | Spotify khol na
+open:notepad :: I need Notepad | ek Notepad kholo
+close:brave :: close down Brave | Brave ko hatao
+close:calculator :: calculator hatao | I'm done with the calculator
+timer 600 :: ten minute timer | start a countdown for ten minutes 
+reminder 600 :: das minute baad batana
+timer 45 :: 45 second timer | set timer 45 seconds
+timer left :: how long is left | timer mein kitna time hai
+timer cancel timer :: forget the timer | timer rehne do
+alarm 5:30 :: alarm for 5:30 in the morning | subah saadhe paanch ka alarm
+reminder 1200=* :: remind me in twenty minutes to take out the laundry | bees minute baad yaad dilana ki kapde nikalne hain
+reminder 18:00=* :: tell me at 6 pm to call the plumber | shaam 6 baje bolna ki plumber ko call karna hai
+note add=* :: we're out of sugar, add it to the list | add rice and dal to my list | list mein bread likh lo
+note show :: what do I need to buy | list mein kya kya hai
+time :: time please | kitna time hua
+date :: which day is it | aaj kaun sa din hai
+battery :: how much charge is left | laptop kitna charge hai
+weather :: is it hot today | aaj mausam kaisa hai
+weather tomorrow :: how will tomorrow's weather be | kal ka mausam batao
+screenshot :: take a snap of the screen | screen ki photo lo
+lock :: I'm leaving, lock the laptop | laptop ko lock kar
+wifi on :: get me back on Wi-Fi | Wi-Fi chalu kar do
+bluetooth off :: kill Bluetooth | Bluetooth band karo
+brightness +20 :: it's too dark, brighten the screen | roshni badhao screen ki
+brightness -20 :: the screen is blinding me | brightness ghatao
+ai:youtube=* :: find me a guitar lesson on YouTube | YouTube pe cricket highlights dikhao
+ai:spotify=* :: I want to hear some Kishore Kumar | Kishore ke gaane lagao | play something relaxing
+search:brave=* :: google the price of a PS5 | Google karo best biryani near me
+folder:documents :: open my documents folder | documents wala folder kholo
+desktop :: hide all windows | sab kuch hata ke desktop dikhao
+no :: ruk jao zara | ruko | tham jao zara
+timer cancel alarm 6:00 :: subah 6 baje ka alarm band karo
+alarm tomorrow 7:00? :: kal 7 baje ka alarm
+# What plays now is told on this laptop, and what it cannot do is said at once
+song :: what song is this | which song is on | who sings this | yeh gaana kaunsa hai | what is playing | kaunsa gaana chal raha hai | who is this singer
+repeat one :: loop karo isko | repeat this song
+edit:paste :: paste it here
+shutdown :: band kar do laptop
+no :: cancel everything
+ai:spotify=* :: play the song Who Sings This | play Night Mode
+say=I cannot switch the battery saver. I can make the screen darker, that saves some battery too. :: battery saver on karo | turn on battery saver
+say=I never delete files, also not in the Recycle Bin. Please do that part yourself. :: empty the recycle bin

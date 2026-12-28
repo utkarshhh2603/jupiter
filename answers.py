@@ -222,7 +222,18 @@ def dates(t):
 # ---- Spelling, chance, and who Jupiter is ----
 SPELL = re.compile(r"(?:(?:how (?:do|would|can) (?:you|i|we) spell|can you spell|spell|what is the spelling (?:of|for)|spelling of|how to spell)(?: the word)? (?P<w>[a-z'\u2019-]+)|how is (?P<w2>[a-z'\u2019-]+) (?:spelled|spelt)|(?:the )?(?P<w3>[a-z'\u2019-]+) (?:ki|ka) spelling(?: (?:kya hai|batao|bata do|bolo))?)")
 NOT_WORDS = {"it", "that", "this", "them", "out", "something", "correctly", "a", "words", "check"}
+# What Jupiter cannot do, said at once instead of asking the AI
+CANNOT = [(re.compile(rf"(?:{p})(?: (?:please|now|karo|kar do))?"), text) for p, text in [
+    (r"(?:log|sign) (?:me )?(?:out|off)(?: of (?:windows|the laptop|my laptop|this laptop|the computer))?|(?:log|sign) ?out", "I cannot sign you out of Windows. I can lock the laptop: say, lock the laptop."),
+    (r"(?:empty|clear|clean)(?: out)?(?: the| my)? (?:recycle bin|trash|bin)|(?:recycle bin|trash) (?:khaali|khali|empty|saaf)", "I never delete files, also not in the Recycle Bin. Please do that part yourself."),
+    (r"(?:(?:turn|switch) (?:on|off) )?(?:the )?(?:night light|night mode|blue light filter)(?: (?:on|off|chalu|band))?", "I cannot switch the night light. I can make the screen darker: say, dim the screen."),
+    (r"(?:(?:turn|switch) (?:on|off) )?(?:the )?(?:battery|power|energy) ?saver(?: mode)?(?: (?:on|off|chalu|band))?", "I cannot switch the battery saver. I can make the screen darker, that saves some battery too."),
+    (r"(?:(?:turn|switch) (?:on|off) )?(?:the )?(?:flight|airplane|aeroplane) mode(?: (?:on|off|chalu|band))?", "I cannot switch flight mode. I can turn Wi-Fi and Bluetooth off, one after the other."),
+    (r"(?:speak|talk|answer|reply)(?: to me)?(?: only)? (?:in|to me in) hindi|hindi (?:mein|me) (?:bolo|baat karo|jawab do|bola karo|baat kar)", "I understand Hindi. But for now I can only speak English aloud."),
+    (r"what did i (?:just )?say|(?:maine|mene) (?:abhi )?kya (?:kaha|bola)", "Every sentence I hear is shown in my window, for as long as the window is open."),
+]]
 RULES = [(what, re.compile(rf"(?:{p})")) for what, p in [
+    ("song", r"(?:which|what) (?:song|track|music|tune)(?: (?:is|are))?(?: (?:this|that|it|on|playing|on now|playing now|playing right now|this one|you playing))+|(?:what|which) is (?:this|that|the) (?:song|track|music|tune)(?: called)?|(?:what is|whats) (?:playing|the song|the name of (?:this|the) (?:song|track))(?: (?:now|right now|called|on spotify))?|who (?:sings|sang|is singing|is the singer of|made)(?: (?:this|that|it))(?: (?:song|one|track))?|who is (?:this|the) (?:singer|artist)|(?:name|tell me) (?:this|that|the) song|(?:ye|yeh|yah|abhi) (?:wala )?(?:kaunsa|kaun sa|konsa) (?:gaana|gana|song) (?:hai|chal raha hai|baj raha hai)|(?:ye|yeh|yah) (?:gaana|gana|song) (?:kaunsa|kaun sa|konsa|kiska|kisne gaya) (?:hai|)|(?:kaunsa|kaun sa|konsa) (?:gaana|gana|song) (?:chal|baj) raha hai|(?:ye|yeh|yah) (?:gaana|gana|song) (?:kisne gaya(?: hai)?|kiska hai)"),
     ("watch start", r"(?:start|begin|run|open and start)(?: the| a| my)? stop ?watch|stop ?watch (?:start|chalu|shuru|on)(?: karo| kar do)?"),
     ("watch stop", r"(?:stop|pause|end|halt)(?: the| my)? stop ?watch|stop ?watch (?:stop|band|bandh|pause|rok|roko)(?: karo| kar do| do)?"),
     ("watch reset", r"(?:reset|clear|restart)(?: the| my)? stop ?watch|stop ?watch reset(?: karo| kar do)?"),
@@ -315,6 +326,9 @@ def answer(text):
         return told(said)
     if said := everyday.answer(t, now(), sys.modules[__name__]):
         return said if isinstance(said, dict) else told(said)
+    for pattern, text in CANNOT:
+        if pattern.fullmatch(t):
+            return told(text)
     for what, pattern in RULES:
         if pattern.fullmatch(t):
             if what.startswith("watch"):

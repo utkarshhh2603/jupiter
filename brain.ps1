@@ -73,6 +73,13 @@ function Add-BrainPast([string]$Text) {
 }
 function Get-BrainPast { @($script:brainPast | Where-Object { (Get-Now) - $_.At -lt 900 } | ForEach-Object { $_.Text }) }
 
+# What plays now, from the player itself: Spotify first, then whatever else plays.
+function Get-SongText {
+    $song = Get-MediaSong 'spotify'
+    if (-not $song.Playing) { $other = Get-MediaSong ''; if ($other.Title -and ($other.Playing -or -not $song.Title)) { $song = $other } }
+    if ($song.Title) { "$($song.Title)$(if ($song.Artist) { ", by $($song.Artist)" })" } else { 'Nothing is playing now.' }
+}
+
 # Starts one call and does not wait for it. The key goes into a header, never into the address or a message.
 function Start-BrainCall([string]$Model, [string]$Body) {
     if (-not $script:brainClient) {
@@ -248,8 +255,7 @@ function ConvertTo-BrainCommands($Steps, [string]$Said, $Rules, [double]$At) {
             }
             'lyrics' { $c += @{ action = 'lyrics'; app = ''; song = $words; query = $(if ($words) { "$words lyrics" } else { '' }) } }
             'current_song' {
-                $song = Get-MediaSong 'spotify'; if (-not $song.Playing) { $other = Get-MediaSong ''; if ($other.Title -and ($other.Playing -or -not $song.Title)) { $song = $other } }
-                $c += @{ action = 'show'; kind = 'song'; text = $(if ($song.Title) { "$($song.Title)$(if ($song.Artist) { ", by $($song.Artist)" })" } else { 'Nothing is playing now.' }) }
+                $c += @{ action = 'show'; kind = 'song'; text = (Get-SongText) }
             }
             'date_time' { $c += @{ action = 'show'; kind = 'time'; text = (Get-Date).ToString("h:mm tt, dddd d MMMM yyyy", [Globalization.CultureInfo]::InvariantCulture) } }
             'screen_task' {

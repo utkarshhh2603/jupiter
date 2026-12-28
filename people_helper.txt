@@ -96,7 +96,7 @@ note about=bike :: what did I tell you about my bike | what did I note about the
 note about=passport :: where did I keep my passport | where did I put the passport | where have I kept my passport
 note about=wifi router :: what did I write about the wifi router
 note add=the bike is parked at gate 3 :: remember that the bike is parked at gate 3 | note that the bike is parked at gate 3
-nothing :: what did he tell you about me and my friends yesterday evening at home | where did I go wrong | what did I say
+nothing :: what did he tell you about me and my friends yesterday evening at home | where did I go wrong
 # The voice (written before the rules)
 set voice heart :: change your voice to Heart | use the Heart voice | switch your voice to heart | set your voice to Hart | speak as Heart | speak with the heart voice
 set voice bella :: change your voice to Bella | use Bella's voice | talk like Bella | set voice to bella

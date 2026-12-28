@@ -215,6 +215,10 @@ $script:name = 'Sam'; $oldSetting = ${function:Get-Setting}; function Get-Settin
 $oldSpeech = ${function:Invoke-Speech}; function Invoke-Speech($t) { [void]$script:did.Add("say $t") }
 Say 'called' @{ text = 'Hi, {name}! What can I do for you?' }; Check 'hello back, with the name' 'say Hi, Sam! What can I do for you?'
 function Get-WorldTime($z, $p) { "In $p it is noon ($z)." }
+$keep = $script:song; $script:song = [pscustomobject]@{ Title = 'Kesariya'; Artist = 'Arijit Singh'; Playing = $true }
+Say 'own' @{ do = 'song' };                                           Check 'what plays now, without the AI' 'say Kesariya, by Arijit Singh'
+$script:song = $null; Say 'own' @{ do = 'song' };                     Check 'nothing plays' 'say Nothing is playing now.'
+$script:song = $keep
 Say 'own' @{ do = 'world'; zone = 'Tokyo Standard Time'; place = 'Tokyo' }; Check 'the time in another place' 'say In Tokyo it is noon (Tokyo Standard Time).'
 Say 'show' @{ kind = 'talk'; text = 'I belong to {owner}.' };  Check 'only words for conversation' 'say I belong to Sam.'
 Say 'guest' @{ do = 'hi' };     Check 'somebody else says hi' "say Hi! I am Jupiter, Sam's personal assistant."

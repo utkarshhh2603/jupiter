@@ -454,6 +454,7 @@ function Invoke-Own([string]$Do) {
         }
         'ask name' { $n = Get-Setting 'name' ''; if ($n) { Write-Note "You are $n." 'Green' '(the name; not saved)'; Invoke-Speech "You are $n." } else { Write-Note 'You have not told me. Say, for example: "Jupiter, my name is Sam".' 'Yellow' -Quiet; Invoke-Speech 'You have not told me your name yet.' } }
         'brief' { Show-Result (Get-Briefing) }
+        'song' { Show-Words ([pscustomobject]@{ kind = 'song'; text = (Get-SongText) }) }
         'redo nothing' { Write-Note 'There is nothing to repeat yet.' 'Yellow' }
         'redo no' { Write-Note 'By myself I repeat only simple things, such as the volume or "next". Please say it again in full.' 'Yellow' }
     }
